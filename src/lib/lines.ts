@@ -1,3 +1,4 @@
+import { pluralUnidad } from '@/lib/unidades'
 export type Line = { producto_id: string | null; descripcion: string; unidad: string; [k: string]: string | null }
 
 /** Parsea el JSON de líneas enviado por <LineItems/> */
@@ -44,7 +45,7 @@ export function enUnidadDelProducto(l: Line, cantKey = 'cantidad', precioKey?: s
   return {
     cantidad: Math.round(cant * f * 10000) / 10000,
     precio: precio === null ? null : Math.round((precio / f) * 10000) / 10000,
-    nota: f !== 1 ? `${cant} ${l.unidad_elegida_nombre || ''} (1 = ${f} ${l.unidad})`.replace(/\s+/g, ' ') : '',
+    nota: f !== 1 ? `${cant} ${pluralUnidad(l.unidad_elegida_nombre || '', Number(cant))} (1 = ${f} ${l.unidad})`.replace(/\s+/g, ' ') : '',
     /** se eligió una unidad que el sistema no sabe convertir y no se escribió cuánto trae */
     sinEquivalencia: l.factor === '',
   }

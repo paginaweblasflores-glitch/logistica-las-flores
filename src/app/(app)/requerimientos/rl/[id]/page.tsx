@@ -4,6 +4,7 @@ import { getLocales, getPanel } from '@/lib/session'
 import { LOGO_DOC } from '@/lib/empresa'
 import { fmtDate, fmtQty } from '@/lib/format'
 import { agruparLineas, aprobadoDe, factorDe, type LineaRL } from '@/lib/juntado'
+import { cantidadCon } from '@/lib/unidades'
 import { RLCliente, type GrupoRL } from './cliente'
 
 export const metadata = { title: 'Requerimiento juntado' }
@@ -36,7 +37,7 @@ export default async function RequerimientoJuntadoPage({ params }: { params: Pro
   for (const r of requerimientos) for (const d of r.requerimiento_detalle) almacenDe.set(d.id, almCorto(r.almacen?.nombre))
 
   // cantidad de una línea en la unidad en que se pidió (3 Paquete) o en la del producto
-  const cant = (d: Linea) => factorDe(d) !== 1 ? `${fmtQty(aprobadoDe(d) / factorDe(d))} ${d.pedida!.nombre}` : `${fmtQty(aprobadoDe(d))} ${d.producto?.unidad.codigo ?? ''}`
+  const cant = (d: Linea) => factorDe(d) !== 1 ? cantidadCon(aprobadoDe(d) / factorDe(d), d.pedida!.nombre) : `${fmtQty(aprobadoDe(d))} ${d.producto?.unidad.codigo ?? ''}`
   const grupos: GrupoRL[] = agruparLineas(requerimientos.flatMap((r) => r.requerimiento_detalle))
     .map((g): GrupoRL => {
       const enviados = g.lineas.filter((d) => d.enviado_at)
@@ -45,7 +46,7 @@ export default async function RequerimientoJuntadoPage({ params }: { params: Pro
         id: g.clave, producto: g.lineas[0].descripcion,
         // las especificaciones que escribió el almacén (surtido, grande…), sin repetir
         especificacion: [...new Set(g.lineas.map((d) => d.motivo?.trim()).filter(Boolean))].join(' · ') || null,
-        cantidad: g.pedida ? `${fmtQty(g.pedida.cantidad)} ${g.pedida.nombre}` : `${fmtQty(g.base)} ${g.lineas[0].producto?.unidad.codigo ?? ''}`,
+        cantidad: g.pedida ? cantidadCon(g.pedida.cantidad, g.pedida.nombre) : `${fmtQty(g.base)} ${g.lineas[0].producto?.unidad.codigo ?? ''}`,
         // pedido en más de un requerimiento: el detalle por almacén
         detalle: g.lineas.length > 1 ? g.lineas.map((d) => `${almacenDe.get(d.id)}: ${cant(d)}`).join(' · ') : null,
         almacenes: [...new Set(g.lineas.map((d) => almacenDe.get(d.id)!))].join(', '),

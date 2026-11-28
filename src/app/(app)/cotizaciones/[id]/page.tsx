@@ -8,6 +8,7 @@ import { PageHeader, Section, EstadoBadge, Stat, LinkButton, Table, Th, Td } fro
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { comprarDesdeCotizacion } from '../actions'
+import { cantidadCon } from '@/lib/unidades'
 import type { Anterior } from './anteriores'
 import { RegistroOferta } from './registro'
 import { Comparativo, type OfertaCmp } from './comparativo'
@@ -121,7 +122,7 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
                   <tr key={i.id}>
                     <Td className="font-medium">{i.descripcion}</Td>
                     <Td>{nombreOferta(o)}</Td>
-                    <Td right className="tabular">{enPedido ? <>{fmtQty(i.cantidad_pedida)} {i.unidad_pedido}<span className="block text-[11px] text-muted">= {fmtQty(i.cantidad)} {i.unidad}</span></> : <>{fmtQty(i.cantidad)} {i.unidad}</>}</Td>
+                    <Td right className="tabular">{enPedido ? <>{cantidadCon(i.cantidad_pedida, i.unidad_pedido)}<span className="block text-[11px] text-muted">= {fmtQty(i.cantidad)} {i.unidad}</span></> : <>{fmtQty(i.cantidad)} {i.unidad}</>}</Td>
                     <Td right className="tabular">{enPedido ? <>{fmtSoles(p * Number(i.factor))} <span className="text-xs text-muted">/{i.unidad_pedido!.toLowerCase()}</span></> : <>{fmtSoles(p)} <span className="text-xs text-muted">/{i.unidad}</span></>}</Td>
                     <Td right className="tabular">{enPedido ? <>{fmtSoles(o.sueltos?.[i.id] ?? p)} <span className="text-xs text-muted">/{i.unidad}</span></> : '—'}</Td>
                     <Td right className="font-semibold tabular">{fmtSoles(p * Number(i.cantidad))}</Td>

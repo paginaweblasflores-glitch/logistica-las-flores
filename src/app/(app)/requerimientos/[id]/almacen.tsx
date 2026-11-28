@@ -4,6 +4,7 @@ import { ocCompleta, totalOrden } from '@/lib/orden-compra'
 import { fmtDate, fmtQty, fmtSoles } from '@/lib/format'
 import { PageHeader, Section, Table, Th, Td, EstadoBadge, Badge, LinkButton, Note } from '@/components/ui'
 import { EnvioBadge, EnviadoBadge } from '../juntados'
+import { cantidadCon } from '@/lib/unidades'
 
 export type DetAlm = { id: string; producto_id: string | null; descripcion: string; stock_actual: number | null; cantidad_solicitada: number
   cantidad_aprobada: number | null; motivo: string | null
@@ -91,7 +92,7 @@ export function RequerimientoAlmacen({ r, det, compras, cots, gestiona, esAlmace
                   <Td right className="font-mono text-xs font-semibold">{codigo(d)}</Td>
                   <Td className="font-medium">{d.descripcion} <span className="text-xs text-muted">{d.producto?.unidad.codigo}</span></Td>
                   <Td right>{enPedido(d)
-                    ? <>{fmtQty(d.cantidad_pedida)} {d.pedida!.nombre}<span className="block text-[11px] text-muted">= {fmtQty(d.cantidad_solicitada)} {d.producto?.unidad.codigo}</span></>
+                    ? <>{cantidadCon(d.cantidad_pedida, d.pedida!.nombre)}<span className="block text-[11px] text-muted">= {fmtQty(d.cantidad_solicitada)} {d.producto?.unidad.codigo}</span></>
                     : fmtQty(d.cantidad_solicitada)}</Td>
                   {gestiona && <Td>{pedido === 0 ? '—' : d.enviado_at ? <Badge tone="green">Enviado · {fmtDate(d.enviado_at, true)}</Badge> : <span className="text-xs text-muted">Por enviar</span>}</Td>}
                   {recibido && <>

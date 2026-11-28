@@ -9,6 +9,7 @@ import { fmtDate, fmtQty, fmtSoles } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Check, Printer } from 'lucide-react'
 import { ocCompleta, totalOrden } from '@/lib/orden-compra'
+import { cantidadCon } from '@/lib/unidades'
 import { PageHeader, Section, EstadoBadge, LinkButton, Note } from '@/components/ui'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
@@ -155,7 +156,7 @@ export default async function RequerimientoPage({ params }: {
                     <td className="border border-line px-1 py-1 text-center">{l.imagen && <img src={l.imagen} alt={l.descripcion} className="mx-auto h-16 w-20 object-contain" />}</td>
                     <td className="border border-line px-2 py-1.5">{l.marca ?? ''}</td>
                     <td className="border border-line px-2 py-1.5 text-right tabular">{l.stock_actual === null ? '' : fmtQty(l.stock_actual)}</td>
-                    <td className="border border-line px-2 py-1.5 text-right tabular">{fmtQty(l.cantidad_solicitada)} {l.producto?.unidad.codigo ?? l.pedida?.nombre ?? ''}</td>
+                    <td className="border border-line px-2 py-1.5 text-right tabular">{cantidadCon(l.cantidad_solicitada, l.producto?.unidad.codigo ?? l.pedida?.nombre)}</td>
                     <td className="border border-line px-2 py-1.5 text-right font-semibold tabular">{l.cantidad_aprobada === null ? '' : fmtQty(l.cantidad_aprobada)}</td>
                     <td className="border border-line px-2 py-1.5 text-right tabular">{l.precio_estimado ? fmtSoles(l.precio_estimado) : ''}</td>
                     <td className="border border-line px-2 py-1.5">{l.motivo ?? ''}</td>

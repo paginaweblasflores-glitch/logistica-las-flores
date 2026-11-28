@@ -8,6 +8,7 @@ import { ProductPicker, type ProductoLite } from '@/components/product-picker'
 import { useUnidades, factorUnidad, UnidadCelda } from '@/components/unidad-linea'
 import { Badge } from '@/components/ui'
 import { fmtSoles, ahoraLima } from '@/lib/format'
+import { cantidadCon } from '@/lib/unidades'
 import { registrarEntradaCompra } from '../../compras/actions'
 import { Select } from '@/components/select'
 import { COMPROBANTES } from '@/lib/documentos'
@@ -95,7 +96,7 @@ export function LlegadaCompra({ compraId, lineas, almacenId, proveedores, provee
                   <td className="td"><span className="font-medium">{f.nombre}</span> <span className="text-xs text-muted">{f.unidad}</span>
                     {f.pedido === null && <span className="mt-0.5 block"><Badge tone="violet">No estaba en el requerimiento</Badge></span>}</td>
                   <td className="td text-right tabular">{f.pedido === null ? '—' : f.enPedido
-                    ? <>{f.enPedido.cantidad} {f.enPedido.nombre}</> : f.pedido}</td>
+                    ? <>{cantidadCon(f.enPedido.cantidad, f.enPedido.nombre)}</> : f.pedido}</td>
                   <td className="td py-1"><input inputMode="decimal" value={f.cant} required onFocus={(e) => e.target.select()} onChange={(e) => {
                       // no más de lo pedido (en la unidad en que se escribe)
                       const tope = f.pedido === null ? null : Math.round(f.pedido / fac(f) * 10000) / 10000

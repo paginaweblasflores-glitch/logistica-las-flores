@@ -9,6 +9,7 @@ import { fmtDate, fmtPct, fmtQty, fmtSoles, hoyLima } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { PageHeader, Section, Table, Th, Td, EstadoBadge, Badge, Stat, Note, LinkButton } from '@/components/ui'
 import { ocCompleta, imprimeOC, AVISO_OC } from '@/lib/orden-compra'
+import { cantidadCon } from '@/lib/unidades'
 import { carpetaDeCompra, type Contable, type DocCarpeta, type TipoDocCarpeta } from '@/lib/carpeta'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
@@ -167,7 +168,7 @@ export default async function CompraPage({ params }: { params: Promise<{ id: str
                   ? <><Link href={`/precios?producto=${l.producto_id}`} className="font-medium hover:text-brand-600">{l.producto}</Link><span className="block text-xs text-muted">{l.producto_codigo}</span></>
                   : <><span className="font-medium">{l.producto}</span><span className="block"><Badge tone="violet">Fuera de catálogo · no entra al almacén</Badge></span></>}</Td>
                 <Td right>{(() => { const pd = pedidoDe.get(l.id); return pd && Number(pd.cantidad_pedida) !== Number(l.cantidad_solicitada)
-                  ? <>{fmtQty(pd.cantidad_pedida)} {pd.pedida!.nombre}<span className="block text-[11px] text-muted">= {fmtQty(l.cantidad_solicitada)} {l.unidad}</span></>
+                  ? <>{cantidadCon(pd.cantidad_pedida, pd.pedida!.nombre)}<span className="block text-[11px] text-muted">= {fmtQty(l.cantidad_solicitada)} {l.unidad}</span></>
                   : <>{fmtQty(l.cantidad_solicitada)} {l.unidad}</> })()}</Td>
                 {recibida && <Td right className={l.cantidad_recibida !== null && Number(l.cantidad_recibida) < Number(l.cantidad_solicitada) ? 'text-amber-600' : ''}>{fmtQty(l.cantidad_recibida)}</Td>}
                 {/* sin precio todavía (marcada «Comprado»): el precio llega con la boleta */}
