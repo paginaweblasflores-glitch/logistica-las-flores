@@ -14,6 +14,8 @@ import { marcarEnviados, cotizarJuntado } from '../../actions'
 /** un producto del RL (si se pidió en varios requerimientos del día, va sumado) */
 export type GrupoRL = {
   id: string; producto: string; cantidad: string
+  /** lo que especificó el almacén (surtido, grande, pequeño…): va también en la imagen y el PDF */
+  especificacion: string | null
   /** «Alm. 01: 2 Paquete · Alm. 02: 3 Paquete» cuando se pidió más de una vez */
   detalle: string | null
   almacenes: string
@@ -65,6 +67,8 @@ function Contenido({ id, numero, descripcion, grupos, requerimientos, cotizacion
   const marcados = [...s.marcados]
   const marcadosEnviados = grupos.filter((g) => s.marcados.has(g.id) && g.envio !== 'no')
   const porEnviar = grupos.filter((g) => g.envio !== 'si').length
+  // imagen y PDF: el producto con sus especificaciones («AMBIENTADOR (LIMPIA TODO) — SURTIDO»)
+  const filasDoc = grupos.map((g) => ({ id: g.id, producto: g.especificacion ? `${g.producto} — ${g.especificacion}` : g.producto, cantidad: g.cantidad }))
 
   const quitarEnviado = () => startTransition(async () => {
     const r = await marcarEnviados(marcadosEnviados.flatMap((g) => g.lineas), false)
@@ -84,7 +88,7 @@ function Contenido({ id, numero, descripcion, grupos, requerimientos, cotizacion
       <PageHeader title={`Requerimiento ${numero}`} back={{ href: '/requerimientos?origen=almacen', label: 'Requerimientos' }} description={descripcion}
         actions={<>
           <EnviarWhatsApp referencia={numero} empresa={empresa.razon} ruc={empresa.ruc} direccion={empresa.direccion} logo={empresa.logo}
-            filas={grupos.map((g) => ({ id: g.id, producto: g.producto, cantidad: g.cantidad }))} />
+            filas={filasDoc} />
           <ImprimirMarcados />
           <button type="button" onClick={cotizar} disabled={!marcados.length || ocupado} className={btnClass('outline')}
             title={marcados.length ? undefined : 'Marque los productos que va a cotizar'}>
@@ -116,7 +120,9 @@ function Contenido({ id, numero, descripcion, grupos, requerimientos, cotizacion
           <tbody>{grupos.map((g) => (
             <tr key={g.id} className={cn(g.envio === 'si' && 'bg-leaf-50/70', g.envio === 'parcial' && 'bg-amber-50/60', s.marcados.has(g.id) && 'outline-2 -outline-offset-2 outline-brand-600/40')}>
               <Td className="text-center"><MarcaFila id={g.id} nombre={g.producto} /></Td>
-              <Td className="font-medium">{g.producto}{g.detalle && <span className="block text-xs font-normal text-muted">{g.detalle}</span>}</Td>
+              <Td className="font-medium">{g.producto}
+                {g.especificacion && <span className="block text-xs font-semibold text-ink-700">Especificaciones: {g.especificacion}</span>}
+                {g.detalle && <span className="block text-xs font-normal text-muted">{g.detalle}</span>}</Td>
               <Td right className="font-semibold whitespace-nowrap">{g.cantidad}</Td>
               <Td className="text-xs text-muted">{g.almacenes}</Td>
               <Td>{g.envio === 'si' ? <Badge tone="green">Enviado · {fmtDate(g.enviadoAt, true)}</Badge>
@@ -138,7 +144,7 @@ function Contenido({ id, numero, descripcion, grupos, requerimientos, cotizacion
         <p className="mb-3 text-sm">Fecha: {fmtDate(new Date())}</p>
         <table className="w-full text-sm">
           <thead><tr><th className="th w-12 text-left">N°</th><th className="th text-left">Producto</th><th className="th text-right">Cantidad</th></tr></thead>
-          <FilasImpresion filas={grupos.map((g) => ({ id: g.id, producto: g.producto, cantidad: g.cantidad }))} />
+          <FilasImpresion filas={filasDoc} />
         </table>
       </section>
     </>

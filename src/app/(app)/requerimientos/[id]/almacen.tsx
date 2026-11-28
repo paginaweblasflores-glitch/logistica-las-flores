@@ -81,7 +81,7 @@ export function RequerimientoAlmacen({ r, det, compras, cots, gestiona, esAlmace
         stats={gestiona ? [{ label: 'Enviados al proveedor', value: `${enviadas} de ${pedidas.length}` }] : []}>
         <Table>
           <thead><tr><Th right>Cód.</Th><Th>Producto</Th><Th right>Pedido</Th>{gestiona && <Th>Envío</Th>}
-            {recibido && <><Th right>Llegó</Th><Th right>Precio (boleta)</Th></>}{conObs && <Th>Observación</Th>}</tr></thead>
+            {recibido && <><Th right>Llegó</Th><Th right>Precio (boleta)</Th></>}{conObs && <Th>Especificaciones</Th>}</tr></thead>
           <tbody>
             {det.map((d) => {
               const pedido = Number(d.cantidad_aprobada ?? d.cantidad_solicitada)

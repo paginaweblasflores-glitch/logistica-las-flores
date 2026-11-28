@@ -21,7 +21,8 @@ export function LineasRequerimientoAlmacen({ almacenId, almacenes }: { almacenId
         { key: 'cantidad', label: 'Cantidad', required: true, width: '140px' },
         // se pide en cualquier unidad: las que se convierten solas (sacos ↔ kilos) o cualquier otra indicando cuánto trae (1 caja = 12 UND)
         { key: 'unidad_elegida', label: 'Unidad', type: 'unidad', width: '160px', todasUnidades: true, init: (p) => p.unidad_id ?? '' },
-        { key: 'observacion', label: 'Observación', type: 'text' },
+        // detalles para pedir exacto (surtido, grande, pequeño…): llegan a Logística y van en la imagen del pedido
+        { key: 'observacion', label: 'Especificaciones', type: 'text' },
       ]}
       // de un clic: los que bajaron de su mínimo, con la cantidad del mínimo (se ajusta antes de enviar)
       herramientas={(agregar) => (

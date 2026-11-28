@@ -8,7 +8,7 @@ import { RLCliente, type GrupoRL } from './cliente'
 
 export const metadata = { title: 'Requerimiento juntado' }
 
-type Linea = LineaRL & { enviado_at: string | null }
+type Linea = LineaRL & { enviado_at: string | null; motivo: string | null }
 type Req = { id: string; numero: string; created_at: string; almacen: { nombre: string } | null; requerimiento_detalle: Linea[] }
 
 /** «Almacén 01 — Hotel Umaru» → «Alm. 01» */
@@ -25,7 +25,7 @@ export default async function RequerimientoJuntadoPage({ params }: { params: Pro
     getPanel(), getLocales(),
     supabase.from('requerimiento_consolidado').select('id, numero, fecha, local_id').eq('id', id).maybeSingle(),
     supabase.from('requerimiento')
-      .select('id, numero, created_at, almacen:almacen_id(nombre), requerimiento_detalle(id, producto_id, descripcion, cantidad_solicitada, cantidad_aprobada, cantidad_pedida, unidad_pedido_id, enviado_at, pedida:unidad_pedido_id(nombre), producto:producto_id(unidad:unidad_id(codigo)))')
+      .select('id, numero, created_at, almacen:almacen_id(nombre), requerimiento_detalle(id, producto_id, descripcion, cantidad_solicitada, cantidad_aprobada, cantidad_pedida, unidad_pedido_id, enviado_at, motivo, pedida:unidad_pedido_id(nombre), producto:producto_id(unidad:unidad_id(codigo)))')
       .eq('consolidado_id', id).neq('estado', 'rechazado').order('created_at'),
     supabase.from('cotizacion').select('id, numero, estado').eq('consolidado_id', id).neq('estado', 'anulada').order('created_at'),
   ])
@@ -43,6 +43,8 @@ export default async function RequerimientoJuntadoPage({ params }: { params: Pro
       const ultimo = enviados.map((d) => d.enviado_at!).sort().at(-1) ?? null
       return {
         id: g.clave, producto: g.lineas[0].descripcion,
+        // las especificaciones que escribió el almacén (surtido, grande…), sin repetir
+        especificacion: [...new Set(g.lineas.map((d) => d.motivo?.trim()).filter(Boolean))].join(' · ') || null,
         cantidad: g.pedida ? `${fmtQty(g.pedida.cantidad)} ${g.pedida.nombre}` : `${fmtQty(g.base)} ${g.lineas[0].producto?.unidad.codigo ?? ''}`,
         // pedido en más de un requerimiento: el detalle por almacén
         detalle: g.lineas.length > 1 ? g.lineas.map((d) => `${almacenDe.get(d.id)}: ${cant(d)}`).join(' · ') : null,
