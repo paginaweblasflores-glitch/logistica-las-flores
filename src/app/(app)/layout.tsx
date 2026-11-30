@@ -1,11 +1,10 @@
 import { Suspense } from 'react'
-import { Info } from 'lucide-react'
 import { Sidebar } from '@/components/shell/sidebar'
 import { SidebarEsqueleto } from '@/components/shell/sidebar-esqueleto'
 import { Cargando } from '@/components/cargando'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { getAmbito, getUsuario, getAlmacenActivo, soloConsulta } from '@/lib/session'
+import { getAmbito, getUsuario, getAlmacenActivo } from '@/lib/session'
 import { panelDe, rutaPermitida, inicioDe, esDeOtroSistema, subtituloDe } from '@/lib/panel'
 import { etiquetaNegocio } from '@/lib/empresa'
 import { createClient } from '@/lib/supabase/server'
@@ -68,20 +67,13 @@ async function BarraLateral() {
  * La sesión se lee una sola vez por solicitud (cache de React): la pantalla la reutiliza sin otra consulta.
  */
 async function Guardia({ children }: { children: React.ReactNode }) {
-  const [usuario, almacenSel, cabeceras] = await Promise.all([getUsuario(), getAlmacenActivo(), headers()])
+  const [usuario, cabeceras] = await Promise.all([getUsuario(), headers()])
   // usuarios de otro sistema (Producción → conteos) no entran a Logística
   if (esDeOtroSistema(usuario.rol)) redirect('/auth/salir?error=otro-sistema')
   const panel = panelDe(usuario.rol)
   if (!rutaPermitida(panel, cabeceras.get('x-pathname'))) redirect(inicioDe(panel))
   return (
     <>
-      {/* con «Todos» el almacén solo consulta: se explica por qué no aparecen los botones para registrar */}
-      {panel === 'almacen' && soloConsulta(almacenSel) && (
-        <p className="no-print mb-5 flex items-center gap-2 rounded-xl border border-line bg-sand px-4 py-2.5 text-sm text-ink-700">
-          <Info className="size-4 shrink-0 text-muted" aria-hidden />
-          Está viendo <b>Todos</b> los almacenes. Aquí puede registrar una <b>compra con boleta</b>, una <b>salida a un área</b> o un <b>requerimiento</b> con productos de varios almacenes; para lo demás, elija un almacén en el menú.
-        </p>
-      )}
       {children}
     </>
   )

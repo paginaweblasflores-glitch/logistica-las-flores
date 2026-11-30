@@ -90,20 +90,21 @@ export function LineItems({ name, fields, tipos, totalKey, priceKey, allowFreeTe
         for (const f of fields) base[f.key] = valores?.[f.key] ?? (f.init ? f.init(p) : '')
         return base
       })
-      return [...ls, ...nuevos]
+      // lo último agregado va arriba de la tabla
+      return [...nuevos.reverse(), ...ls]
     })
   }
   function add(p: ProductoLite) {
     if (lines.some((l) => mismo(l, p))) return
     const base = lineaDe(p)
     for (const f of fields) base[f.key] = f.init ? f.init(p) : ''
-    setLines((ls) => [...ls, base])
+    setLines((ls) => [base, ...ls])   // lo último agregado va arriba de la tabla
   }
   function addLibre() {
     if (!libre.trim()) return
     const base: Line = { producto_id: null, descripcion: libre.trim().toUpperCase(), unidad: 'UND' }
     for (const f of fields) base[f.key] = ''
-    setLines((ls) => [...ls, base]); setLibre('')
+    setLines((ls) => [base, ...ls]); setLibre('')
   }
   // con tope: la cantidad (en la unidad elegida) no pasa del stock; al cambiar la unidad también se recorta
   const tope = (l: Line) => {

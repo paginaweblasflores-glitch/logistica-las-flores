@@ -64,10 +64,11 @@ export function LlegadaCompra({ compraId, lineas, almacenId, proveedores, provee
   const repartir = (factor: number) => setFilas((fs) => fs.map((f) => ({ ...f, precio: repartirPrecio(f.precio, factor), _importe: null, _chica: null })))
   function agregar(p: ProductoLite) {
     if (filas.some((f) => f.producto_id === p.id)) return
-    setFilas((fs) => [...fs, { detalle_id: null, producto_id: p.id, codigo: p.codigo, nombre: p.nombre, unidad: p.unidad, pedido: null,
+    // lo último agregado va arriba de la tabla
+    setFilas((fs) => [{ detalle_id: null, producto_id: p.id, codigo: p.codigo, nombre: p.nombre, unidad: p.unidad, pedido: null,
       controla_lote: !!p.controla_lote, unidad_id: p.unidad_id, contenido: p.contenido, contenido_unidad_id: p.contenido_unidad_id,
       presentacion_id: p.presentacion_id, presentacion_cantidad: p.presentacion_cantidad,
-      cant: '', precio: p.costo_referencia > 0 ? String(p.costo_referencia) : '', vence: '', uni: '', equivale: '' }])
+      cant: '', precio: p.costo_referencia > 0 ? String(p.costo_referencia) : '', vence: '', uni: '', equivale: '' }, ...fs])
   }
   const suma = filas.reduce((s, f) => s + importeDe(f.cant, f.precio), 0)
   const hayVence = filas.some((f) => f.controla_lote)
