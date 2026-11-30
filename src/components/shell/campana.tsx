@@ -12,10 +12,15 @@ export type AlertaStock = {
   producto_id: string; nombre: string; imagen_url: string | null; local_codigo: string; almacen_nombre: string
   cantidad: number; stock_minimo: number; unidad: string; estado: 'critico' | 'agotado'
 }
-/** Logística: requerimiento por aprobar (una vez aprobado sale de la campanita) */
+/**
+ * Logística: requerimiento que espera su acción. De un área: por aprobar (aprobado, sale de la campanita).
+ * Del almacén: nuevo, por enviar al proveedor (cuando todo se envía desde su RL, sale de la campanita).
+ */
 export type AvisoRequerimiento = {
   id: string; numero: string; local_codigo: string; area_nombre: string | null; solicitante: string
-  prioridad: string; estado: 'solicitado' | 'aprobado' | 'en_cotizacion'; items: number; horas: number; atrasado: boolean
+  prioridad: string; estado: 'solicitado' | 'aprobado' | 'en_cotizacion' | 'por_enviar'; items: number; horas: number; atrasado: boolean
+  /** a dónde lleva el clic (la ficha del requerimiento o el RL del día) */
+  href: string
 }
 /** Almacenes: producto que vence dentro de sus días de aviso (por defecto 30) o ya venció con saldo */
 export type AvisoVence = { id: string; producto_id: string; producto: string; almacen: string; fecha_vencimiento: string; dias_para_vencer: number; dias_aviso: number
@@ -80,7 +85,7 @@ export function Campana({ avisos }: { avisos: Avisos }) {
   return (
     <div ref={ref} className="relative">
       <button type="button" onClick={abrir} aria-haspopup="dialog" aria-expanded={open}
-        aria-label={total ? (esReq ? `${total} ${total === 1 ? 'requerimiento' : 'requerimientos'} por aprobar` : `${total} productos por acabarse`) : 'Sin avisos'}
+        aria-label={total ? (esReq ? `${total} ${total === 1 ? 'requerimiento' : 'requerimientos'} por atender` : `${total} productos por acabarse`) : 'Sin avisos'}
         className={cn('group flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13.5px] font-medium transition-colors',
           open ? 'bg-[#3a3431] text-white' : 'text-white/65 hover:bg-white/[0.05] hover:text-white')}>
         <Bell className="size-[17px] shrink-0 text-white/45 group-hover:text-white/80" aria-hidden />
@@ -96,10 +101,10 @@ export function Campana({ avisos }: { avisos: Avisos }) {
         <div role="dialog" aria-label={esReq ? 'Avisos de requerimientos' : 'Avisos de stock'}
           className="fixed inset-x-3 bottom-24 z-50 overflow-hidden rounded-xl border border-line bg-white text-ink-900 shadow-xl lg:absolute lg:inset-x-auto lg:bottom-0 lg:left-full lg:ml-3 lg:w-[400px]">
           <div className="border-b border-line px-4 py-3">
-            <p className="text-sm font-semibold">{esReq ? 'Requerimientos por aprobar' : 'Avisos del almacén'}</p>
+            <p className="text-sm font-semibold">{esReq ? 'Requerimientos por atender' : 'Avisos del almacén'}</p>
             <p className="text-xs text-muted">
               {avisos.tipo === 'requerimientos'
-                ? total ? `${total} por aprobar.` : 'No hay requerimientos por aprobar.'
+                ? total ? `${total} por atender: los nuevos del almacén y los de áreas por aprobar.` : 'No hay requerimientos por atender.'
                 : total ? [[total - avisos.vencen.length, 'por acabarse (llegaron a su mínimo)'], [avisos.vencen.length, 'vencen pronto']].filter(([c]) => Number(c) > 0).map(([c, t]) => `${c} ${t}`).join(' · ') + '.'
                 : 'Ningún producto está por debajo de su mínimo ni por vencer.'}
             </p>
@@ -130,18 +135,19 @@ export function Campana({ avisos }: { avisos: Avisos }) {
             <ul className="max-h-[60vh] divide-y divide-line overflow-y-auto">
               {avisos.tipo === 'requerimientos' ? avisos.items.map((r) => (
                 <li key={r.id}>
-                  <Link href={`/requerimientos/${r.id}`} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-canvas">
+                  <Link href={r.href} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-canvas">
                     <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-canvas text-ink-700"><ClipboardCheck className="size-4" /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{r.numero} · {r.area_nombre ?? r.solicitante}</span>
                       <span className="flex items-center gap-1.5 text-xs text-muted">
                         <Punto codigo={r.local_codigo} />
-                        <span className="truncate">{r.items} {r.items === 1 ? 'bien' : 'bienes'} · {hace(r.horas)}{r.prioridad === 'urgente' || r.prioridad === 'alta' ? ` · prioridad ${r.prioridad}` : ''}</span>
+                        <span className="truncate">{r.items} {r.estado === 'por_enviar' ? (r.items === 1 ? 'producto' : 'productos') : r.items === 1 ? 'bien' : 'bienes'} · {hace(r.horas)}{r.prioridad === 'urgente' || r.prioridad === 'alta' ? ` · prioridad ${r.prioridad}` : ''}</span>
                       </span>
                     </span>
                     <span className={cn('shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px] font-bold',
-                      r.estado === 'solicitado' ? (r.atrasado ? 'bg-brand-50 text-brand-700' : 'bg-amber-50 text-amber-700') : 'bg-canvas text-ink-700')}>
-                      {r.estado === 'solicitado' ? (r.atrasado ? 'Aprobar (+24 h)' : 'Por aprobar') : r.estado === 'aprobado' ? 'Cotizar o comprar' : 'En cotización'}
+                      r.estado === 'por_enviar' ? 'bg-sky-50 text-sky-700'
+                        : r.estado === 'solicitado' ? (r.atrasado ? 'bg-brand-50 text-brand-700' : 'bg-amber-50 text-amber-700') : 'bg-canvas text-ink-700')}>
+                      {r.estado === 'por_enviar' ? 'Nuevo · por enviar' : r.estado === 'solicitado' ? (r.atrasado ? 'Aprobar (+24 h)' : 'Por aprobar') : r.estado === 'aprobado' ? 'Cotizar o comprar' : 'En cotización'}
                     </span>
                     <ChevronRight className="size-4 shrink-0 text-subtle" />
                   </Link>
@@ -174,9 +180,9 @@ export function Campana({ avisos }: { avisos: Avisos }) {
           )}
 
           {(esReq ? total > 0 : avisos.items.length > 0) && (
-            <Link href={esReq ? '/requerimientos?estado=solicitado' : '/inventario?alerta=1'} onClick={() => setOpen(false)}
+            <Link href={esReq ? '/requerimientos' : '/inventario?alerta=1'} onClick={() => setOpen(false)}
               className="block border-t border-line px-4 py-2.5 text-center text-sm font-semibold text-brand-600 hover:bg-brand-50">
-              {esReq ? 'Ver los requerimientos por aprobar' : 'Ver los productos por acabarse en Stock'}
+              {esReq ? 'Ver los requerimientos' : 'Ver los productos por acabarse en Stock'}
             </Link>
           )}
         </div>

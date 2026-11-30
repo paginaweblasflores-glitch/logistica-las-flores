@@ -107,9 +107,16 @@ async function getAvisos(tipo: Avisos['tipo'], almacenId: string | null = null):
     const vencen = (lotes ?? []) as AvisoVence[]
     return { tipo, total: (count ?? 0) + vencen.length, items: (data ?? []) as AlertaStock[], vencen }
   }
-  const { data, count } = await supabase.from('v_requerimiento_resumen')
-    .select('id, numero, local_codigo, area_nombre, solicitante, prioridad, estado, items, created_at, aprobado_at', { count: 'exact' })
-    .eq('estado', 'solicitado').limit(60)
+  // de las áreas: por aprobar · del almacén: los nuevos que aún tienen productos por enviar al proveedor (su RL del día)
+  const [{ data, count }, { data: alm }] = await Promise.all([
+    supabase.from('v_requerimiento_resumen')
+      .select('id, numero, local_codigo, area_nombre, solicitante, prioridad, estado, items, created_at, aprobado_at', { count: 'exact' })
+      .eq('estado', 'solicitado').limit(60),
+    supabase.from('requerimiento')
+      .select('id, numero, created_at, solicitante, consolidado_id, local:local_id(codigo, nombre), almacen:almacen_id(nombre), requerimiento_detalle(enviado_at, cantidad_aprobada, cantidad_solicitada)')
+      .eq('origen', 'almacen').eq('estado', 'aprobado').gte('created_at', new Date(Date.now() - 14 * 86_400_000).toISOString())
+      .order('created_at', { ascending: false }).limit(60),
+  ])
   const ahora = Date.now()
   const PRIORIDAD: Record<string, number> = { urgente: 0, alta: 1, normal: 2, baja: 3 }
   type R = { id: string; numero: string; local_codigo: string; area_nombre: string | null; solicitante: string; prioridad: string
@@ -118,10 +125,23 @@ async function getAvisos(tipo: Avisos['tipo'], almacenId: string | null = null):
     const desde = new Date(r.estado !== 'solicitado' && r.aprobado_at ? r.aprobado_at : r.created_at).getTime()
     const horas = (ahora - desde) / 3_600_000
     return { id: r.id, numero: r.numero, local_codigo: r.local_codigo, area_nombre: r.area_nombre, solicitante: r.solicitante,
-      prioridad: r.prioridad, estado: r.estado, items: Number(r.items), horas, atrasado: r.estado === 'solicitado' && horas > 24 }
+      prioridad: r.prioridad, estado: r.estado, items: Number(r.items), horas, atrasado: r.estado === 'solicitado' && horas > 24, href: `/requerimientos/${r.id}` }
   })
-  // primero los que faltan aprobar (los atrasados y urgentes arriba), luego los aprobados; dentro, el más antiguo primero
-  items.sort((a, b) => Number(a.estado !== 'solicitado') - Number(b.estado !== 'solicitado')
+  type A = { id: string; numero: string; created_at: string; solicitante: string; consolidado_id: string | null; local: { codigo: string; nombre: string } | null
+    almacen: { nombre: string } | null; requerimiento_detalle: { enviado_at: string | null; cantidad_aprobada: number | null; cantidad_solicitada: number }[] }
+  const nuevos: AvisoRequerimiento[] = ((alm ?? []) as unknown as A[]).flatMap((r) => {
+    const porEnviar = r.requerimiento_detalle.filter((d) => Number(d.cantidad_aprobada ?? d.cantidad_solicitada) > 0 && !d.enviado_at).length
+    if (!porEnviar) return []
+    // «Restaurante Las Flores · Almacén 01»: de qué empresa y de qué almacén
+    const lugar = `${r.local?.nombre ?? ''} · ${(r.almacen?.nombre ?? 'Almacén').replace(/\s*—.*$/, '')}`
+    return [{ id: r.id, numero: r.numero, local_codigo: r.local?.codigo ?? '', area_nombre: lugar, solicitante: r.solicitante, prioridad: 'normal',
+      estado: 'por_enviar' as const, items: porEnviar, horas: (ahora - new Date(r.created_at).getTime()) / 3_600_000, atrasado: false,
+      href: r.consolidado_id ? `/requerimientos/rl/${r.consolidado_id}` : `/requerimientos/${r.id}` }]
+  })
+  items.push(...nuevos)
+  // primero los que esperan acción (por aprobar y los nuevos del almacén; atrasados y urgentes arriba); dentro, el más antiguo primero
+  const espera = (x: AvisoRequerimiento) => x.estado === 'solicitado' || x.estado === 'por_enviar'
+  items.sort((a, b) => Number(!espera(a)) - Number(!espera(b))
     || Number(b.atrasado) - Number(a.atrasado) || (PRIORIDAD[a.prioridad] ?? 2) - (PRIORIDAD[b.prioridad] ?? 2) || b.horas - a.horas)
-  return { tipo, total: count ?? 0, items: items.slice(0, 40) }
+  return { tipo, total: (count ?? 0) + nuevos.length, items: items.slice(0, 40) }
 }
