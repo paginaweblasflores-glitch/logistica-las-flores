@@ -17,8 +17,10 @@ export async function crearRequerimiento(_: ActionResult, fd: FormData): Promise
     if (!lineas.length) return { error: 'Agregue al menos un bien con cantidad.' }
     const fotoValida = (v: unknown) => typeof v === 'string' && v.startsWith('data:image/') && v.length <= 400_000
     if (lineas.some((l) => l.imagen && !fotoValida(l.imagen))) return { error: 'Alguna foto referencial no es válida o pesa más de 300 KB.' }
-    const firma = String(fd.get('firma') ?? '')
-    if (firma && (!firma.startsWith('data:image/') || firma.length > 400_000)) return { error: 'La firma debe ser una imagen de menos de 300 KB.' }
+    // «Firmar»: vale solo si es el mismo nombre de quien solicita; la hora es la del envío
+    const solicitante = String(fd.get('solicitante')).trim().toUpperCase()
+    const firmado = String(fd.get('firmado') ?? '')
+    if (firmado && firmado !== solicitante) return { error: 'La firma no coincide con el nombre de quien solicita: firme de nuevo.' }
     const supabase = await createClient()
 
     // Stock actual en el almacén principal del negocio (se guarda como referencia)
@@ -33,8 +35,8 @@ export async function crearRequerimiento(_: ActionResult, fd: FormData): Promise
 
     // requerimiento y sus bienes juntos (sin requerimientos vacíos si falla un bien)
     const hecho = await enUnaOperacion(supabase, [{ insertar: 'requerimiento', como: 'req', valores: {
-      local_id: localId, area_id: fd.get('area') || null, solicitante: String(fd.get('solicitante')).trim().toUpperCase(),
-      cargo_solicitante: String(fd.get('cargo') ?? '').trim() || null, firma_solicitante: firma || null,
+      local_id: localId, area_id: fd.get('area') || null, solicitante,
+      cargo_solicitante: String(fd.get('cargo') ?? '').trim() || null, firmado_at: firmado ? new Date().toISOString() : null,
       prioridad: String(fd.get('prioridad') ?? 'normal'), fecha_requerida: fd.get('fecha_requerida') || null,
       observacion: fd.get('observacion') || null,
     } }, { insertar: 'requerimiento_detalle', valores: lineas.map((l) => ({

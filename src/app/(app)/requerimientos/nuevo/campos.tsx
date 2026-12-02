@@ -1,11 +1,11 @@
 'use client'
 
-import { useRef, useState } from 'react'
-import { ImagePlus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { PenLine, Trash2 } from 'lucide-react'
 import type { Opcion } from '@/lib/queries'
-import { reducirImagen } from '@/lib/imagen'
 import { btnClass } from '@/components/ui'
 import { Select } from '@/components/select'
+import { Sello } from '../sello'
 
 /** Negocio y área: las áreas se filtran por el negocio elegido (más las compartidas). */
 export function NegocioArea({ locales, areas, localDefault }: { locales: Opcion[]; areas: Opcion[]; localDefault?: string }) {
@@ -24,37 +24,39 @@ export function NegocioArea({ locales, areas, localDefault }: { locales: Opcion[
 }
 
 /**
- * Firma del solicitante: se sube una foto de la firma y se reduce en el navegador
- * (máx. 600 px de ancho) para guardarla junto al requerimiento e imprimirla en el documento.
+ * Quien solicita y su firma: un clic en «Firmar» pone el sello con el nombre escrito en «Responsable que solicita».
+ * Si después cambia el nombre, la firma se quita (hay que firmar de nuevo). La hora la pone el servidor al enviar.
  */
-export function FirmaInput() {
-  const [firma, setFirma] = useState('')
+export function SolicitanteFirma() {
+  const [nombre, setNombre] = useState('')
+  const [firmado, setFirmado] = useState('')
   const [error, setError] = useState('')
-  const input = useRef<HTMLInputElement>(null)
+  const limpio = nombre.trim().toUpperCase()
+  const vigente = !!firmado && firmado === limpio
 
-  async function cargar(f: File | undefined) {
+  function firmar() {
+    if (!limpio) { setError('Escriba primero el nombre en «Responsable que solicita».'); return }
     setError('')
-    if (!f) return
-    try { setFirma(await reducirImagen(f, 600, 0.85)) } catch (e) { setError((e as Error).message) }
+    setFirmado(limpio)
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      <input type="hidden" name="firma" value={firma} />
-      <div className="grid h-24 w-64 place-items-center overflow-hidden rounded-lg border border-dashed border-line bg-white">
-        {firma
-          ? <img src={firma} alt="Firma del solicitante" className="max-h-full max-w-full object-contain" />
-          : <span className="px-3 text-center text-xs text-muted">Aquí aparecerá su firma</span>}
+    <>
+      <label><span className="label">Responsable que solicita <span className="req">*</span></span>
+        <input name="solicitante" required value={nombre} onChange={(e) => { setNombre(e.target.value); setError('') }} className="field" placeholder="Nombres y apellidos" /></label>
+      <label><span className="label">Cargo</span><input name="cargo" className="field" placeholder="Jefe de cocina, administrador…" /></label>
+      {/* al final de los datos */}
+      <div className="order-last md:col-span-3">
+        <span className="label">Firma de quien solicita</span>
+        <input type="hidden" name="firmado" value={vigente ? firmado : ''} />
+        <div className="flex min-h-12 flex-wrap items-center gap-3">
+          {vigente
+            ? <><Sello accion="Firmado" nombre={firmado} />
+                <button type="button" className={btnClass('ghost', 'sm')} onClick={() => setFirmado('')}><Trash2 className="size-3.5" /> Quitar firma</button></>
+            : <button type="button" className={btnClass('outline')} onClick={firmar}><PenLine className="size-4" /> Firmar</button>}
+          {error && <span role="alert" className="text-xs font-semibold text-brand-700">{error}</span>}
+        </div>
       </div>
-      <div className="flex flex-col gap-2">
-        <input ref={input} type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => cargar(e.target.files?.[0])} />
-        <button type="button" className={btnClass('outline', 'sm')} onClick={() => input.current?.click()}>
-          <ImagePlus className="size-3.5" /> {firma ? 'Cambiar firma' : 'Subir foto de la firma'}
-        </button>
-        {firma && <button type="button" className={btnClass('ghost', 'sm')} onClick={() => setFirma('')}><Trash2 className="size-3.5" /> Quitar</button>}
-        <span className="text-xs text-muted">Firme en un papel blanco y tómele una foto.</span>
-        {error && <span className="text-xs font-semibold text-brand-700">{error}</span>}
-      </div>
-    </div>
+    </>
   )
 }

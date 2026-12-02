@@ -15,6 +15,7 @@ import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { PrintButton } from '@/components/print-button'
 import { Aprobacion } from './aprobacion'
+import { Sello } from '../sello'
 import { RequerimientoAlmacen, type DetAlm, type CompraAlm } from './almacen'
 import { cambiarEstadoRequerimiento, cotizarRequerimiento } from '../actions'
 import { nombreComprobante } from '@/lib/documentos'
@@ -35,8 +36,8 @@ export default async function RequerimientoPage({ params }: {
     supabase.from('cotizacion').select('id, numero, estado').eq('requerimiento_id', id),
     supabase.from('requerimiento_aprobador').select('id, nombre, cargo, monto_hasta').eq('activo', true).order('orden'),
     getUsuario(), getLocales(),
-    // del almacén: el RL del día en que Logística lo trabaja
-    supabase.from('requerimiento').select('consolidado:consolidado_id(id, numero)').eq('id', id).maybeSingle(),
+    // del almacén: el RL del día en que Logística lo trabaja · de un área: cuándo firmó quien solicita
+    supabase.from('requerimiento').select('firmado_at, consolidado:consolidado_id(id, numero)').eq('id', id).maybeSingle(),
   ])
   if (!r) notFound()
   // el negocio (con su RUC y razón social) ya viene con la sesión
@@ -205,7 +206,8 @@ export default async function RequerimientoPage({ params }: {
         <div className="firmas mt-10 grid grid-cols-2 gap-x-16 gap-y-10 text-center text-xs">
           <div>
             <div className="mb-1 flex h-20 items-end justify-center">
-              {r.firma_solicitante && <img src={r.firma_solicitante} alt="Firma del solicitante" className="max-h-20 max-w-full object-contain" />}
+              {rl?.firmado_at ? <Sello accion="Firmado" nombre={r.solicitante} fecha={rl.firmado_at} />
+                : r.firma_solicitante && <img src={r.firma_solicitante} alt="Firma del solicitante" className="max-h-20 max-w-full object-contain" />}
             </div>
             <div className="border-t border-ink-900 pt-2"><b className="block">{r.solicitante}</b>{r.cargo_solicitante ?? `Área ${r.area_nombre ?? ''}`.trim()}</div>
           </div>
@@ -214,12 +216,7 @@ export default async function RequerimientoPage({ params }: {
             return (
               <div key={a.id}>
                 <div className="mb-1 flex h-20 items-end justify-center">
-                  {aprobo && (
-                    <span className="rounded border-2 border-leaf-600 px-3 py-1.5 font-bold tracking-wide text-leaf-600 uppercase">
-                      {r.estado === 'rechazado' ? 'Rechazado' : 'Aprobado'} por {a.nombre}
-                      <span className="block text-[10px] font-semibold normal-case">{fmtDate(r.aprobado_at, true)}</span>
-                    </span>
-                  )}
+                  {aprobo && <Sello accion={r.estado === 'rechazado' ? 'Rechazado' : 'Aprobado'} nombre={a.nombre} fecha={r.aprobado_at} />}
                 </div>
                 <div className="border-t border-ink-900 pt-2"><b className="block">{a.nombre}</b>{a.cargo}</div>
               </div>
