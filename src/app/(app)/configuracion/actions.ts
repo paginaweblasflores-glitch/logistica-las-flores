@@ -76,11 +76,8 @@ export async function guardarAprobadores(_: ActionResult, fd: FormData): Promise
     for (const id of ids) {
       const nombre = String(fd.get(`ap_nombre_${id}`) ?? '').trim().toUpperCase()
       const cargo = String(fd.get(`ap_cargo_${id}`) ?? '').trim()
-      const topeTxt = String(fd.get(`ap_tope_${id}`) ?? '').replace(',', '.').trim()
-      const tope = topeTxt === '' ? null : Number(topeTxt)
       if (!nombre || !cargo) return { error: 'Cada aprobador necesita nombre y cargo.' }
-      if (tope !== null && (!Number.isFinite(tope) || tope < 0)) return { error: `Tope inválido para ${nombre}.` }
-      check(await supabase.from('requerimiento_aprobador').update({ nombre, cargo, monto_hasta: tope }).eq('id', id))
+      check(await supabase.from('requerimiento_aprobador').update({ nombre, cargo }).eq('id', id))
     }
     revalidatePath('/configuracion')
     revalidatePath('/requerimientos', 'layout')

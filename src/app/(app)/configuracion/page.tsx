@@ -25,7 +25,7 @@ export default async function ConfiguracionPage() {
     supabase.from('almacen').select('id, codigo, nombre, tipo, local:local_id(codigo)').order('codigo'),
     supabase.from('area').select('id, nombre, local:local_id(codigo)').order('nombre'),
     getLocalesOpc(),
-    supabase.from('requerimiento_aprobador').select('id, nombre, cargo, monto_hasta').order('orden'),
+    supabase.from('requerimiento_aprobador').select('id, nombre, cargo').order('orden'),
     supabase.from('categoria').select('id, nombre, zona').is('padre_id', null).order('nombre'),
     // quién firma la orden de compra en cada negocio
     supabase.from('local').select('id, nombre, oc_elaborado_por, oc_aprobado_por').eq('activo', true).order('orden'),
@@ -73,13 +73,12 @@ export default async function ConfiguracionPage() {
 
           <Section icon={Users} title="Aprobadores de requerimientos">
             <ActionForm action={guardarAprobadores} className="space-y-3">
-              <p className="text-xs text-muted">Se sugiere al primero cuyo tope cubre el monto estimado del requerimiento. Deje el tope vacío en el último (montos mayores). En cada requerimiento se puede elegir otro.</p>
+              <p className="text-xs text-muted">Cualquiera de ellos puede aprobar un requerimiento de área, sin importar el monto: en cada uno se elige quién lo aprobó.</p>
               {(aprobadores ?? []).map((a) => (
-                <div key={a.id} className="grid gap-2 border-b border-line/70 pb-3 sm:grid-cols-[1fr_120px]">
+                <div key={a.id} className="grid gap-2 border-b border-line/70 pb-3">
                   <input type="hidden" name="ap_id" value={a.id} />
-                  <label className="sm:col-span-2"><span className="label">Nombre</span><input name={`ap_nombre_${a.id}`} defaultValue={a.nombre} className="field" /></label>
+                  <label><span className="label">Nombre</span><input name={`ap_nombre_${a.id}`} defaultValue={a.nombre} className="field" /></label>
                   <label><span className="label">Cargo</span><input name={`ap_cargo_${a.id}`} defaultValue={a.cargo} className="field" /></label>
-                  <label><span className="label">Hasta S/</span><input name={`ap_tope_${a.id}`} defaultValue={a.monto_hasta ?? ''} placeholder="Sin tope" inputMode="decimal" className="field tabular" /></label>
                 </div>
               ))}
               <div className="flex justify-end"><SubmitButton soloConCambios>Guardar aprobadores</SubmitButton></div>

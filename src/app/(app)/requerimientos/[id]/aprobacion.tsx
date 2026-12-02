@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { aprobarRequerimiento } from '../actions'
-import { sugerirAprobador, type Aprobador } from '@/lib/aprobadores'
+import type { Aprobador } from '@/lib/aprobadores'
 
 type Linea = { id: string; descripcion: string; imagen?: string | null; solicitada: number; precio: number | null }
 
@@ -12,7 +12,7 @@ const soles = (n: number) => `S/ ${n.toLocaleString('es-PE', { minimumFractionDi
 
 /**
  * Aprobación por producto: se marcan los que se aprueban (y cuánto). Los no marcados quedan en 0
- * y no pasan a cotización ni compra. El aprobador se sugiere por el monto aprobado.
+ * y no pasan a cotización ni compra. Puede aprobar cualquiera de los aprobadores, sin importar el monto.
  */
 export function Aprobacion({ id, lineas, aprobadores, sinAprobador = false }: {
   id: string; lineas: Linea[]; aprobadores: Aprobador[]
@@ -22,9 +22,8 @@ export function Aprobacion({ id, lineas, aprobadores, sinAprobador = false }: {
   const [sel, setSel] = useState<Record<string, { ok: boolean; cant: string }>>(
     Object.fromEntries(lineas.map((l) => [l.id, { ok: true, cant: String(l.solicitada) }])))
   const monto = useMemo(() => lineas.reduce((s, l) => s + (sel[l.id].ok ? (Number(sel[l.id].cant) || 0) * Number(l.precio ?? 0) : 0), 0), [sel, lineas])
-  const sugerido = sugerirAprobador(aprobadores, monto)
   const [aprobador, setAprobador] = useState<string>('')
-  // se elige quién aprobó (firmó la hoja impresa); el sugerido por monto es solo una referencia
+  // se elige quién aprobó (firmó la hoja impresa)
   const elegido = aprobador
   const payload = Object.fromEntries(lineas.map((l) => [l.id, sel[l.id].ok ? Number(sel[l.id].cant) || 0 : 0]))
   const marcados = lineas.filter((l) => sel[l.id].ok && Number(sel[l.id].cant) > 0).length
@@ -61,8 +60,7 @@ export function Aprobacion({ id, lineas, aprobadores, sinAprobador = false }: {
           {aprobadores.map((a) => (
             <label key={a.id} className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-line p-3 text-sm has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
               <input type="radio" name="_aprobador" checked={elegido === a.id} onChange={() => setAprobador(a.id)} className="mt-0.5 size-4 accent-brand-600" />
-              <span><b className="block">{a.nombre}</b><span className="text-xs text-muted">{a.cargo} · {a.monto_hasta === null ? 'montos mayores' : `hasta ${soles(Number(a.monto_hasta))}`}</span>
-                {sugerido?.id === a.id && <span className="mt-1 block text-xs font-semibold text-leaf-600">Sugerido por el monto</span>}</span>
+              <span><b className="block">{a.nombre}</b><span className="text-xs text-muted">{a.cargo}</span></span>
             </label>
           ))}
         </div>

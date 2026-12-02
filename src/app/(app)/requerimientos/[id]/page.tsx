@@ -34,7 +34,7 @@ export default async function RequerimientoPage({ params }: {
     supabase.from('requerimiento_detalle').select('id, producto_id, descripcion, imagen, marca, area_destino, stock_actual, cantidad_solicitada, cantidad_aprobada, precio_estimado, motivo, cantidad_pedida, enviado_at, pedida:unidad_pedido_id(nombre), producto:producto_id(codigo, unidad:unidad_id(codigo), alm:producto_almacen(almacen_id, codigo))').eq('requerimiento_id', id),
     supabase.from('compra').select('id, numero, estado, fecha, tipo_documento, numero_documento, proveedor:proveedor_id(razon_social, ruc), compra_detalle(id, producto_id, agregado, descripcion, unidad_texto, cantidad_solicitada, cantidad_recibida, precio_unitario, producto:producto_id(nombre, unidad:unidad_id(codigo)))').eq('requerimiento_id', id).order('fecha'),
     supabase.from('cotizacion').select('id, numero, estado').eq('requerimiento_id', id),
-    supabase.from('requerimiento_aprobador').select('id, nombre, cargo, monto_hasta').eq('activo', true).order('orden'),
+    supabase.from('requerimiento_aprobador').select('id, nombre, cargo').eq('activo', true).order('orden'),
     getUsuario(), getLocales(),
     // del almacén: el RL del día en que Logística lo trabaja · de un área: cuándo firmó quien solicita
     supabase.from('requerimiento').select('firmado_at, consolidado:consolidado_id(id, numero)').eq('id', id).maybeSingle(),
