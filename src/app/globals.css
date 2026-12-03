@@ -127,6 +127,8 @@
   .print-area table { width: 100% !important; font-size: 9.5px !important; }
   .print-area th, .print-area td { padding: 4px 5px !important; }
   .print-area img.object-contain { max-height: 48px !important; }
+  /* las fotos de los bienes del requerimiento: grandes también en el papel */
+  .print-area img.foto-ref.object-contain { max-height: 42mm !important; width: 52mm !important; }
   .print-area tr, .print-area .firmas > div { break-inside: avoid; }
   .print-area .firmas { break-inside: avoid; }
 }

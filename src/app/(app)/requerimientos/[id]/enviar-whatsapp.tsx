@@ -17,11 +17,11 @@ type Datos = {
 }
 
 const W = 1080, P = 56
-const FUENTE = 'system-ui, -apple-system, "Segoe UI", Arial, sans-serif'
-const TINTA = '#1a1a1a', GRIS = '#6b6b6b', LINEA = '#d9d4cc', FONDO = '#f4f1ec', MARCA = '#c8102e'
+export const FUENTE = 'system-ui, -apple-system, "Segoe UI", Arial, sans-serif'
+export const TINTA = '#1a1a1a', GRIS = '#6b6b6b', LINEA = '#d9d4cc', FONDO = '#f4f1ec', MARCA = '#c8102e'
 
 /** parte un texto en líneas que entren en `ancho` */
-function partir(ctx: CanvasRenderingContext2D, texto: string, ancho: number) {
+export function partir(ctx: CanvasRenderingContext2D, texto: string, ancho: number) {
   const lineas: string[] = []
   let actual = ''
   for (const palabra of texto.split(/\s+/)) {
@@ -32,7 +32,7 @@ function partir(ctx: CanvasRenderingContext2D, texto: string, ancho: number) {
   return lineas.length ? lineas : ['']
 }
 
-async function cargarLogo(src: string) {
+export async function cargarImagen(src: string) {
   try {
     const img = new Image()
     img.src = src
@@ -55,7 +55,7 @@ async function dibujar(d: Datos): Promise<Blob> {
   const fecha = new Date().toLocaleDateString('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit', year: 'numeric' })
 
   // encabezado: logo + empresa (razón social, RUC, dirección) a la izquierda, «PEDIDO» a la derecha
-  const logo = await cargarLogo(d.logo)
+  const logo = await cargarImagen(d.logo)
   const anchoLogo = logo ? Math.min(220, (logo.width / logo.height) * 96) : 0
   const x = logo ? P + anchoLogo + 24 : P
   medir.font = `20px ${FUENTE}`
@@ -109,6 +109,27 @@ async function dibujar(d: Datos): Promise<Blob> {
 // celular (pantalla táctil) o computadora; en el servidor se asume computadora
 const TACTIL = '(pointer: coarse)'
 const suscribir = (cb: () => void) => { const m = window.matchMedia(TACTIL); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb) }
+export const useCelular = () => useSyncExternalStore(suscribir, () => window.matchMedia(TACTIL).matches, () => false)
+
+/**
+ * Entrega la imagen: en la computadora la descarga; en el celular abre el menú de compartir (WhatsApp…) y, si el
+ * navegador no lo permite, la descarga. Devuelve si se entregó (cerrar el menú de compartir no cuenta).
+ */
+export async function entregarImagen(blob: Blob, nombre: string, texto: string, celular: boolean): Promise<{ hecho: boolean; aviso?: string }> {
+  const descargar = () => {
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url; a.download = nombre; a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  }
+  if (!celular) { descargar(); return { hecho: true } }
+  const archivo = new File([blob], nombre, { type: blob.type || 'image/png' })
+  if (navigator.canShare?.({ files: [archivo] })) {
+    try { await navigator.share({ files: [archivo], text: texto }); return { hecho: true } } catch { return { hecho: false } }
+  }
+  descargar()
+  return { hecho: true, aviso: 'Este navegador no permite compartir: la imagen se descargó.' }
+}
 
 /**
  * Imagen del requerimiento del almacén aprobado. En el celular: «Enviar por WhatsApp» abre el menú de compartir
@@ -117,34 +138,20 @@ const suscribir = (cb: () => void) => { const m = window.matchMedia(TACTIL); m.a
 export function EnviarWhatsApp(d: Datos) {
   const [aviso, setAviso] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
-  const celular = useSyncExternalStore(suscribir, () => window.matchMedia(TACTIL).matches, () => false)
+  const celular = useCelular()
   const texto = `Pedido · ${d.empresa}`
   // solo lo marcado en la tabla (lo que va a este proveedor); cada clic arma una imagen nueva
   const sel = useSeleccion()
   const filas = sel ? d.filas.filter((f) => sel.marcados.has(f.id)) : d.filas
-
-  const descargar = (blob: Blob, nombre: string) => {
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url; a.download = nombre; a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 10_000)
-  }
 
   async function enviar() {
     const ids = filas.map((f) => f.id)
     if (sel?.confirmar && !sel.confirmar(ids)) return
     setOcupado(true); setAviso(null)
     try {
-      const blob = await dibujar({ ...d, filas })
-      const archivo = new File([blob], `Pedido_${d.referencia}.png`, { type: 'image/png' })
-      if (!celular) { descargar(blob, archivo.name); sel?.alListo?.(ids); return }
-      // celular: el menú de compartir; si el navegador no lo permite, se descarga
-      if (navigator.canShare?.({ files: [archivo] })) {
-        try { await navigator.share({ files: [archivo], text: texto }); sel?.alListo?.(ids) } catch { /* cerró el menú de compartir */ }
-      } else {
-        descargar(blob, archivo.name); sel?.alListo?.(ids)
-        setAviso('Este navegador no permite compartir: la imagen se descargó.')
-      }
+      const r = await entregarImagen(await dibujar({ ...d, filas }), `Pedido_${d.referencia}.png`, texto, celular)
+      if (r.hecho) sel?.alListo?.(ids)
+      if (r.aviso) setAviso(r.aviso)
     } catch (e) {
       setAviso(e instanceof Error ? e.message : 'No se pudo crear la imagen.')
     } finally { setOcupado(false) }

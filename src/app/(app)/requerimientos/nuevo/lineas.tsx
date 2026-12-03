@@ -61,7 +61,7 @@ export function ReqLineas() {
         const f = [...e.clipboardData.files].find((x) => x.type.startsWith('image/'))
         if (!f) return
         e.preventDefault()
-        try { set('imagen', await reducirImagen(f, 480, 0.8)) } catch { /* imagen no válida: se ignora */ }
+        try { set('imagen', await reducirImagen(f, 1000, 0.82)) } catch { /* imagen no válida: se ignora */ }
       }}>
         <p className="mb-3 text-sm font-semibold">{editando === null ? 'Agregar bien' : `Corregir el bien ${editando + 1}`}</p>
         <div className="grid gap-3 md:grid-cols-6">

@@ -16,6 +16,7 @@ import { SubmitButton } from '@/components/submit-button'
 import { PrintButton } from '@/components/print-button'
 import { Aprobacion } from './aprobacion'
 import { Sello } from '../sello'
+import { ImagenArea, type BienCompra } from './imagen-area'
 import { RequerimientoAlmacen, type DetAlm, type CompraAlm } from './almacen'
 import { cambiarEstadoRequerimiento, cotizarRequerimiento } from '../actions'
 import { nombreComprobante } from '@/lib/documentos'
@@ -77,6 +78,11 @@ export default async function RequerimientoPage({ params }: {
   const totalComprado = detCompras.reduce((s, c) => s + c.compra_detalle.reduce((t, d) => t + cantComprada(d) * Number(d.precio_unitario), 0), 0)
   const cotVigente = (cots ?? []).find((c) => c.estado !== 'anulada')
   const negocio = etiquetaNegocio({ nombre: loc?.nombre ?? '', ruc: empresa?.ruc, razon_social: empresa?.razon_social })
+  // para quien compra: lo aprobado (o, si aún no se aprueba, lo pedido), con su foto y sus detalles
+  const unidadDe = (l: D) => l.producto?.unidad.codigo ?? l.pedida?.nombre
+  const paraComprar: BienCompra[] = lineas.filter((l) => l.cantidad_aprobada === null || Number(l.cantidad_aprobada) > 0).map((l) => ({
+    descripcion: l.descripcion, imagen: l.imagen, marca: l.marca, detalle: l.motivo, area: l.area_destino,
+    cantidad: cantidadCon(l.cantidad_aprobada ?? l.cantidad_solicitada, unidadDe(l)) }))
 
   return (
     <>
@@ -84,7 +90,9 @@ export default async function RequerimientoPage({ params }: {
         actions={<>
           <EstadoBadge estado={r.estado} />
           {/* antes de aprobar: la hoja para las firmas (Fernanda la lleva a la reunión); ya comprado: con el detalle de la compra */}
-          {(gestiona && r.estado === 'solicitado') || comprado ? <PrintButton label="Imprimir" /> : null}
+          {/* Logística: la hoja tal cual (Imprimir / PDF) y la imagen para quien compra (fotos grandes y cantidades) */}
+          {gestiona && <ImagenArea numero={r.numero} area={r.area_nombre ?? '—'} empresa={empresa?.razon_social || loc?.nombre || ''} ruc={empresa?.ruc ?? '—'} logo={LOGO[loc?.codigo ?? 'LF'] ?? LOGO.LF} bienes={paraComprar} />}
+          {gestiona || comprado ? <PrintButton label="Imprimir / PDF" /> : null}
           {/* Cada paso habilita solo el siguiente; lo anterior queda de solo lectura */}
           {gestiona && r.estado === 'aprobado' && !compraVigente && !cotVigente && <>
             <ActionForm action={cotizarRequerimiento}><input type="hidden" name="id" value={id} />
@@ -154,10 +162,10 @@ export default async function RequerimientoPage({ params }: {
                   <tr key={l.id} className={noAprobado ? 'text-muted line-through' : ''}>
                     <td className="border border-line px-2 py-1.5">{i + 1}</td>
                     <td className="border border-line px-2 py-1.5 font-medium">{l.descripcion}</td>
-                    <td className="border border-line px-1 py-1 text-center">{l.imagen && <img src={l.imagen} alt={l.descripcion} className="mx-auto h-16 w-20 object-contain" />}</td>
+                    <td className="border border-line px-1 py-1 text-center">{l.imagen && <img src={l.imagen} alt={l.descripcion} className="foto-ref mx-auto h-44 w-56 max-w-none object-contain" />}</td>
                     <td className="border border-line px-2 py-1.5">{l.marca ?? ''}</td>
                     <td className="border border-line px-2 py-1.5 text-right tabular">{l.stock_actual === null ? '' : fmtQty(l.stock_actual)}</td>
-                    <td className="border border-line px-2 py-1.5 text-right tabular">{cantidadCon(l.cantidad_solicitada, l.producto?.unidad.codigo ?? l.pedida?.nombre)}</td>
+                    <td className="border border-line px-2 py-1.5 text-right tabular">{cantidadCon(l.cantidad_solicitada, unidadDe(l))}</td>
                     <td className="border border-line px-2 py-1.5 text-right font-semibold tabular">{l.cantidad_aprobada === null ? '' : fmtQty(l.cantidad_aprobada)}</td>
                     <td className="border border-line px-2 py-1.5 text-right tabular">{l.precio_estimado ? fmtSoles(l.precio_estimado) : ''}</td>
                     <td className="border border-line px-2 py-1.5">{l.motivo ?? ''}</td>

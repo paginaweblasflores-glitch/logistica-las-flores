@@ -293,7 +293,8 @@ export function FotoCelda({ value, onChange, etiqueta, grande = false }: { value
   async function cargar(f: File | undefined) {
     if (!f) return
     setError('')
-    try { onChange(await reducirImagen(f, 480, 0.8)) } catch (e) { setError((e as Error).message) }
+    // la foto grande (requerimiento de un área) se guarda con más detalle: se ve en grande en la hoja y la imagen
+    try { onChange(await reducirImagen(f, grande ? 1000 : 480, grande ? 0.82 : 0.8)) } catch (e) { setError((e as Error).message) }
     if (input.current) input.current.value = ''
   }
   const pegar = (e: React.ClipboardEvent) => { const f = [...e.clipboardData.files].find((x) => x.type.startsWith('image/')); if (f) { e.preventDefault(); e.stopPropagation(); cargar(f) } }

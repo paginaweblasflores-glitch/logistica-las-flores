@@ -15,8 +15,8 @@ export async function crearRequerimiento(_: ActionResult, fd: FormData): Promise
     if (!fd.get('area')) return { error: 'Seleccione el área que solicita.' }
     if (!String(fd.get('solicitante') ?? '').trim()) return { error: 'Indique quién solicita.' }
     if (!lineas.length) return { error: 'Agregue al menos un bien con cantidad.' }
-    const fotoValida = (v: unknown) => typeof v === 'string' && v.startsWith('data:image/') && v.length <= 400_000
-    if (lineas.some((l) => l.imagen && !fotoValida(l.imagen))) return { error: 'Alguna foto referencial no es válida o pesa más de 300 KB.' }
+    const fotoValida = (v: unknown) => typeof v === 'string' && v.startsWith('data:image/') && v.length <= 1_400_000
+    if (lineas.some((l) => l.imagen && !fotoValida(l.imagen))) return { error: 'Alguna foto referencial no es válida o pesa más de 1 MB.' }
     // «Firmar»: vale solo si es el mismo nombre de quien solicita; la hora es la del envío
     const solicitante = String(fd.get('solicitante')).trim().toUpperCase()
     const firmado = String(fd.get('firmado') ?? '')
