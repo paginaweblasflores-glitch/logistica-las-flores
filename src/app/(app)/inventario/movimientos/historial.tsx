@@ -51,7 +51,7 @@ export async function Historial({ sentido, params }: { sentido: Sentido; params:
     <>
       <PageHeader title={titulo} actions={nueva} />
       {/* lo que dejó sin registrar (salió a otra pantalla o recargó) */}
-      <AvisoBorrador prefijo={await claveBorrador(sentido)} nombre={entrada ? 'una entrada' : 'una salida'} />
+      <AvisoBorrador prefijo={await claveBorrador(sentido)} nombre={entrada ? 'una entrada' : 'una salida'} nueva={`${ruta}/nueva`} />
       <FilterBar>
         <FilterField label="Tipo"><Select name="tipo" options={TIPOS_FILTRO[sentido].map((c) => ({ id: c, nombre: NOMBRE_TIPO[c] }))} defaultValue={tipo} placeholder="Todos" /></FilterField>
         <FiltroFechas desde={desde} hasta={hasta} />

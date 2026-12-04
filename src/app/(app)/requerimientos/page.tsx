@@ -68,7 +68,7 @@ export default async function RequerimientosPage({ searchParams }: { searchParam
       <PageHeader title="Requerimientos"
         actions={puedeCrear ? <LinkButton href="/requerimientos/nuevo"><Plus className="size-4" /> Nuevo requerimiento</LinkButton> : undefined} />
       {/* lo que dejó sin enviar (salió a otra pantalla o recargó) */}
-      {puedeCrear && <AvisoBorrador prefijo={await claveBorrador('req')} nombre="un requerimiento" />}
+      {puedeCrear && <AvisoBorrador prefijo={await claveBorrador('req')} nombre="un requerimiento" nueva="/requerimientos/nuevo" />}
       {esLogistica && <PestanasOrigen origen={origen} nAlmacen={nAlmacen} nArea={nArea ?? 0} />}
       <FilterBar>
         {esLogistica && <input type="hidden" name="origen" value={origen} />}

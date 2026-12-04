@@ -53,7 +53,7 @@ export default async function TrasladosPage({ searchParams }: { searchParams: Pr
       <PageHeader title="Traspasos"
         actions={panel === 'almacen' && !soloConsulta(sel) ? <LinkButton href="/traslados/nuevo"><Plus className="size-4" /> Nuevo traspaso</LinkButton> : undefined} />
       {/* lo que dejó sin enviar (salió a otra pantalla o recargó) */}
-      {panel === 'almacen' && <AvisoBorrador prefijo={await claveBorrador('traspaso')} nombre="un traspaso" />}
+      {panel === 'almacen' && <AvisoBorrador prefijo={await claveBorrador('traspaso')} nombre="un traspaso" nueva="/traslados/nuevo" />}
 
       {pend > 0 && <div className="mb-4"><Note tone="warn">Tiene <b>{pend}</b> {pend === 1 ? 'traspaso' : 'traspasos'} por recibir: aparecen resaltados en la lista con «Recibir →».</Note></div>}
       <FilterBar>

@@ -76,6 +76,8 @@ export function Borrador({ clave, children }: { clave: string; children: React.R
     const form = caja.current?.closest('form')
     if (!form) return
     const inicial = JSON.stringify(campos(form))
+    // la dirección del formulario, tomada al abrirlo: al salir por el menú, la del navegador ya es la de la otra pantalla
+    const url = location.pathname + location.search
     let enviando = false
     // solo se guarda si se trabajó en el formulario (al abrir o al recuperarlo no se toca el borrador)
     let tocado = false
@@ -84,7 +86,7 @@ export function Borrador({ clave, children }: { clave: string; children: React.R
       const c = campos(form)
       // se dejó todo como al abrir (se quitó lo escrito): ya no hay borrador
       if (JSON.stringify(c) === inicial && version === 0) { borrar(clave); return }
-      guardar(clave, { url: location.pathname + location.search, guardado: Date.now(), campos: c })
+      guardar(clave, { url, guardado: Date.now(), campos: c })
     }
     const alTocar = () => { tocado = true }
     form.addEventListener('input', alTocar)
@@ -116,7 +118,9 @@ export function Borrador({ clave, children }: { clave: string; children: React.R
 const hace = (ms: number) => { const m = Math.round(ms / 60000); return m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días` }
 
 /** En la lista del módulo: «Tiene una salida sin terminar · Continuar · Descartar» (los borradores que empiezan con `prefijo`). */
-export function AvisoBorrador({ prefijo, nombre }: { prefijo: string; nombre: string }) {
+export function AvisoBorrador({ prefijo, nombre, nueva }: { prefijo: string; nombre: string
+  /** el formulario del módulo («/salidas/nueva»): «Continuar» siempre lleva a un formulario */
+  nueva: string }) {
   const [lista, setLista] = useState<{ clave: string; g: Guardado }[]>([])
   const [ahora, setAhora] = useState(0)
   useEffect(() => {
@@ -146,7 +150,8 @@ export function AvisoBorrador({ prefijo, nombre }: { prefijo: string; nombre: st
             <FilePen className="size-5 shrink-0 text-amber-700" />
             <span className="min-w-0 flex-1"><b>Tiene {nombre} sin terminar</b>
               <span className="block text-xs text-ink-700">{[quien, items ? `${items} ${items === 1 ? 'producto' : 'productos'}` : '', hace(ahora - g.guardado)].filter(Boolean).join(' · ')}</span></span>
-            <Link href={g.url} className={btnClass('primary', 'sm')}>Continuar</Link>
+            {/* la dirección guardada si es la de un formulario; si no (borradores guardados antes del arreglo), el del módulo */}
+            <Link href={/\/nuev[ao](\/|\?|$)/.test(g.url) ? g.url : nueva} className={btnClass('primary', 'sm')}>Continuar</Link>
             <button type="button" className={btnClass('ghost', 'sm')} onClick={() => {
               if (!window.confirm(`¿Descartar ${nombre} sin terminar? Se borra lo que tenía escrito.`)) return
               borrar(clave); setLista((l) => l.filter((x) => x.clave !== clave))
