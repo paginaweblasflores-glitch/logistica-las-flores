@@ -41,3 +41,6 @@ export const TIPOS_DE: Record<Sentido, string[]> = {
   entrada: ['entrada_compra', 'entrada_devolucion', 'ajuste_positivo', 'traslado_entrada', 'stock_inicial'],
   salida: ['salida_consumo', 'merma', 'devolucion_proveedor', 'ajuste_negativo', 'traslado_salida', 'salida_venta'],
 }
+
+/** Motivos del «Ajustar» de Inventario (lo que explica por qué no cuadraba): la misma lista en la pantalla y al guardar. */
+export const MOTIVOS_AJUSTE = ['Ajuste por conteo', 'Faltante', 'Sobrante', 'Error de registro', 'Merma', 'Vencido', 'Otro']

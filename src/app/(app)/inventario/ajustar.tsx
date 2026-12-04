@@ -7,8 +7,9 @@ import { SubmitButton } from '@/components/submit-button'
 import { Select } from '@/components/select'
 import { btnClass } from '@/components/ui'
 import { ajustarStock } from './movimientos/actions'
+import { MOTIVOS_AJUSTE } from '@/lib/movimientos'
 
-const MOTIVOS = ['Faltante', 'Sobrante', 'Error de registro', 'Merma', 'Vencido', 'Otro'].map((m) => ({ id: m, nombre: m }))
+const MOTIVOS = MOTIVOS_AJUSTE.map((m) => ({ id: m, nombre: m }))
 const n = (v: number) => v.toLocaleString('es-PE', { maximumFractionDigits: 3 })
 
 /**

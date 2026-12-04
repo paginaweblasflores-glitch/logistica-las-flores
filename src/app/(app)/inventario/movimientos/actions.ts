@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { run, check, type ActionResult } from '@/lib/actions'
 import { parseLines, num, fechaRegistro, enUnidadDelProducto } from '@/lib/lines'
+import { MOTIVOS_AJUSTE } from '@/lib/movimientos'
 
 /** Entrada o salida registrada por el almacén (con su número E-/S- propio). La salida a un área imprime su ticket. */
 export async function registrarEntradaSalida(_: ActionResult, fd: FormData): Promise<ActionResult> {
@@ -84,9 +85,6 @@ export async function anularMovimiento(_: ActionResult, fd: FormData): Promise<A
     return { message: 'Movimiento anulado: el stock fue revertido y queda el motivo.' }
   })
 }
-
-/** Motivos del ajuste de inventario (lo que explica por qué no cuadraba). */
-const MOTIVOS_AJUSTE = ['Faltante', 'Sobrante', 'Error de registro', 'Merma', 'Vencido', 'Otro']
 
 /**
  * «Ajustar» desde Inventario: se escribe la cantidad que hay realmente y el sistema registra solo un ajuste por la
