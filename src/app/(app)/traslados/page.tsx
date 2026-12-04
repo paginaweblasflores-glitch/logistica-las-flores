@@ -1,12 +1,13 @@
 import Link from 'next/link'
 import { ArrowLeftRight, Plus, ArrowRight } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
-import { getAmbito, getPanel, getAlmacenActivo, soloConsulta } from '@/lib/session'
+import { getAmbito, getPanel, getAlmacenActivo, soloConsulta, claveBorrador } from '@/lib/session'
 import { fmtDate, hoyLima } from '@/lib/format'
 import { sp, cn } from '@/lib/utils'
 import { paginar } from '@/lib/paginacion'
 import { PageHeader, Section, Table, Th, Td, Pagination, EmptyState, LinkButton, EstadoBadge, LocalBadge, Note, FilterBar, FilterField, FiltroFechas } from '@/components/ui'
 import { Select } from '@/components/select'
+import { AvisoBorrador } from '@/components/borrador'
 
 export const metadata = { title: 'Traspasos' }
 
@@ -51,6 +52,8 @@ export default async function TrasladosPage({ searchParams }: { searchParams: Pr
     <>
       <PageHeader title="Traspasos"
         actions={panel === 'almacen' && !soloConsulta(sel) ? <LinkButton href="/traslados/nuevo"><Plus className="size-4" /> Nuevo traspaso</LinkButton> : undefined} />
+      {/* lo que dejó sin enviar (salió a otra pantalla o recargó) */}
+      {panel === 'almacen' && <AvisoBorrador prefijo={await claveBorrador('traspaso')} nombre="un traspaso" />}
 
       {pend > 0 && <div className="mb-4"><Note tone="warn">Tiene <b>{pend}</b> {pend === 1 ? 'traspaso' : 'traspasos'} por recibir: aparecen resaltados en la lista con «Recibir →».</Note></div>}
       <FilterBar>

@@ -1,6 +1,6 @@
 import { AvisoStockDia, estadoStockDia } from '@/components/aviso-stock-dia'
 import { createClient } from '@/lib/supabase/server'
-import { getAmbito, getAlmacenActivo, soloConsulta } from '@/lib/session'
+import { getAmbito, getAlmacenActivo, soloConsulta, claveBorrador } from '@/lib/session'
 import { ElegirAlmacen } from '@/components/elegir-almacen'
 import { TIPOS_MANUALES, type Sentido } from '@/lib/movimientos'
 import { PageHeader, Section } from '@/components/ui'
@@ -11,6 +11,7 @@ import { SubmitButton } from '@/components/submit-button'
 import { LineasEntradaSalida } from './lineas-es'
 import { registrarEntradaSalida, registrarSalidaVarios } from './actions'
 import { ahoraLima } from '@/lib/format'
+import { Borrador } from '@/components/borrador'
 
 /** Tipos que se eligen en «Tipo de entrada / salida»: los fijos y los que el almacén escribió antes («Donación»…) */
 export async function opcionesTipo(sentido: Sentido, fijos: TipoOpc[]) {
@@ -39,12 +40,15 @@ export async function FormularioEntradaSalida({ sentido, tipo, tabs, motivo }: {
     : { data: [] }
   const ayuda = motivo ? '' : TIPOS_MANUALES[sentido].find((t) => t.codigo === tipo)?.ayuda
   const ahora = ahoraLima()
+  // si sale sin registrar (o recarga), al volver lo escrito sigue ahí
+  const clave = await claveBorrador(sentido, motivo ? `otro:${motivo}` : tipo)
 
   return (
     <>
       <PageHeader title={`${titulo} · ${varios ? 'varios almacenes' : sel.actual!.corto}`} back={{ href: ruta, label: entrada ? 'Entradas' : 'Salidas' }} description={ayuda || undefined} />
       <AvisoStockDia compacto />
       <ActionForm action={varios ? registrarSalidaVarios : registrarEntradaSalida} className="space-y-5">
+        <Borrador clave={clave}>
         <input type="hidden" name="sentido" value={sentido} />
         <input type="hidden" name="tipo" value={tipo} />
         {motivo && <input type="hidden" name="motivo" value={motivo} />}
@@ -77,6 +81,7 @@ export async function FormularioEntradaSalida({ sentido, tipo, tabs, motivo }: {
             {tipo === 'salida_consumo' ? 'Registrar e imprimir ticket' : `Registrar ${sentido}`}
           </SubmitButton>
         </div>
+        </Borrador>
       </ActionForm>
     </>
   )

@@ -6,10 +6,11 @@ import type { Opcion } from '@/lib/queries'
 import { btnClass } from '@/components/ui'
 import { Select } from '@/components/select'
 import { Sello } from '../sello'
+import { useBorrador } from '@/components/borrador'
 
 /** Negocio y área: las áreas se filtran por el negocio elegido (más las compartidas). */
 export function NegocioArea({ locales, areas, localDefault }: { locales: Opcion[]; areas: Opcion[]; localDefault?: string }) {
-  const [local, setLocal] = useState(localDefault ?? '')
+  const [local, setLocal] = useState(useBorrador('local') ?? localDefault ?? '')
   const opciones = areas.filter((a) => !a.local_id || a.local_id === local)
   return (
     <>
@@ -28,8 +29,8 @@ export function NegocioArea({ locales, areas, localDefault }: { locales: Opcion[
  * Si después cambia el nombre, la firma se quita (hay que firmar de nuevo). La hora la pone el servidor al enviar.
  */
 export function SolicitanteFirma() {
-  const [nombre, setNombre] = useState('')
-  const [firmado, setFirmado] = useState('')
+  const [nombre, setNombre] = useState(useBorrador('solicitante') ?? '')
+  const [firmado, setFirmado] = useState(useBorrador('firmado') ?? '')
   const [error, setError] = useState('')
   const limpio = nombre.trim().toUpperCase()
   const vigente = !!firmado && firmado === limpio

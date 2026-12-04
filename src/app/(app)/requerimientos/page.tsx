@@ -1,13 +1,14 @@
 import Link from 'next/link'
 import { ClipboardList, Plus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
-import { getAmbito, getPanel, getAlmacenActivo } from '@/lib/session'
+import { getAmbito, getPanel, getAlmacenActivo, claveBorrador } from '@/lib/session'
 import { fmtDate, fmtPct, fmtSoles, haceDias } from '@/lib/format'
 import { sp } from '@/lib/utils'
 import { paginar } from '@/lib/paginacion'
 import { PageHeader, Section, Table, Th, Td, FilterBar, FilterField, Pagination, EmptyState, LinkButton, EstadoBadge, Badge, LocalBadge } from '@/components/ui'
 import { Select } from '@/components/select'
 import { ListaJuntados, PestanasOrigen, rlPorEnviar, EnviadoBadge } from './juntados'
+import { AvisoBorrador } from '@/components/borrador'
 
 export const metadata = { title: 'Requerimientos' }
 
@@ -66,6 +67,8 @@ export default async function RequerimientosPage({ searchParams }: { searchParam
     <>
       <PageHeader title="Requerimientos"
         actions={puedeCrear ? <LinkButton href="/requerimientos/nuevo"><Plus className="size-4" /> Nuevo requerimiento</LinkButton> : undefined} />
+      {/* lo que dejó sin enviar (salió a otra pantalla o recargó) */}
+      {puedeCrear && <AvisoBorrador prefijo={await claveBorrador('req')} nombre="un requerimiento" />}
       {esLogistica && <PestanasOrigen origen={origen} nAlmacen={nAlmacen} nArea={nArea ?? 0} />}
       <FilterBar>
         {esLogistica && <input type="hidden" name="origen" value={origen} />}

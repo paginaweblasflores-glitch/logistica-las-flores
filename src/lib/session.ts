@@ -91,3 +91,12 @@ export const getAlmacenActivo = cache(async (): Promise<{ id: string | null; act
 
 /** Con «Todos» elegido (responsable con varios almacenes) el panel es solo para consultar: no se registra nada. */
 export const soloConsulta = (sel: { id: string | null; lista: AlmacenPanel[] }) => sel.lista.length > 1 && !sel.id
+
+/**
+ * Borrador de un formulario (lo escrito se guarda en el navegador si se sale sin registrar): «usuario|almacén elegido|tipo|».
+ * Con `sub`, la clave del formulario; sin él, el prefijo con que la lista del módulo busca sus borradores.
+ */
+export async function claveBorrador(tipo: string, sub = '') {
+  const [u, sel] = await Promise.all([getUsuario(), getAlmacenActivo()])
+  return `${u.id}|${sel.id ?? 'todos'}|${tipo}|${sub}`
+}

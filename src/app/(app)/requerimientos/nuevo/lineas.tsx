@@ -7,6 +7,7 @@ import { useUnidades } from '@/components/unidad-linea'
 import { Select } from '@/components/select'
 import { fmtQty, fmtSoles } from '@/lib/format'
 import { reducirImagen } from '@/lib/imagen'
+import { useBorrador } from '@/components/borrador'
 
 type Bien = { descripcion: string; imagen: string; marca: string; cantidad: string; unidad_id: string; precio_estimado: string; motivo: string; area_destino: string }
 const vacio = (): Bien => ({ descripcion: '', imagen: '', marca: '', cantidad: '', unidad_id: '', precio_estimado: '', motivo: '', area_destino: '' })
@@ -22,7 +23,14 @@ export function ReqLineas() {
   const unidades = useMemo(() => Object.values(u).sort((a, b) => a.orden - b.orden).map((x) => ({ id: x.id, nombre: x.nombre })), [u])
   const nombreUnidad = (id: string) => u[id || und]?.nombre ?? 'Unidad'
 
-  const [bienes, setBienes] = useState<Bien[]>([])
+  // con un borrador: los bienes que ya tenía en la lista
+  const desdeBorrador = useBorrador('lineas')
+  const [bienes, setBienes] = useState<Bien[]>(() => {
+    try {
+      return ((JSON.parse(desdeBorrador ?? '[]') as Record<string, string | null>[]) ?? []).map((l) => ({ descripcion: l.descripcion ?? '', imagen: l.imagen ?? '',
+        marca: l.marca ?? '', cantidad: l.cantidad ?? '', unidad_id: l.unidad_id ?? '', precio_estimado: l.precio_estimado ?? '', motivo: l.motivo ?? '', area_destino: l.area_destino ?? '' }))
+    } catch { return [] }
+  })
   const [form, setForm] = useState<Bien>(vacio())
   const [editando, setEditando] = useState<number | null>(null)
   const [vuelta, setVuelta] = useState(0) // limpia la foto al agregar

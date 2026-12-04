@@ -1,10 +1,11 @@
-import { getAlmacenActivo, soloConsulta } from '@/lib/session'
+import { getAlmacenActivo, soloConsulta, claveBorrador } from '@/lib/session'
 import { ElegirAlmacen } from '@/components/elegir-almacen'
 import { PageHeader, Section } from '@/components/ui'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { LineasRequerimientoAlmacen } from './lineas-almacen'
 import { crearRequerimientoAlmacen } from '../actions'
+import { Borrador } from '@/components/borrador'
 
 /** Requerimiento del almacén: su lista de productos para reponer stock (sin área, firma ni precio). */
 export async function NuevoRequerimientoAlmacen() {
@@ -16,6 +17,7 @@ export async function NuevoRequerimientoAlmacen() {
     <>
       <PageHeader title={`Nuevo requerimiento · ${varios ? 'varios almacenes' : sel.actual!.corto}`} back={{ href: '/requerimientos', label: 'Requerimientos' }} />
       <ActionForm action={crearRequerimientoAlmacen} className="space-y-5">
+        <Borrador clave={await claveBorrador('req', 'almacen')}>
         {varios ? <input type="hidden" name="varios" value="1" /> : <input type="hidden" name="almacen" value={sel.actual!.id} />}
         {/* todo el requerimiento en una sola tarjeta: los productos y, debajo, para cuándo y la observación */}
         <Section title="Productos que necesita">
@@ -26,6 +28,7 @@ export async function NuevoRequerimientoAlmacen() {
           </div>
         </Section>
         <div className="flex justify-end"><SubmitButton confirm="¿Enviar el requerimiento a Logística?">Enviar a Logística</SubmitButton></div>
+        </Borrador>
       </ActionForm>
     </>
   )

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState, useId } from 'react'
+import { useBorrador } from '@/components/borrador'
 import { ChevronDown, Loader2, Plus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
@@ -43,7 +44,10 @@ export function Combobox({ name, options: inicial, defaultValue, value, onChange
   // lo agregado aquí se suma a las opciones que llegan (aunque la pantalla vuelva a dibujarse)
   const [extras, setExtras] = useState<ComboOpcion[]>([])
   const opciones = extras.length ? [...inicial, ...extras.filter((x) => !inicial.some((o) => o.id === x.id))] : inicial
-  const [interno, setInterno] = useState(defaultValue ?? '')
+  // con un borrador: lo que se había elegido (si sigue siendo una opción válida)
+  const desdeBorrador = useBorrador(value === undefined ? name : null)
+  const [interno, setInterno] = useState(() =>
+    desdeBorrador && (libre || inicial.some((o) => o.id === desdeBorrador)) ? desdeBorrador : defaultValue ?? '')
   const actual = value ?? interno
   const elegida = libre ? (actual ? { id: actual, nombre: actual } : null) : opciones.find((o) => o.id === actual) ?? null
   const [texto, setTexto] = useState(elegida?.nombre ?? '')

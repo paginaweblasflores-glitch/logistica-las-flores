@@ -1,5 +1,5 @@
 import { AvisoStockDia, estadoStockDia } from '@/components/aviso-stock-dia'
-import { getAmbito, getAlmacenActivo, soloConsulta } from '@/lib/session'
+import { getAmbito, getAlmacenActivo, soloConsulta, claveBorrador } from '@/lib/session'
 import { getAlmacenes, getProveedores } from '@/lib/queries'
 import { PageHeader, Section } from '@/components/ui'
 import { Select } from '@/components/select'
@@ -16,6 +16,7 @@ import { IngresoLineas } from './lineas'
 import { LlegadaCompra, type LineaPedida } from './llegada'
 import { registrarIngreso } from '../../compras/actions'
 import { COMPROBANTES } from '@/lib/documentos'
+import { Borrador } from '@/components/borrador'
 
 /**
  * Ingreso directo del almacén: compras que el almacén maneja solo (sin requerimiento ni orden de compra),
@@ -98,6 +99,7 @@ export async function FormularioCompraBoleta({ tabs, compraId }: { tabs?: React.
         <AvisoStockDia compacto />
       {lista}
       <ActionForm action={registrarIngreso} className="space-y-5">
+        <Borrador clave={await claveBorrador('entrada', 'compra')}>
         {/* como se trabaja con la boleta en la mano: primero quién la emite y su número, luego se copian los productos */}
         <Section title="Datos de la boleta">
           <div className="mb-5 max-w-xs">{tabs}</div>
@@ -125,6 +127,7 @@ export async function FormularioCompraBoleta({ tabs, compraId }: { tabs?: React.
           </div>
         </Section>
         <div className="flex justify-end"><SubmitButton confirm="¿Registrar la compra? Los productos se sumarán al stock del almacén.">Registrar entrada</SubmitButton></div>
+        </Borrador>
       </ActionForm>
     </>
   )

@@ -10,6 +10,7 @@ import { useUnidades, factorUnidad, idUnidad, UnidadCelda } from '@/components/u
 import { enDosUnidades } from '@/lib/unidades'
 import { PrecioCelda, ImporteCelda, importeDe, repartirPrecio } from '@/components/precio-linea'
 import { EVENTO_REPARTIR } from '@/components/total-comprobante'
+import { useBorrador } from '@/components/borrador'
 
 export type LineField = {
   key: string
@@ -68,7 +69,12 @@ export function LineItems({ name, fields, tipos, totalKey, priceKey, allowFreeTe
   allowFreeText?: boolean // permite ítems sin producto del catálogo (requerimientos/cotizaciones)
   initial?: Line[]
 }) {
-  const [lines, setLines] = useState<Line[]>(initial)
+  // con un borrador (salió y volvió, o recargó): los productos que tenía
+  const desdeBorrador = useBorrador(name)
+  const [lines, setLines] = useState<Line[]>(() => {
+    if (desdeBorrador) { try { const ls = JSON.parse(desdeBorrador); if (Array.isArray(ls)) return ls as Line[] } catch { /* borrador dañado */ } }
+    return initial
+  })
   const [libre, setLibre] = useState('')
   // unidades (estándar del sistema, ver unidad-linea.tsx): una sola consulta, solo si hay columna «Unidad»
   const unidades = useUnidades()

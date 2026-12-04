@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { ArrowDownToLine, ArrowUpFromLine, Plus, Ban } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
-import { getAmbito, getPanel, getAlmacenActivo, soloConsulta } from '@/lib/session'
+import { getAmbito, getPanel, getAlmacenActivo, soloConsulta, claveBorrador } from '@/lib/session'
 import { fmtDate, fmtSoles, hoyLima } from '@/lib/format'
 import { sp } from '@/lib/utils'
 import { paginar } from '@/lib/paginacion'
@@ -10,6 +10,7 @@ import { PageHeader, Section, Table, Th, Td, FilterBar, FilterField, FiltroFecha
 import { Select } from '@/components/select'
 import { AnularConMotivo } from '@/components/anular-con-motivo'
 import { anularMovimiento } from './actions'
+import { AvisoBorrador } from '@/components/borrador'
 
 /** Historial de Entradas o de Salidas del almacén elegido arriba, cada uno con su numeración propia. */
 export async function Historial({ sentido, params }: { sentido: Sentido; params: Record<string, string> }) {
@@ -36,6 +37,12 @@ export async function Historial({ sentido, params }: { sentido: Sentido; params:
     observacion: string | null; recibe: string | null; referencia_tipo: string | null; referencia_id: string | null
     almacen: { nombre: string }; area: { nombre: string } | null; motivo: { nombre: string; codigo: string } | null; movimiento_detalle: { cantidad: number; costo_unitario: number | null }[] }
   const filas = (data ?? []) as unknown as Row[]
+  // entradas: el proveedor de cada compra (segundo viaje, solo con las compras de esta página)
+  const compras = entrada ? [...new Set(filas.filter((m) => m.referencia_tipo === 'compra' && m.referencia_id).map((m) => m.referencia_id!))] : []
+  const { data: provs } = compras.length
+    ? await supabase.from('compra').select('id, proveedor:proveedor_id(razon_social)').in('id', compras)
+    : { data: [] }
+  const proveedorDe = new Map(((provs ?? []) as unknown as { id: string; proveedor: { razon_social: string } | null }[]).map((c) => [c.id, c.proveedor?.razon_social ?? null]))
   const varios = !sel.id && sel.lista.length !== 1
   // con «Todos» también se registra: la salida a un área y la compra con boleta, con productos de varios almacenes
   const nueva = puedeRegistrar || panel === 'almacen' ? <LinkButton href={`${ruta}/nueva`}><Plus className="size-4" /> {entrada ? 'Nueva entrada' : 'Nueva salida'}</LinkButton> : undefined
@@ -43,6 +50,8 @@ export async function Historial({ sentido, params }: { sentido: Sentido; params:
   return (
     <>
       <PageHeader title={titulo} actions={nueva} />
+      {/* lo que dejó sin registrar (salió a otra pantalla o recargó) */}
+      <AvisoBorrador prefijo={await claveBorrador(sentido)} nombre={entrada ? 'una entrada' : 'una salida'} />
       <FilterBar>
         <FilterField label="Tipo"><Select name="tipo" options={TIPOS_FILTRO[sentido].map((c) => ({ id: c, nombre: NOMBRE_TIPO[c] }))} defaultValue={tipo} placeholder="Todos" /></FilterField>
         <FiltroFechas desde={desde} hasta={hasta} />
@@ -53,7 +62,7 @@ export async function Historial({ sentido, params }: { sentido: Sentido; params:
             <Table>
               <thead><tr>
                 <Th>N°</Th><Th>Fecha</Th><Th>Tipo</Th>{varios && <Th>Almacén</Th>}
-                {entrada ? <Th>Detalle</Th> : <><Th>Área</Th><Th>Entregado a</Th></>}
+                {entrada ? <><Th>Proveedor</Th><Th>Detalle</Th></> : <><Th>Área</Th><Th>Entregado a</Th></>}
                 <Th right>Ítems</Th><Th right>Valor</Th><Th />
               </tr></thead>
               <tbody>
@@ -67,6 +76,7 @@ export async function Historial({ sentido, params }: { sentido: Sentido; params:
                       <Td><Badge tone={entrada ? 'green' : 'red'}>{m.motivo?.codigo.startsWith('TIPO-') ? m.motivo.nombre : NOMBRE_TIPO[m.tipo] ?? m.tipo}</Badge>{m.anulado && <Badge tone="dark" className="ml-1">Anulado</Badge>}
                         {m.anulado && m.motivo_anulacion && <span className="block text-xs text-brand-700">Anulado: {m.motivo_anulacion}</span>}</Td>
                       {varios && <Td className="text-sm">{m.almacen.nombre}</Td>}
+                      {entrada && <Td className="text-sm">{(m.referencia_tipo === 'compra' && proveedorDe.get(m.referencia_id ?? '')) || <span className="text-muted">—</span>}</Td>}
                       {entrada
                         ? <Td className="text-sm">{origen ? <Link href={origen} className="enlace">{m.documento?.toUpperCase() ?? 'Ver origen'}</Link> : m.area?.nombre ?? m.documento?.toUpperCase() ?? m.observacion ?? '—'}</Td>
                         : <><Td className="text-sm">{m.area?.nombre ?? (origen ? <Link href={origen} className="enlace">{m.documento?.toUpperCase() ?? 'Ver origen'}</Link> : '—')}</Td><Td className="text-sm">{m.recibe ?? '—'}</Td></>}

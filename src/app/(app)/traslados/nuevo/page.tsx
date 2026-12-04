@@ -1,7 +1,7 @@
 import { AvisoStockDia, estadoStockDia } from '@/components/aviso-stock-dia'
 import { getAlmacenes } from '@/lib/queries'
 import { ElegirAlmacen } from '@/components/elegir-almacen'
-import { getAmbito, getAlmacenActivo, soloConsulta } from '@/lib/session'
+import { getAmbito, getAlmacenActivo, soloConsulta, claveBorrador } from '@/lib/session'
 import { PageHeader, Section } from '@/components/ui'
 import { Select } from '@/components/select'
 import { ActionForm } from '@/components/action-form'
@@ -9,6 +9,7 @@ import { SubmitButton } from '@/components/submit-button'
 import { TrasladoLineas } from './lineas'
 import { enviarTraspaso } from '../actions'
 import { ahoraLima } from '@/lib/format'
+import { Borrador } from '@/components/borrador'
 
 export const metadata = { title: 'Nuevo traspaso' }
 
@@ -27,6 +28,7 @@ export default async function NuevoTrasladoPage() {
       <PageHeader title={`Nuevo traspaso${sel.actual ? ` · ${sel.actual.corto}` : ''}`} back={{ href: '/traslados', label: 'Traspasos' }} />
       <AvisoStockDia compacto />
       <ActionForm action={enviarTraspaso} className="space-y-5">
+        <Borrador clave={await claveBorrador('traspaso', 'nuevo')}>
         {/* mismo orden que Entradas y Salidas: primero a dónde va y quién recibe, luego los productos */}
         <Section title="Datos del traspaso">
           <div className="grid gap-4 md:grid-cols-3">
@@ -45,6 +47,7 @@ export default async function NuevoTrasladoPage() {
           <TrasladoLineas almacenId={sel.id} />
         </Section>
         <div className="flex justify-end"><SubmitButton confirm="¿Enviar el traspaso? La mercadería saldrá de su almacén.">Enviar traspaso</SubmitButton></div>
+        </Borrador>
       </ActionForm>
     </>
   )

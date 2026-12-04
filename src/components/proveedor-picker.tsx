@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useRef, useState } from 'react'
+import { useBorrador } from '@/components/borrador'
 import { Building2, Check, ChevronDown, Globe, Plus, Store, Truck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { btnClass } from '@/components/ui'
@@ -24,7 +25,8 @@ export function ProveedorPicker({ name, proveedores, defaultValue, required, onC
   onChange?: (p: ProveedorOpc | undefined) => void
 }) {
   const [lista, setLista] = useState<ProveedorOpc[]>(proveedores)
-  const [sel, setSelId] = useState<string>(defaultValue ?? '')
+  const desdeBorrador = useBorrador(name)
+  const [sel, setSelId] = useState<string>(() => desdeBorrador ?? defaultValue ?? '')
   const [texto, setTexto] = useState('')
   const [abierto, setAbierto] = useState(false)
   const [nuevo, setNuevo] = useState<null | { nombre: string; tipo: string }>(null)
