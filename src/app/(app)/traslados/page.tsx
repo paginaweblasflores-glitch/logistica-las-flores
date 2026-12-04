@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ArrowLeftRight, Plus, ArrowRight } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getAmbito, getPanel, getAlmacenActivo, soloConsulta, claveBorrador } from '@/lib/session'
-import { fmtDate, hoyLima } from '@/lib/format'
+import { fmtDate, hoyLima, haceDiasLima } from '@/lib/format'
 import { sp, cn } from '@/lib/utils'
 import { paginar } from '@/lib/paginacion'
 import { PageHeader, Section, Table, Th, Td, Pagination, EmptyState, LinkButton, EstadoBadge, LocalBadge, Note, FilterBar, FilterField, FiltroFechas } from '@/components/ui'
@@ -17,7 +17,8 @@ export default async function TrasladosPage({ searchParams }: { searchParams: Pr
   const { from, to } = paginar(params)
   // como Entradas y Salidas: tipo y rango de fechas (por defecto, el mes actual)
   const vista = sp(params, 'ver', 'todos')
-  const desde = sp(params, 'desde', `${hoyLima().slice(0, 7)}-01`), hasta = sp(params, 'hasta', hoyLima())
+  // por defecto, los últimos 30 días (para meses anteriores: Desde y Hasta)
+  const desde = sp(params, 'desde', haceDiasLima(30)), hasta = sp(params, 'hasta', hoyLima())
   // límites del periodo en hora de Lima (UTC−5), escritos en UTC para el filtro
   const ini = new Date(`${desde}T00:00:00-05:00`).toISOString(), fin = new Date(`${hasta}T23:59:59-05:00`).toISOString()
 

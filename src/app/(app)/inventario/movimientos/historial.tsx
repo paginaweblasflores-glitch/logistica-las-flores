@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ArrowDownToLine, ArrowUpFromLine, Plus, Ban } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getAmbito, getPanel, getAlmacenActivo, soloConsulta, claveBorrador } from '@/lib/session'
-import { fmtDate, fmtSoles, hoyLima } from '@/lib/format'
+import { fmtDate, fmtSoles, hoyLima, haceDiasLima } from '@/lib/format'
 import { sp } from '@/lib/utils'
 import { paginar } from '@/lib/paginacion'
 import { NOMBRE_TIPO, TIPOS_DE, TIPOS_FILTRO, type Sentido } from '@/lib/movimientos'
@@ -19,7 +19,8 @@ export async function Historial({ sentido, params }: { sentido: Sentido; params:
   const supabase = await createClient()
   const { from, to } = paginar(params)
   const tipo = sp(params, 'tipo')
-  const desde = sp(params, 'desde', `${hoyLima().slice(0, 7)}-01`), hasta = sp(params, 'hasta', hoyLima())
+  // por defecto, los últimos 30 días (para meses anteriores: Desde y Hasta)
+  const desde = sp(params, 'desde', haceDiasLima(30)), hasta = sp(params, 'hasta', hoyLima())
   const entrada = sentido === 'entrada'
   const ruta = entrada ? '/entradas' : '/salidas'
   const titulo = entrada ? 'Entradas' : 'Salidas'

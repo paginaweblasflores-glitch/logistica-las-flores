@@ -30,6 +30,10 @@ export const MESES_CORTO = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ag
 export function hoyLima() {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date())
 }
+/** El día de hace `dias` días en Lima (2026-11-04): el «desde» por defecto de los historiales (al empezar el mes no salen vacíos). */
+export function haceDiasLima(dias: number) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date(Date.now() - dias * 86_400_000))
+}
 /** Fecha y hora actuales en Lima, como las pide un campo «datetime-local» (2026-11-18T09:30). */
 export function ahoraLima() {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima', year: 'numeric', month: '2-digit', day: '2-digit',
