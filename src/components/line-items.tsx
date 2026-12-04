@@ -46,7 +46,9 @@ const mismo = (l: Line, p: ProductoLite) => l.producto_id === p.id && (l.almacen
  * Editor de líneas de documento. Serializa las líneas como JSON en un input oculto
  * (`name`) para enviarlas en una Server Action.
  */
-export function LineItems({ name, fields, tipos, totalKey, priceKey, allowFreeText, initial = [], almacenId, almacenes, mostrarStock = false, herramientas, onTotal, topeStock = false, mostrarVence = false }: {
+export function LineItems({ name, fields, tipos, totalKey, priceKey, allowFreeText, initial = [], almacenId, almacenes, mostrarStock = false, herramientas, onTotal, topeStock = false, mostrarVence = false, mostrarCosto = false }: {
+  /** traspasos: el costo de cada producto (costo promedio en el almacén de origen), su importe y el total */
+  mostrarCosto?: boolean
   /** salida de varios almacenes: el buscador busca en todos y cada línea lleva el almacén de donde sale */
   almacenes?: string[]
   /** salidas y traspasos: debajo de cada producto, cuál entregar primero (el que vence antes), como lo descuenta el sistema */
@@ -143,6 +145,25 @@ export function LineItems({ name, fields, tipos, totalKey, priceKey, allowFreeTe
     void cargar()
     return () => { vigente = false }
   }, [mostrarVence, almacenId, listaAlm, ids])
+  // traspasos: costo promedio de cada producto en el almacén de origen (el mismo que guarda el traspaso al enviarlo)
+  const [costos, setCostos] = useState<Record<string, number>>({})
+  useEffect(() => {
+    if (!mostrarCosto || !almacenId || !ids) return
+    let vigente = true
+    const cargar = async () => {
+      const { data, error } = await createClient().from('stock').select('producto_id, costo_promedio').eq('almacen_id', almacenId).in('producto_id', ids.split(','))
+      if (!vigente || error) return
+      setCostos(Object.fromEntries((data ?? []).map((x) => [x.producto_id, Number(x.costo_promedio)])))
+    }
+    void cargar()
+    return () => { vigente = false }
+  }, [mostrarCosto, almacenId, ids])
+  // importe de la línea: lo escrito, pasado a la unidad del producto, por su costo
+  const importeCosto = (l: Line) => {
+    const f = campoUnidad ? factorUnidad(unidades, l, l[campoUnidad.key], l.equivale) ?? 1 : 1
+    return (Number(l.cantidad) || 0) * f * (costos[l.producto_id ?? ''] ?? 0)
+  }
+  const totalCosto = mostrarCosto ? lines.reduce((s, l) => s + importeCosto(l), 0) : 0
   // de qué fechas sale la cantidad escrita (en la unidad del producto); sin cantidad, la primera
   const entregar = (l: Line) => {
     const ls = mostrarVence && (almacenId || listaAlm) && ids ? lotes[claveLote(l.producto_id, l.almacen_id)] : undefined
@@ -209,6 +230,7 @@ export function LineItems({ name, fields, tipos, totalKey, priceKey, allowFreeTe
               <th className="th">Producto</th>
               {fields.map((f) => <th key={f.key} className="th" style={{ width: f.width }}>{f.label}</th>)}
               {total !== null && <th className="th text-right">Importe</th>}
+              {mostrarCosto && <><th className="th w-28 text-right">Costo unit.</th><th className="th w-28 text-right">Importe</th></>}
               <th className="th w-10" />
             </tr>
           </thead>
@@ -262,6 +284,10 @@ export function LineItems({ name, fields, tipos, totalKey, priceKey, allowFreeTe
                       onImporte={(p, escrito) => setPrecio(i, p, '_importe', escrito)} etiqueta={`Importe de ${l.descripcion}`} />
                   </td>
                 )}
+                {mostrarCosto && <>
+                  <td className="td text-right tabular">{fmtSoles(costos[l.producto_id ?? ''] ?? 0)}<span className="block text-[11px] text-muted">por {l.unidad}</span></td>
+                  <td className="td text-right font-semibold tabular">{fmtSoles(importeCosto(l))}</td>
+                </>}
                 <td className="td py-1.5">
                   <button type="button" onClick={() => remove(i)} className="grid size-8 place-items-center rounded-lg text-muted hover:bg-brand-50 hover:text-brand-600" aria-label="Quitar línea">
                     <Trash2 className="size-4" />
@@ -270,9 +296,18 @@ export function LineItems({ name, fields, tipos, totalKey, priceKey, allowFreeTe
               </tr>
             ))}
             {!lines.length && (
-              <tr><td colSpan={fields.length + (conCodigo ? 5 : 4)} className="td py-8 text-center text-muted">Aún no hay productos. Use el buscador para agregarlos.</td></tr>
+              <tr><td colSpan={fields.length + (conCodigo ? 5 : 4) + (mostrarCosto ? 2 : 0)} className="td py-8 text-center text-muted">Aún no hay productos. Use el buscador para agregarlos.</td></tr>
             )}
           </tbody>
+          {mostrarCosto && lines.length > 0 && (
+            <tfoot>
+              <tr>
+                <td colSpan={fields.length + (conCodigo ? 4 : 3)} className="px-3 py-2.5 text-right text-sm font-semibold">Costo del traspaso</td>
+                <td className="px-3 py-2.5 text-right text-base font-bold tabular">{fmtSoles(totalCosto)}</td>
+                <td />
+              </tr>
+            </tfoot>
+          )}
           {total !== null && lines.length > 0 && (
             <tfoot>
               <tr>

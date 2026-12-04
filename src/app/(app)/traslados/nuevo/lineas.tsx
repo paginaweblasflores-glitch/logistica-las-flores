@@ -11,6 +11,7 @@ export function TrasladoLineas({ almacenId }: { almacenId?: string | null }) {
       mostrarStock
       mostrarVence
       topeStock
+      mostrarCosto
       fields={[
         { key: 'cantidad', label: 'Cantidad', required: true, width: '120px' },
         // cualquier unidad: las que se convierten solas (sacos ↔ kilos) o cajas, paquetes… indicando cuánto trae

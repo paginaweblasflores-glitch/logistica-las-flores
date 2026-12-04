@@ -17,7 +17,10 @@ export type TicketData = {
   titulo: string            // «Comprobante de salida de almacén»
   numero: string            // «S-00012»
   datos: [string, string][] // Fecha, Área destino, Origen → Destino…
-  items: { descripcion: string; cantidad: string; unidad: string }[]
+  /** con costo (traspasos): el precio por la unidad que se muestra y el importe de la línea */
+  items: { descripcion: string; cantidad: string; unidad: string; precio?: string; importe?: string }[]
+  /** el valor total (traspasos) */
+  total?: string
   observacion?: string | null
   firmas: { nombre?: string | null; etiqueta: string }[]
 }
@@ -109,12 +112,15 @@ function Ticket({ data }: { data: TicketData }) {
           <span>Producto</span><span style={{ flexShrink: 0 }}>Cant.</span>
         </div>
         {data.items.map((it, i) => (
-          <div key={i} style={{ ...linea, marginBottom: '2px' }}>
+          <div key={i} style={{ ...linea, marginBottom: '2px', flexWrap: 'wrap' }}>
             <span style={{ maxWidth: '64%', overflowWrap: 'break-word' }}>{it.descripcion}</span>
+            {/* el precio por unidad y el importe, debajo de la línea (traspasos) */}
+            {it.importe && <span style={{ order: 3, width: '100%', textAlign: 'right', fontSize: '12px' }}>{it.precio} c/u · {it.importe}</span>}
             <span style={{ flexShrink: 0 }}>{it.cantidad} {it.unidad}</span>
           </div>
         ))}
         <div style={{ ...linea, borderTop: '1px solid #000', marginTop: '4px', paddingTop: '3px' }}><span>Ítems</span><span>{data.items.length}</span></div>
+        {data.total && <div style={{ ...linea, fontSize: '15px' }}><span>Total</span><span>{data.total}</span></div>}
       </div>
       {data.observacion && (
         <div style={bloque}>

@@ -46,6 +46,9 @@ export default async function TrasladoPage({ params, searchParams }: { params: P
   // código de cada producto: el del almacén elegido arriba si es el de origen o destino; si no, el del origen
   const almCodigo = sel.id === tr.almacen_destino_id ? tr.almacen_destino_id : tr.almacen_origen_id
   const total = tr.traslado_detalle.reduce((s, d) => s + Number(recibido ? d.cantidad_recibida ?? 0 : d.cantidad) * Number(d.precio ?? 0), 0)
+  // costo de lo enviado: el costo promedio del origen al enviar (por la unidad del producto) × lo enviado
+  const importeEnvio = (d: T['traslado_detalle'][number]) => Number(d.cantidad) * Number(d.precio ?? 0)
+  const valorEnviado = tr.traslado_detalle.reduce((s, d) => s + importeEnvio(d), 0)
   // una sola firma: quien recibe (escrito al enviar; en traspasos antiguos, el elegido al recibir)
   const quienRecibe = tr.recibe ?? tr.recibe_personal?.nombres ?? null
 
@@ -61,7 +64,10 @@ export default async function TrasladoPage({ params, searchParams }: { params: P
             <TicketButton auto={enviado === '1' && soyOrigen} data={{
               logo: LOGO_DOC[tr.origen.local.codigo], negocio: tr.origen.local.nombre, titulo: 'Comprobante de traspaso entre almacenes', numero: tr.numero,
               datos: [['Fecha', fmtDate(tr.fecha, true)], ['Origen', tr.origen.nombre], ['Destino', tr.destino.nombre]],
-              items: tr.traslado_detalle.map((d) => ({ descripcion: d.producto.nombre, cantidad: fmtQty(d.cantidad_envio ?? d.cantidad), unidad: d.envio?.codigo ?? d.producto.unidad.codigo })),
+              // con su costo: precio por la unidad en que se envió, importe y total
+              items: tr.traslado_detalle.map((d) => ({ descripcion: d.producto.nombre, cantidad: fmtQty(d.cantidad_envio ?? d.cantidad), unidad: d.envio?.codigo ?? d.producto.unidad.codigo,
+                precio: fmtSoles(importeEnvio(d) / Number(d.cantidad_envio ?? d.cantidad)), importe: fmtSoles(importeEnvio(d)) })),
+              total: fmtSoles(valorEnviado),
               observacion: tr.motivo ?? tr.observacion,
               firmas: [{ nombre: quienRecibe, etiqueta: 'Recibí conforme' }],
             }} />
@@ -106,7 +112,7 @@ export default async function TrasladoPage({ params, searchParams }: { params: P
           <div className="col-span-2 flex gap-2"><dt className="w-24 font-semibold">Motivo:</dt><dd>{tr.motivo ?? '—'}</dd></div>
         </dl>
         <Table>
-          <thead><tr><Th>Ítem</Th><Th right>Cód.</Th><Th>Producto</Th><Th right>Enviado</Th>{recibido && <><Th right>Recibido</Th><Th right>Devuelto</Th></>}<Th right>Costo (S/)</Th><Th>Vencimiento</Th></tr></thead>
+          <thead><tr><Th>Ítem</Th><Th right>Cód.</Th><Th>Producto</Th><Th right>Enviado</Th>{recibido && <><Th right>Recibido</Th><Th right>Devuelto</Th></>}<Th right>Costo unit.</Th><Th right>Importe</Th><Th>Vencimiento</Th></tr></thead>
           <tbody>
             {tr.traslado_detalle.map((d, i) => (
               <tr key={d.id}><Td>{i + 1}</Td><Td right className="font-mono text-xs font-semibold">{(d.destino?.alm ?? []).concat(d.producto.alm).find((a) => a.almacen_id === almCodigo)?.codigo ?? '—'}</Td><Td>{d.producto.nombre}{d.observacion && <span className="block text-xs text-muted">{d.observacion}</span>}</Td>
@@ -114,9 +120,10 @@ export default async function TrasladoPage({ params, searchParams }: { params: P
                   {Number(d.factor) !== 1 && <span className="block text-xs text-muted">= {fmtQty(Number(d.cantidad) * Number(d.factor))} {d.destino?.unidad.codigo}</span>}</Td>
                 {recibido && <><Td right className="font-semibold">{fmtQty(Number(d.cantidad_recibida ?? 0) * Number(d.factor || 1))} {d.destino?.unidad.codigo ?? d.producto.unidad.codigo}</Td>
                   <Td right className={Number(d.cantidad_rechazada) > 0 ? 'text-brand-700' : 'text-muted'}>{fmtQty(d.cantidad_rechazada)} {d.producto.unidad.codigo}</Td></>}
-                <Td right>{fmtSoles(d.precio)}</Td><Td>{fmtDate(d.fecha_vencimiento)}</Td></tr>
+                <Td right>{fmtSoles(d.precio)}<span className="block text-[11px] text-muted">por {d.producto.unidad.codigo}</span></Td>
+                <Td right className="font-semibold">{fmtSoles(Number(recibido ? d.cantidad_recibida ?? 0 : d.cantidad) * Number(d.precio ?? 0))}</Td><Td>{fmtDate(d.fecha_vencimiento)}</Td></tr>
             ))}
-            <tr><Td colSpan={recibido ? 6 : 4} className="text-right font-semibold">Valor {recibido ? 'recibido' : 'enviado'}</Td><Td right className="font-bold">{fmtSoles(total)}</Td><Td /></tr>
+            <tr><Td colSpan={recibido ? 7 : 5} className="text-right font-semibold">Valor {recibido ? 'recibido' : 'enviado'}</Td><Td right className="font-bold">{fmtSoles(total)}</Td><Td /></tr>
           </tbody>
         </Table>
         <div className="mx-auto mt-20 w-72 border-t border-ink-900 pt-2 text-center text-xs">
