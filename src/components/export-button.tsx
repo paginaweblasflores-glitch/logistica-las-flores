@@ -11,7 +11,9 @@ import { inicioDiaLima, finDiaLima } from '@/lib/format'
  * Exporta una vista/tabla a Excel (.xlsx) respetando filtros de igualdad y rango de fechas.
  * Descarga en páginas de 1 000 filas para soportar grandes volúmenes.
  */
-export function ExportButton({ filename, table, rpc, columns: todas, opcionales = [], filters = {}, dateColumn, desde, hasta, order, desc = false, pie, label = 'Excel' }: {
+export function ExportButton({ filename, table, rpc, columns: todas, opcionales = [], filters = {}, dateColumn, desde, hasta, order, desc = false, pie, label = 'Excel', fechaPrimero = false }: {
+  /** el nombre empieza con el día de la descarga y el mes («08-12-2026_Diciembre_<filename>.xlsx»); si no, la fecha va al final */
+  fechaPrimero?: boolean
   /** columnas que se omiten si en TODAS las filas están vacías o en cero (si una sola tiene dato, salen completas) */
   opcionales?: string[]
   /** en lugar de una vista: una función de la base que ya devuelve las filas armadas (reportes con cálculos) */
@@ -86,7 +88,7 @@ export function ExportButton({ filename, table, rpc, columns: todas, opcionales 
       sheet['!cols'] = Object.values(columns).map((c) => ({ wch: Math.max(12, c.length + 4) }))
       const wb = XLSX.utils.book_new()
       XLSX.utils.book_append_sheet(wb, sheet, filename.slice(0, 31))
-      XLSX.writeFile(wb, `${filename}_${new Date().toISOString().slice(0, 10)}.xlsx`)
+      XLSX.writeFile(wb, fechaPrimero ? `${conFechaDelDia(filename)}.xlsx` : `${filename}_${new Date().toISOString().slice(0, 10)}.xlsx`)
       toast.success(`${rows.length.toLocaleString('es-PE')} filas exportadas`)
     } catch (e) {
       toast.error(`No se pudo exportar: ${(e as Error).message}`)
@@ -100,4 +102,12 @@ export function ExportButton({ filename, table, rpc, columns: todas, opcionales 
       {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Download className="size-4" />} {label}
     </button>
   )
+}
+
+/** «08-12-2026_Diciembre_Las Flores»: el día de la descarga (hora de Lima), el mes y el nombre */
+function conFechaDelDia(nombre: string) {
+  const ahora = new Date()
+  const dia = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit', year: 'numeric' }).format(ahora).replaceAll('/', '-')
+  const mes = new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', month: 'long' }).format(ahora)
+  return `${dia}_${mes.charAt(0).toUpperCase()}${mes.slice(1)}_${nombre}`
 }

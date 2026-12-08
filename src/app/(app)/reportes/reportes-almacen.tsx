@@ -76,7 +76,7 @@ export async function ReportesAlmacen({ local, params }: { local: Local; params:
       <Section title="Descargar en Excel" className="mb-5">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Descarga titulo="Stock actual" texto="La cantidad exacta de cada producto hoy, como en Inventario (una fila por producto).">
-            <ExportButton label="Stock actual" filename={`stock_${local.codigo}_${hoy}`} rpc={{ fn: 'fn_reporte_stock', args: { p_local: local.id, p_almacen: sel.id } }}
+            <ExportButton label="Stock actual" filename={local.nombre} fechaPrimero rpc={{ fn: 'fn_reporte_stock', args: { p_local: local.id, p_almacen: sel.id } }}
               opcionales={['en_presentacion', 'costo_promedio', 'valor', 'minimo']}
               columns={{ almacen: 'Almacén', codigo: 'Cód.', producto: 'Producto', zona: 'Zona', categoria: 'Categoría', unidad: 'Unidad', stock: 'Stock',
                 en_presentacion: 'En presentación grande', costo_promedio: 'Costo promedio', valor: 'Valor', minimo: 'Mínimo', estado: 'Estado' }} />
