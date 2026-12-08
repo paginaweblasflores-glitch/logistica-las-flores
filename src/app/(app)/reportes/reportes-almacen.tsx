@@ -78,8 +78,8 @@ export async function ReportesAlmacen({ local, params }: { local: Local; params:
           <Descarga titulo="Stock actual" texto="La cantidad exacta de cada producto hoy, como en Inventario (una fila por producto).">
             <ExportButton label="Stock actual" filename={local.nombre} fechaPrimero rpc={{ fn: 'fn_reporte_stock', args: { p_local: local.id, p_almacen: sel.id } }}
               opcionales={['en_presentacion', 'costo_promedio', 'valor', 'minimo']}
-              columns={{ almacen: 'Almacén', codigo: 'Cód.', producto: 'Producto', zona: 'Zona', categoria: 'Categoría', unidad: 'Unidad', stock: 'Stock',
-                en_presentacion: 'En presentación grande', costo_promedio: 'Costo promedio', valor: 'Valor', minimo: 'Mínimo', estado: 'Estado', proveedor: 'Proveedor' }} />
+              columns={{ almacen: 'Almacén', codigo: 'Cód.', producto: 'Producto', proveedor: 'Proveedor', zona: 'Zona', categoria: 'Categoría', unidad: 'Unidad', stock: 'Stock',
+                en_presentacion: 'En presentación grande', costo_promedio: 'Costo promedio', valor: 'Valor', minimo: 'Mínimo', estado: 'Estado' }} />
           </Descarga>
           <Descarga titulo="Resumen del periodo" texto="Por producto: stock al inicio + entradas − salidas = stock al final.">
             <ExportButton label="Resumen del periodo" filename={`resumen_${local.codigo}_${desde}_${hasta}`}
