@@ -3,10 +3,11 @@
 import { useState } from 'react'
 import { ImageDown, MessageCircle } from 'lucide-react'
 import { btnClass } from '@/components/ui'
+import { useSeleccion } from './seleccion'
 import { FUENTE, TINTA, GRIS, LINEA, FONDO, MARCA, partir, cargarImagen, useCelular, entregarImagen } from './enviar-whatsapp'
 
 /** un bien para comprar: lo que necesita saber quien compra */
-export type BienCompra = { descripcion: string; cantidad: string; imagen: string | null; marca: string | null; detalle: string | null; area: string | null }
+export type BienCompra = { id: string; descripcion: string; cantidad: string; imagen: string | null; marca: string | null; detalle: string | null; area: string | null }
 
 type Datos = { numero: string; area: string; empresa: string; ruc: string; logo: string; bienes: BienCompra[] }
 
@@ -51,8 +52,7 @@ async function dibujar(d: Datos): Promise<Blob> {
   razon.forEach((l, j) => ctx.fillText(l, x, 66 + j * 28))
   ctx.fillStyle = GRIS; ctx.font = `20px ${FUENTE}`; ctx.fillText(`RUC ${d.ruc} · Área: ${d.area}`, x, 66 + razon.length * 28 + 8)
   ctx.textAlign = 'right'
-  ctx.fillStyle = TINTA; ctx.font = `bold 36px ${FUENTE}`; ctx.fillText('PARA COMPRAR', W - P, 80)
-  ctx.fillStyle = GRIS; ctx.font = `22px ${FUENTE}`; ctx.fillText(`Requerimiento ${d.numero}`, W - P, 114)
+  ctx.fillStyle = TINTA; ctx.font = `bold 36px ${FUENTE}`; ctx.fillText('PARA COMPRAR', W - P, 96)
   ctx.textAlign = 'left'
   ctx.fillStyle = TINTA; ctx.fillRect(P, 150, W - 2 * P, 3)
 
@@ -91,12 +91,16 @@ export function ImagenArea(d: Datos) {
   const [ocupado, setOcupado] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const celular = useCelular()
+  // solo los bienes marcados en la tabla (los de este proveedor)
+  const s = useSeleccion()
+  const bienes = s ? d.bienes.filter((b) => s.marcados.has(b.id)) : d.bienes
 
   async function generar() {
     setOcupado(true); setAviso(null)
     try {
-      const r = await entregarImagen(await dibujar(d), `Comprar_${d.numero}.jpg`, `Para comprar · Requerimiento ${d.numero}`, celular)
+      const r = await entregarImagen(await dibujar({ ...d, bienes }), `Comprar_${d.numero}.jpg`, `Para comprar · Requerimiento ${d.numero}`, celular)
       if (r.aviso) setAviso(r.aviso)
+      if (r.hecho) s?.poner([], false)   // listo: las casillas quedan vacías para el siguiente proveedor
     } catch (e) {
       setAviso(e instanceof Error ? e.message : 'No se pudo crear la imagen.')
     } finally { setOcupado(false) }
@@ -104,8 +108,8 @@ export function ImagenArea(d: Datos) {
 
   return (
     <span className="relative inline-flex">
-      <button type="button" onClick={generar} disabled={ocupado || !d.bienes.length} className={btnClass('outline')}
-        title="La foto de cada bien, la cantidad y sus detalles: para enviar a quien va a comprar">
+      <button type="button" onClick={generar} disabled={ocupado || !bienes.length} className={btnClass('outline')}
+        title={bienes.length ? 'La foto de cada bien marcado, la cantidad y sus detalles: para enviar a quien va a comprar' : 'Marque en la tabla los productos que va a pedir'}>
         {celular ? <MessageCircle className="size-4" /> : <ImageDown className="size-4" />}
         {ocupado ? 'Preparando…' : celular ? 'Enviar por WhatsApp' : 'Descargar imagen'}
       </button>

@@ -17,6 +17,7 @@ import { PrintButton } from '@/components/print-button'
 import { Aprobacion } from './aprobacion'
 import { Sello } from '../sello'
 import { ImagenArea, type BienCompra } from './imagen-area'
+import { Seleccion, MarcaFila, MarcaTodas } from './seleccion'
 import { RequerimientoAlmacen, type DetAlm, type CompraAlm } from './almacen'
 import { cambiarEstadoRequerimiento, cotizarRequerimiento } from '../actions'
 import { nombreComprobante } from '@/lib/documentos'
@@ -81,10 +82,13 @@ export default async function RequerimientoPage({ params }: {
   // para quien compra: lo aprobado (o, si aún no se aprueba, lo pedido), con su foto y sus detalles
   const unidadDe = (l: D) => l.producto?.unidad.codigo ?? l.pedida?.nombre
   const paraComprar: BienCompra[] = lineas.filter((l) => l.cantidad_aprobada === null || Number(l.cantidad_aprobada) > 0).map((l) => ({
-    descripcion: l.descripcion, imagen: l.imagen, marca: l.marca, detalle: l.motivo, area: l.area_destino,
+    id: l.id, descripcion: l.descripcion, imagen: l.imagen, marca: l.marca, detalle: l.motivo, area: l.area_destino,
     cantidad: cantidadCon(l.cantidad_aprobada ?? l.cantidad_solicitada, unidadDe(l)) }))
 
-  return (
+  const idsCompra = paraComprar.map((b) => b.id)
+  // Logística marca en la tabla qué bienes van a cada proveedor: la imagen sale solo con lo marcado
+  // (como en el requerimiento del almacén). La hoja impresa (Imprimir / PDF) sigue completa: es el documento firmado.
+  const contenido = (
     <>
       <PageHeader title={`Requerimiento ${r.numero}`} back={{ href: '/requerimientos?origen=area', label: 'Requerimientos' }}
         actions={<>
@@ -152,6 +156,7 @@ export default async function RequerimientoPage({ params }: {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-xs">
             <thead><tr className="bg-canvas">
+              {gestiona && <th className="no-print w-8 border border-line px-2 py-1.5"><MarcaTodas ids={idsCompra} /></th>}
               {['N°', 'Bien / material', 'Imagen referencial', 'Marca', 'Stock actual', 'Cant. solicitada', 'Cant. aprobada', 'Precio est.', 'Motivo / observación', 'Área'].map((h) => (
                 <th key={h} className="border border-line px-2 py-1.5 text-left font-semibold">{h}</th>))}
             </tr></thead>
@@ -160,6 +165,7 @@ export default async function RequerimientoPage({ params }: {
                 const noAprobado = l.cantidad_aprobada !== null && Number(l.cantidad_aprobada) === 0
                 return (
                   <tr key={l.id} className={noAprobado ? 'text-muted line-through' : ''}>
+                    {gestiona && <td className="no-print border border-line px-2 py-1.5 text-center">{!noAprobado && <MarcaFila id={l.id} nombre={l.descripcion} />}</td>}
                     <td className="border border-line px-2 py-1.5">{i + 1}</td>
                     <td className="border border-line px-2 py-1.5 font-medium">{l.descripcion}</td>
                     <td className="border border-line px-1 py-1 text-center">{l.imagen && <img src={l.imagen} alt={l.descripcion} className="foto-ref mx-auto h-44 w-56 max-w-none object-contain" />}</td>
@@ -173,7 +179,7 @@ export default async function RequerimientoPage({ params }: {
                   </tr>
                 )
               })}
-              <tr><td colSpan={7} className="border border-line px-2 py-1.5 text-right font-semibold">Monto estimado</td><td className="border border-line px-2 py-1.5 text-right font-bold tabular">{fmtSoles(monto)}</td><td colSpan={2} className="border border-line" /></tr>
+              <tr>{gestiona && <td className="no-print border border-line" />}<td colSpan={7} className="border border-line px-2 py-1.5 text-right font-semibold">Monto estimado</td><td className="border border-line px-2 py-1.5 text-right font-bold tabular">{fmtSoles(monto)}</td><td colSpan={2} className="border border-line" /></tr>
             </tbody>
           </table>
         </div>
@@ -243,6 +249,7 @@ export default async function RequerimientoPage({ params }: {
       )}
     </>
   )
+  return gestiona ? <Seleccion>{contenido}</Seleccion> : contenido
 }
 
 /** Barra de avance del requerimiento: Solicitado → Aprobado → (Cotización) → Compra → Atendido. */
