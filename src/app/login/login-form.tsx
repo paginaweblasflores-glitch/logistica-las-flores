@@ -23,7 +23,7 @@ export function LoginForm({ next, usuarios }: { next: string; usuarios: string[]
           </div>
         ) : (
           // Si la lista no está disponible, se permite escribir el usuario
-          <input id="usuario" name="usuario" value={usuario} onChange={(e) => setUsuario(e.target.value)} autoComplete="username" required autoFocus placeholder="Logística Las Flores" className="field h-11" />
+          <input id="usuario" name="usuario" value={usuario} onChange={(e) => setUsuario(e.target.value)} autoComplete="username" required autoFocus placeholder="Logística" className="field h-11" />
         )}
       </div>
       <div>
