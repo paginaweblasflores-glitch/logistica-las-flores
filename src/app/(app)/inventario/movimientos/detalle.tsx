@@ -17,7 +17,7 @@ export async function DetalleMovimiento({ id, sentido, imprimir }: { id: string;
   const { data } = await supabase.from('movimiento')
     .select(`id, nro, fecha, tipo, anulado, motivo_anulacion, anulado_at, documento, observacion, recibe, referencia_tipo, referencia_id, almacen_id, grupo_id,
              almacen:almacen_id(nombre), local:local_id(codigo, nombre, oc_elaborado_por), area:area_id(nombre),
-             movimiento_detalle(id, cantidad, costo_unitario, fecha_vencimiento, lote_consumo(cantidad, lote:lote_id(fecha_vencimiento)), producto:producto_id(nombre, unidad:unidad_id(codigo), alm:producto_almacen(almacen_id, codigo)))`)
+             movimiento_detalle(id, cantidad, costo_unitario, precio_venta, observacion, fecha_vencimiento, lote_consumo(cantidad, lote:lote_id(fecha_vencimiento)), producto:producto_id(nombre, unidad:unidad_id(codigo), alm:producto_almacen(almacen_id, codigo)))`)
     .eq('id', id).maybeSingle()
   if (!data) notFound()
   type M = { id: string; nro: string | null; fecha: string; tipo: string; anulado: boolean; motivo_anulacion: string | null; anulado_at: string | null
@@ -25,7 +25,7 @@ export async function DetalleMovimiento({ id, sentido, imprimir }: { id: string;
     /** salida de varios almacenes: une las salidas que se hicieron juntas (un solo ticket) */
     grupo_id: string | null
     almacen: { nombre: string }; local: { codigo: string; nombre: string; oc_elaborado_por: string | null }; area: { nombre: string } | null
-    movimiento_detalle: { id: string; cantidad: number; costo_unitario: number | null; fecha_vencimiento: string | null
+    movimiento_detalle: { id: string; cantidad: number; costo_unitario: number | null; precio_venta: number | null; observacion: string | null; fecha_vencimiento: string | null
       lote_consumo: { cantidad: number; lote: { fecha_vencimiento: string | null } | null }[]; producto: { nombre: string; unidad: { codigo: string }; alm: { almacen_id: string; codigo: number | null }[] } }[] }
   const m = data as unknown as M
   // una entrada abierta desde /salidas (o al revés): a su historial correcto
@@ -33,11 +33,11 @@ export async function DetalleMovimiento({ id, sentido, imprimir }: { id: string;
   if (suSentido !== sentido) redirect(`/${suSentido}s/${id}`)
 
   type Hermana = { id: string; nro: string | null; anulado: boolean; almacen: { nombre: string }
-    movimiento_detalle: { cantidad: number; lote_consumo: { cantidad: number; lote: { fecha_vencimiento: string | null } | null }[]; producto: { nombre: string; unidad: { codigo: string } } }[] }
+    movimiento_detalle: { cantidad: number; precio_venta: number | null; observacion: string | null; lote_consumo: { cantidad: number; lote: { fecha_vencimiento: string | null } | null }[]; producto: { nombre: string; unidad: { codigo: string } } }[] }
   const [panel, sel, { data: grupo }] = await Promise.all([getPanel(), getAlmacenActivo(),
     // las salidas hechas junto con esta en los otros almacenes (mismo ticket)
     m.grupo_id
-      ? supabase.from('movimiento').select('id, nro, anulado, almacen:almacen_id(nombre), movimiento_detalle(cantidad, lote_consumo(cantidad, lote:lote_id(fecha_vencimiento)), producto:producto_id(nombre, unidad:unidad_id(codigo)))')
+      ? supabase.from('movimiento').select('id, nro, anulado, almacen:almacen_id(nombre), movimiento_detalle(cantidad, precio_venta, observacion, lote_consumo(cantidad, lote:lote_id(fecha_vencimiento)), producto:producto_id(nombre, unidad:unidad_id(codigo)))')
           .eq('grupo_id', m.grupo_id).eq('anulado', false).order('nro')
       : Promise.resolve({ data: null })])
   const hermanas = ((grupo ?? []) as unknown as Hermana[])
@@ -53,9 +53,17 @@ export async function DetalleMovimiento({ id, sentido, imprimir }: { id: string;
   }
   const hayVence = m.movimiento_detalle.some((d) => vence(d))
   const origen = m.referencia_tipo === 'compra' ? `/compras/${m.referencia_id}` : m.referencia_tipo === 'traslado' ? `/traslados/${m.referencia_id}` : null
-  const conTicket = m.tipo === 'salida_consumo' && !m.anulado
+  const venta = m.tipo === 'salida_venta'
+  const conTicket = (m.tipo === 'salida_consumo' || venta) && !m.anulado
   // el ticket: con varias salidas juntas, todos sus productos (con su almacén) y todos los números
   const delTicket = hermanas.length > 1 ? hermanas : [{ ...m, movimiento_detalle: m.movimiento_detalle }]
+  // venta interna: la cantidad como se vendió («7 Cajas», anotada al registrar) y el precio por esa unidad
+  const comoSeVendio = (d: { cantidad: number; precio_venta: number | null; observacion: string | null; producto: { unidad: { codigo: string } } }) => {
+    const n = d.observacion?.match(/^([\d.]+) (.+?) \(1 = [^)]*\)/)
+    const cant = n ? Number(n[1]) : Number(d.cantidad)
+    return { cantidad: fmtQty(cant), unidad: n ? n[2] : d.producto.unidad.codigo, precio: fmtSoles(Number(d.precio_venta ?? 0) / (cant || 1)), importe: fmtSoles(d.precio_venta) }
+  }
+  const totalVenta = delTicket.reduce((s, h) => s + h.movimiento_detalle.reduce((t, d) => t + Number(d.precio_venta ?? 0), 0), 0)
   const vencioDe = (d: { lote_consumo: M['movimiento_detalle'][number]['lote_consumo'] }) =>
     d.lote_consumo.filter((c) => c.lote?.fecha_vencimiento).map((c) => fmtDate(c.lote!.fecha_vencimiento) + (d.lote_consumo.length > 1 ? ` (${fmtQty(c.cantidad)})` : '')).join(' · ')
 
@@ -64,7 +72,8 @@ export async function DetalleMovimiento({ id, sentido, imprimir }: { id: string;
     ['Tipo', NOMBRE_TIPO[m.tipo] ?? m.tipo],
     ['Almacén', m.almacen.nombre],
     ...(m.area ? [[sentido === 'entrada' ? 'Área que devuelve' : 'Área destino', m.area.nombre] as [string, string]] : []),
-    ...(m.recibe ? [['Entregado a', m.recibe] as [string, string]] : []),
+    ...(m.recibe ? [[venta ? 'Cliente' : 'Entregado a', m.recibe] as [string, string]] : []),
+    ...(venta ? [['Total de la venta', fmtSoles(m.movimiento_detalle.reduce((t, d) => t + Number(d.precio_venta ?? 0), 0))] as [string, string]] : []),
     ...(m.documento ? [['Documento', origen ? <Link key="d" href={origen} className="enlace">{m.documento.toUpperCase()}</Link> : m.documento.toUpperCase()] as [string, React.ReactNode]] : []),
     ...(m.observacion ? [['Observación', m.observacion] as [string, string]] : []),
   ]
@@ -75,16 +84,17 @@ export async function DetalleMovimiento({ id, sentido, imprimir }: { id: string;
         actions={<>
           {conTicket && (
             <TicketButton auto={imprimir} label="Imprimir ticket" data={{
-              logo: LOGO_DOC[m.local.codigo], negocio: m.local.nombre, titulo: 'Comprobante de salida de almacén',
+              logo: LOGO_DOC[m.local.codigo], negocio: m.local.nombre, titulo: venta ? 'Venta interna' : 'Comprobante de salida de almacén',
               numero: delTicket.map((h) => h.nro ?? '').join(' · '),
               datos: [['Fecha', fmtDate(m.fecha, true)],
                 hermanas.length > 1 ? ['Almacenes', delTicket.map((h) => `${corto(h.almacen.nombre)} ${h.nro ?? ''}`).join(' · ')] : ['Almacén', m.almacen.nombre],
-                ['Área destino', m.area?.nombre ?? '—']],
+                venta ? ['Cliente', m.recibe ?? '—'] : ['Área destino', m.area?.nombre ?? '—']],
               items: delTicket.flatMap((h) => h.movimiento_detalle.map((d) => ({
                 descripcion: d.producto.nombre + (hermanas.length > 1 ? ` (${corto(h.almacen.nombre)})` : '') + (vencioDe(d) ? ` · Vence ${vencioDe(d)}` : ''),
-                cantidad: fmtQty(d.cantidad), unidad: d.producto.unidad.codigo }))),
-              // entrega el almacenero del negocio (Configuración → Firmas) y recibe quien retira
-              observacion: m.observacion, firmas: [{ nombre: m.local.oc_elaborado_por, etiqueta: 'Entregado por' }, { nombre: m.recibe, etiqueta: 'Recibí conforme' }],
+                ...(venta ? comoSeVendio(d) : { cantidad: fmtQty(d.cantidad), unidad: d.producto.unidad.codigo }) }))),
+              ...(venta ? { total: fmtSoles(totalVenta) } : {}),
+              // entrega el almacenero del negocio (Configuración → Firmas) y recibe quien retira (en la venta, el cliente)
+              observacion: venta ? [m.observacion, 'No es comprobante de pago.'].filter(Boolean).join(' · ') : m.observacion, firmas: [{ nombre: m.local.oc_elaborado_por, etiqueta: 'Entregado por' }, { nombre: m.recibe, etiqueta: 'Recibí conforme' }],
             }} />
           )}
           {puedeAnular && (
@@ -108,7 +118,7 @@ export async function DetalleMovimiento({ id, sentido, imprimir }: { id: string;
       </Section>
       <Section title="Productos" bodyClassName="p-0" stats={[{ label: 'Ítems', value: m.movimiento_detalle.length }, { label: 'Valor', value: fmtSoles(total) }]}>
         <Table>
-          <thead><tr><Th>Ítem</Th><Th right>Cód.</Th><Th>Producto</Th><Th right>Cantidad</Th><Th right>Costo unit.</Th><Th right>Importe</Th>{hayVence && <Th>Vencimiento</Th>}</tr></thead>
+          <thead><tr><Th>Ítem</Th><Th right>Cód.</Th><Th>Producto</Th><Th right>Cantidad</Th><Th right>Costo unit.</Th><Th right>Importe</Th>{venta && <Th right>Precio de venta</Th>}{hayVence && <Th>Vencimiento</Th>}</tr></thead>
           <tbody>
             {m.movimiento_detalle.map((d, i) => (
               <tr key={d.id}>
@@ -118,6 +128,7 @@ export async function DetalleMovimiento({ id, sentido, imprimir }: { id: string;
                 <Td right>{fmtQty(d.cantidad)} <span className="text-xs text-muted">{d.producto.unidad.codigo}</span></Td>
                 <Td right>{fmtSoles(d.costo_unitario)}</Td>
                 <Td right className="font-semibold">{fmtSoles(Number(d.cantidad) * Number(d.costo_unitario ?? 0))}</Td>
+                {venta && <Td right className="font-semibold">{fmtSoles(d.precio_venta)}{comoSeVendio(d).unidad !== d.producto.unidad.codigo && <span className="block text-xs font-normal text-muted">{comoSeVendio(d).cantidad} {comoSeVendio(d).unidad}</span>}</Td>}
                 {hayVence && <Td className="tabular">{vence(d) || '—'}</Td>}
               </tr>
             ))}

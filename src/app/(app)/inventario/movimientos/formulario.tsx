@@ -30,14 +30,22 @@ export async function FormularioEntradaSalida({ sentido, tipo, tabs, motivo }: {
   const titulo = entrada ? 'Nueva entrada' : 'Nueva salida'
   const sel = await getAlmacenActivo()
   // «Todos» arriba: la salida a un área puede llevar productos de varios almacenes (una salida por almacén, un ticket)
-  const varios = !entrada && tipo === 'salida_consumo' && soloConsulta(sel)
+  const venta = tipo === 'salida_venta'
+  const varios = !entrada && (tipo === 'salida_consumo' || venta) && soloConsulta(sel)
   if (!varios && (soloConsulta(sel) || !sel.actual)) return <ElegirAlmacen titulo={titulo} volver={{ href: ruta, label: entrada ? 'Entradas' : 'Salidas' }} />
   const { local } = await getAmbito()
   const supabase = await createClient()
   const conArea = tipo === 'salida_consumo'
-  const { data: areas } = conArea
-    ? await supabase.from('area').select('id, nombre').eq('activo', true).or(`local_id.is.null${local ? `,local_id.eq.${local.id}` : ''}`).order('nombre')
-    : { data: [] }
+  // el área (salida a un área) o los clientes de ventas anteriores (venta interna): para elegirlos de la lista
+  const [{ data: areas }, { data: clientes }] = await Promise.all([
+    conArea
+      ? supabase.from('area').select('id, nombre').eq('activo', true).or(`local_id.is.null${local ? `,local_id.eq.${local.id}` : ''}`).order('nombre')
+      : Promise.resolve({ data: [] }),
+    venta
+      ? (local ? supabase.from('v_cliente_venta').select('nombre').eq('local_id', local.id) : supabase.from('v_cliente_venta').select('nombre')).order('nombre')
+      : Promise.resolve({ data: [] }),
+  ])
+  const opcionesCliente = [...new Set((clientes ?? []).map((c) => c.nombre as string))].map((n) => ({ id: n, nombre: n }))
   const ayuda = motivo ? '' : TIPOS_MANUALES[sentido].find((t) => t.codigo === tipo)?.ayuda
   const ahora = ahoraLima()
   // si sale sin registrar (o recarga), al volver lo escrito sigue ahí
@@ -62,6 +70,10 @@ export async function FormularioEntradaSalida({ sentido, tipo, tabs, motivo }: {
               <div><span className="label">Área destino <span className="req">*</span></span>
                 <ComboInput name="area" opciones={areas ?? []} placeholder="Elija o escriba el área" /></div>
             )}
+            {venta && (
+              <div className="md:col-span-2"><span className="label">Cliente (persona o empresa) <span className="req">*</span></span>
+                <ComboInput name="recibe" opciones={opcionesCliente} required placeholder="Elija o escriba a quién se vende" /></div>
+            )}
             {tipo === 'salida_consumo' && (
               <label><span className="label">Entregado a <span className="req">*</span></span><input name="recibe" required className="field" placeholder="Nombre de quien recibe" /></label>
             )}
@@ -72,13 +84,14 @@ export async function FormularioEntradaSalida({ sentido, tipo, tabs, motivo }: {
           </div>
         </Section>
         <Section title="Productos">
-          <LineasEntradaSalida almacenId={varios ? null : sel.actual!.id} almacenes={varios ? sel.lista.map((a) => a.id) : undefined} entrada={entrada} />
+          <LineasEntradaSalida almacenId={varios ? null : sel.actual!.id} almacenes={varios ? sel.lista.map((a) => a.id) : undefined} entrada={entrada} venta={venta} />
           <label className="mt-6 block"><span className="label">Observación <span className="font-normal normal-case text-subtle">(opcional)</span></span>
             <input name="observacion" className="field" placeholder={tipo === 'merma' ? 'Vencido, malogrado, roto…' : ''} /></label>
         </Section>
         <div className="flex justify-end">
-          <SubmitButton confirm={tipo === 'salida_consumo' ? '¿Registrar la salida? Se descontará del stock y se imprimirá el ticket para firmar.' : `¿Registrar la ${sentido}?`}>
-            {tipo === 'salida_consumo' ? 'Registrar e imprimir ticket' : `Registrar ${sentido}`}
+          <SubmitButton confirm={venta ? '¿Registrar la venta? Se descontará del stock y se imprimirá el ticket con los precios.'
+            : tipo === 'salida_consumo' ? '¿Registrar la salida? Se descontará del stock y se imprimirá el ticket para firmar.' : `¿Registrar la ${sentido}?`}>
+            {tipo === 'salida_consumo' || venta ? 'Registrar e imprimir ticket' : `Registrar ${sentido}`}
           </SubmitButton>
         </div>
         </Borrador>

@@ -46,7 +46,9 @@ const mismo = (l: Line, p: ProductoLite) => l.producto_id === p.id && (l.almacen
  * Editor de líneas de documento. Serializa las líneas como JSON en un input oculto
  * (`name`) para enviarlas en una Server Action.
  */
-export function LineItems({ name, fields, tipos, totalKey, priceKey, allowFreeText, initial = [], almacenId, almacenes, mostrarStock = false, herramientas, onTotal, topeStock = false, mostrarVence = false, mostrarCosto = false }: {
+export function LineItems({ name, fields, tipos, totalKey, priceKey, allowFreeText, initial = [], almacenId, almacenes, mostrarStock = false, herramientas, onTotal, topeStock = false, mostrarVence = false, mostrarCosto = false, suma }: {
+  /** la suma de un campo de las líneas, al pie y debajo de ese campo (el último): «Total de la venta» */
+  suma?: { key: string; etiqueta: string }
   /** traspasos: el costo de cada producto (costo promedio en el almacén de origen), su importe y el total */
   mostrarCosto?: boolean
   /** salida de varios almacenes: el buscador busca en todos y cada línea lleva el almacén de donde sale */
@@ -304,6 +306,15 @@ export function LineItems({ name, fields, tipos, totalKey, priceKey, allowFreeTe
               <tr>
                 <td colSpan={fields.length + (conCodigo ? 4 : 3)} className="px-3 py-2.5 text-right text-sm font-semibold">Costo del traspaso</td>
                 <td className="px-3 py-2.5 text-right text-base font-bold tabular">{fmtSoles(totalCosto)}</td>
+                <td />
+              </tr>
+            </tfoot>
+          )}
+          {suma && lines.length > 0 && (
+            <tfoot>
+              <tr>
+                <td colSpan={fields.length - 1 + (conCodigo ? 3 : 2)} className="px-3 py-2.5 text-right text-sm font-semibold">{suma.etiqueta}</td>
+                <td className="px-3 py-2.5 text-right text-base font-bold tabular">{fmtSoles(lines.reduce((s, l) => s + (Number(l[suma.key]) || 0), 0))}</td>
                 <td />
               </tr>
             </tfoot>

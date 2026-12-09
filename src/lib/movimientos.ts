@@ -10,6 +10,7 @@ export const TIPOS_MANUALES: Record<Sentido, { codigo: string; nombre: string; a
   entrada: [],
   salida: [
     { codigo: 'salida_consumo', nombre: 'Salida a un área', ayuda: '' },
+    { codigo: 'salida_venta', nombre: 'Venta interna', ayuda: '' },
     { codigo: 'merma', nombre: 'Merma / pérdida', ayuda: 'Producto vencido, malogrado o roto.' },
     { codigo: 'devolucion_proveedor', nombre: 'Devolución a proveedor', ayuda: 'Se devuelve al proveedor.' },
   ],
@@ -23,7 +24,7 @@ export const NOMBRE_TIPO: Record<string, string> = {
   ajuste_positivo: 'Sobrante',
   traslado_entrada: 'Traspaso recibido',
   salida_consumo: 'Salida a un área',
-  salida_venta: 'Venta',
+  salida_venta: 'Venta interna',
   merma: 'Merma / pérdida',
   devolucion_proveedor: 'Devolución a proveedor',
   ajuste_negativo: 'Faltante',
@@ -33,7 +34,7 @@ export const NOMBRE_TIPO: Record<string, string> = {
 /** Tipos que se ofrecen en el filtro «Tipo» de cada historial (la devolución de un área ya no se usa en el almacén) */
 export const TIPOS_FILTRO: Record<Sentido, string[]> = {
   entrada: ['entrada_compra', 'ajuste_positivo', 'traslado_entrada', 'stock_inicial'],
-  salida: ['salida_consumo', 'merma', 'devolucion_proveedor', 'ajuste_negativo', 'traslado_salida'],
+  salida: ['salida_consumo', 'salida_venta', 'merma', 'devolucion_proveedor', 'ajuste_negativo', 'traslado_salida'],
 }
 
 /** Tipos de cada historial (incluye los que vienen de compras, traspasos y conteos) */

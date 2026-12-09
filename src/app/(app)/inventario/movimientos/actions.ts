@@ -20,9 +20,12 @@ export async function registrarEntradaSalida(_: ActionResult, fd: FormData): Pro
         producto_id: l.producto_id, cantidad: u.cantidad, costo_unitario: sentido === 'entrada' && num(l.costo_unitario) !== null ? u.precio : null,
         fecha_vencimiento: sentido === 'entrada' ? l.fecha_vencimiento || null : null,
         observacion: [u.nota, l.observacion].filter(Boolean).join(' · ') || null,
+        // venta interna: lo cobrado por toda la línea
+        precio_venta: num(l.precio_venta),
       }
     })
     if (!fd.get('tipo')) return { error: 'Elija el tipo.' }
+    if (fd.get('tipo') === 'salida_venta' && lineas.some((l) => !(Number(l.precio_venta) > 0))) return { error: 'Escriba el precio total de cada producto vendido.' }
     if (!fd.get('almacen')) return { error: 'Elija arriba el almacén.' }
     if (!lineas.length) return { error: 'Agregue al menos un producto con cantidad mayor a cero.' }
     const supabase = await createClient()
@@ -42,7 +45,7 @@ export async function registrarEntradaSalida(_: ActionResult, fd: FormData): Pro
     revalidatePath('/inventario', 'layout')
     revalidatePath(`/${sentido}s`, 'layout')
     // la salida a un área sale con su ticket para firmar
-    redirect(sentido === 'salida' && fd.get('tipo') === 'salida_consumo' ? `/salidas/${r.id}?imprimir=1` : `/${sentido}s/${r.id}`)
+    redirect(sentido === 'salida' && ['salida_consumo', 'salida_venta'].includes(String(fd.get('tipo'))) ? `/salidas/${r.id}?imprimir=1` : `/${sentido}s/${r.id}`)
   })
 }
 
@@ -58,12 +61,14 @@ export async function registrarSalidaVarios(_: ActionResult, fd: FormData): Prom
     const lineas = crudas.map((l) => {
       const u = enUnidadDelProducto(l, 'cantidad', 'costo_unitario')
       return { almacen_id: l.almacen_id, producto_id: l.producto_id, cantidad: u.cantidad, costo_unitario: null, fecha_vencimiento: null,
-        observacion: [u.nota, l.observacion].filter(Boolean).join(' · ') || null }
+        observacion: [u.nota, l.observacion].filter(Boolean).join(' · ') || null, precio_venta: num(l.precio_venta) }
     })
+    const tipo = fd.get('tipo') === 'salida_venta' ? 'salida_venta' : 'salida_consumo'
+    if (tipo === 'salida_venta' && lineas.some((l) => !(Number(l.precio_venta) > 0))) return { error: 'Escriba el precio total de cada producto vendido.' }
     const supabase = await createClient()
     const { data, error } = await supabase.rpc('fn_salida_varios_almacenes', {
       p_lineas: lineas, p_fecha: fechaRegistro(fd), p_area: String(fd.get('area') ?? ''),
-      p_recibe: String(fd.get('recibe') ?? ''), p_observacion: String(fd.get('observacion') ?? ''),
+      p_recibe: String(fd.get('recibe') ?? ''), p_observacion: String(fd.get('observacion') ?? ''), p_tipo: tipo,
     })
     if (error) throw error
     const r = data as { grupo: string; salidas: { id: string; nro: string }[] }
