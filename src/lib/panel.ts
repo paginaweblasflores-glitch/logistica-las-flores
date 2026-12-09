@@ -4,7 +4,7 @@
  *    En lo operativo del almacén solo CONSULTA.
  *  - almacén: un usuario por negocio (Almacén Las Flores / Almacén Umaru). Registra entradas, salidas,
  *    traspasos, recepción de compras y su catálogo local.
- *  - área: usuario compartido "Jefe de Area" (el personal rota). Solo crea requerimientos y ve su estado.
+ *  - área: usuario compartido «Requerimientos» (el personal rota). Solo crea requerimientos y ve su estado.
  *  - contabilidad: la contadora. Solo los documentos de las compras (carpetas) y el registro de sus comprobantes;
  *    no maneja dinero, stock ni requerimientos.
  *  - utensilios: un usuario por área (Salón, Bar, Repostería, Azafate, Cocina). Solo los utensilios de su área:
@@ -57,5 +57,5 @@ export function rutaPermitida(panel: Panel, path: string | null) {
 
 /** Lo que dice debajo de «Las Flores» en la barra lateral. */
 export const subtituloDe = (panel: Panel, negocio?: string | null) =>
-  panel === 'almacen' ? `Almacén ${negocio === 'UM' ? 'Umaru' : 'Las Flores'}` : panel === 'area' ? 'Jefes de área'
+  panel === 'almacen' ? `Almacén ${negocio === 'UM' ? 'Umaru' : 'Las Flores'}` : panel === 'area' ? 'Requerimientos'
     : panel === 'contabilidad' ? 'Contabilidad' : panel === 'utensilios' ? 'Utensilios y roturas' : 'Logística'

@@ -6,7 +6,7 @@ import { logout } from '@/app/login/actions'
 export function PerfilBarra({ nombre, rol }: { nombre: string; rol: string }) {
   // Iniciales de las palabras principales ("Jefe de Área" → JA, "Fernanda Fernández Lapa" → FF)
   const iniciales = nombre.split(/\s+/).filter((p) => p.length > 2).slice(0, 2).map((p) => p[0].toUpperCase()).join('') || nombre.slice(0, 2).toUpperCase()
-  const rolTexto = ({ admin: 'Administrador', logistica: 'Logística', almacen: 'Almacén', compras: 'Compras', cocina: 'Cocina', consulta: 'Consulta', jefe_area: 'Jefe de área', utensilios: 'Utensilios y roturas' } as Record<string, string>)[rol]
+  const rolTexto = ({ admin: 'Administrador', logistica: 'Logística', almacen: 'Almacén', compras: 'Compras', cocina: 'Cocina', consulta: 'Consulta', jefe_area: 'Requerimientos de área', utensilios: 'Utensilios y roturas' } as Record<string, string>)[rol]
     ?? rol.charAt(0).toUpperCase() + rol.slice(1)
 
   return (
