@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
   outputFileTracingExcludes: { '*': ['./doc/**'] },
   // en desarrollo, el indicador de Next.js a la derecha (a la izquierda tapaba el usuario de la barra lateral)
   devIndicators: { position: 'bottom-right' },
+  // el service worker (instalar como app) siempre se pide de nuevo: así un cambio llega a todos
+  async headers() {
+    return [{ source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }] }]
+  },
   experimental: {
     serverActions: { bodySizeLimit: '8mb' }, // subida de fotos y documentos
     // Sin esqueleto al navegar (decisión del usuario, 2026-11-19): cada pantalla espera a estar completa.

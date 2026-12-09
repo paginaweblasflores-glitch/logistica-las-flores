@@ -34,7 +34,7 @@ export default function LoginPage({ searchParams }: { searchParams: Promise<{ ne
 async function Formulario({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const [{ next, error }, supabase] = await Promise.all([searchParams, createClient()])
   const { data } = await supabase.rpc('fn_usuarios_login')
-  const usuarios = ((data ?? []) as { username: string }[]).map((u) => u.username)
+  const usuarios = ordenLogin(((data ?? []) as { username: string }[]).map((u) => u.username))
   return (
     <>
       {error === 'otro-sistema' && (
@@ -65,4 +65,16 @@ function FormularioEsqueleto() {
       <div className="mx-auto mt-7 h-4 w-56 rounded bg-canvas" />
     </div>
   )
+}
+
+/**
+ * Orden de la lista de usuarios (pedido del usuario, 2026-12-09): Logística, los almacenes, «Jefe de Area» y las
+ * 5 áreas de utensilios. Por ahora no se muestran Contadora ni Producción (otro sistema).
+ */
+const ORDEN = ['Logística Las Flores', 'Almacén Las Flores', 'Almacén Umaru', 'Jefe de Area',
+  'Salón', 'Bar', 'Repostería', 'Azafate', 'Cocina']
+const OCULTOS = /^(contadora|producci[oó]n)/i
+function ordenLogin(usuarios: string[]) {
+  const puesto = (u: string) => { const i = ORDEN.indexOf(u); return i >= 0 ? i : ORDEN.length }   // otros: al final
+  return usuarios.filter((u) => !OCULTOS.test(u)).sort((a, b) => puesto(a) - puesto(b) || a.localeCompare(b, 'es'))
 }

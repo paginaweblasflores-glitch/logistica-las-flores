@@ -7,25 +7,31 @@
  *  - área: usuario compartido "Jefe de Area" (el personal rota). Solo crea requerimientos y ve su estado.
  *  - contabilidad: la contadora. Solo los documentos de las compras (carpetas) y el registro de sus comprobantes;
  *    no maneja dinero, stock ni requerimientos.
- * Conteos, descuentos, Producción (carnes), bebidas y roturas viven en otro sistema (conteo-las-flores).
+ *  - utensilios: un usuario por área (Salón, Bar, Repostería, Azafate, Cocina). Solo los utensilios de su área:
+ *    conteo (stock real), roturas con sus involucrados y el reporte del mes. Logística ve todas las áreas y fija
+ *    los costos. Es un mundo aparte del almacén: tablas propias (utensilio_*), nada de productos ni stock.
+ * Conteos del almacén, descuentos de conteo, Producción (carnes) y bebidas viven en otro sistema (conteo-las-flores).
  */
-export type Panel = 'logistica' | 'almacen' | 'area' | 'contabilidad'
+export type Panel = 'logistica' | 'almacen' | 'area' | 'contabilidad' | 'utensilios'
 
 export const panelDe = (rol: string): Panel =>
-  rol === 'almacen' ? 'almacen' : rol === 'jefe_area' ? 'area' : rol === 'contabilidad' ? 'contabilidad' : 'logistica'
+  rol === 'almacen' ? 'almacen' : rol === 'jefe_area' ? 'area' : rol === 'contabilidad' ? 'contabilidad'
+    : rol === 'utensilios' ? 'utensilios' : 'logistica'
 
 /** Roles de OTROS sistemas (p. ej. Producción → sistema de conteos): no entran a Logística. */
 export const ROLES_OTRO_SISTEMA = ['produccion']
 export const esDeOtroSistema = (rol: string) => ROLES_OTRO_SISTEMA.includes(rol)
 
 /** Pantalla de inicio de cada panel. */
-export const inicioDe = (panel: Panel) => (panel === 'area' ? '/requerimientos' : '/')
+export const inicioDe = (panel: Panel) => (panel === 'area' ? '/requerimientos' : panel === 'utensilios' ? '/utensilios' : '/')
 
 /** Rutas que solo abre Logística. */
 const SOLO_LOGISTICA = [
   '/cotizaciones', '/proveedores', '/precios', '/transporte',
-  '/configuracion', '/compras/nueva', '/almacenes',
+  '/configuracion', '/compras/nueva', '/almacenes', '/utensilios',
 ]
+/** Lo que registra solo el jefe de cada área (Logística consulta y fija costos). */
+const SOLO_AREA_UTENSILIOS = ['/utensilios/rotura', '/utensilios/conteo']
 /** Rutas de registro que solo abre el almacén (Logística solo consulta). */
 const SOLO_ALMACEN = ['/entradas/nueva', '/salidas/nueva', '/traslados/nuevo', '/ingresos/nuevo', '/productos']   // el catálogo es de los almacenes
 
@@ -41,13 +47,15 @@ const esDeContabilidad = (path: string) =>
 
 export function rutaPermitida(panel: Panel, path: string | null) {
   if (!path) return true
+  if (path === '/cuenta') return true   // «Mi cuenta» (instalar la app): todos los paneles
+  if (panel === 'utensilios') return coincide(path, '/utensilios')
   if (panel === 'area') return coincide(path, '/requerimientos')
   if (panel === 'contabilidad') return esDeContabilidad(path)
   if (panel === 'almacen') return !SOLO_LOGISTICA.some((b) => coincide(path, b))
-  return !SOLO_ALMACEN.some((b) => coincide(path, b))
+  return !SOLO_ALMACEN.some((b) => coincide(path, b)) && !SOLO_AREA_UTENSILIOS.some((b) => coincide(path, b))
 }
 
 /** Lo que dice debajo de «Las Flores» en la barra lateral. */
 export const subtituloDe = (panel: Panel, negocio?: string | null) =>
   panel === 'almacen' ? `Almacén ${negocio === 'UM' ? 'Umaru' : 'Las Flores'}` : panel === 'area' ? 'Jefes de área'
-    : panel === 'contabilidad' ? 'Contabilidad' : 'Logística'
+    : panel === 'contabilidad' ? 'Contabilidad' : panel === 'utensilios' ? 'Utensilios y roturas' : 'Logística'

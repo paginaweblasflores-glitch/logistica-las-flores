@@ -1,6 +1,7 @@
 import {
   LayoutDashboard, Boxes, ShoppingCart, BarChart3, Settings,
-  ArrowLeftRight, ArrowDownToLine, ArrowUpFromLine, ClipboardList, Package, FilePlus2, FolderOpen, Building2, Landmark, type LucideIcon,
+  ArrowLeftRight, ArrowDownToLine, ArrowUpFromLine, ClipboardList, Package, FilePlus2, FolderOpen, Building2, Landmark,
+  UtensilsCrossed, GlassWater, ClipboardCheck, FileBarChart, type LucideIcon,
 } from 'lucide-react'
 import type { Panel } from '@/lib/panel'
 import { ENVIO_STOCK_DIA } from '@/lib/stock-dia'
@@ -41,6 +42,14 @@ export const NAV: NavModule[] = [
       { href: '/inventario/lotes', label: 'Vencimientos' },
     ],
   },
+  {
+    // utensilios de las áreas (mundo aparte del almacén): Logística ve todas las áreas, fija costos y recibe el reporte
+    label: 'Utensilios', icon: UtensilsCrossed,
+    items: [
+      { href: '/utensilios', label: 'Utensilios por área' },
+      { href: '/utensilios/reporte', label: 'Reporte del mes' },
+    ],
+  },
   { label: 'Reportes', icon: BarChart3, href: '/reportes' },
   { label: 'Configuración', icon: Settings, href: '/configuracion' },
 ]
@@ -73,6 +82,14 @@ export const NAV_AREA: NavModule[] = [
   { label: 'Requerimientos enviados', icon: ClipboardList, href: '/requerimientos' },
 ]
 
+/** Menú de cada ÁREA (Salón, Bar, Repostería, Azafate, Cocina): sus utensilios, conteo, roturas y el reporte del mes. */
+export const NAV_UTENSILIOS: NavModule[] = [
+  { label: 'Mis utensilios', icon: UtensilsCrossed, href: '/utensilios' },
+  { label: 'Registrar rotura', icon: GlassWater, href: '/utensilios/rotura' },
+  { label: 'Conteo', icon: ClipboardCheck, href: '/utensilios/conteo' },
+  { label: 'Reporte del mes', icon: FileBarChart, href: '/utensilios/reporte' },
+]
+
 /** Menú de CONTABILIDAD: solo los documentos de las compras. */
 export const NAV_CONTABILIDAD: NavModule[] = [
   { label: 'Inicio', icon: LayoutDashboard, href: '/' },
@@ -82,11 +99,12 @@ export const NAV_CONTABILIDAD: NavModule[] = [
 ]
 
 export const navDe = (panel: Panel) =>
-  panel === 'almacen' ? NAV_ALMACEN : panel === 'area' ? NAV_AREA : panel === 'contabilidad' ? NAV_CONTABILIDAD : NAV
+  panel === 'almacen' ? NAV_ALMACEN : panel === 'area' ? NAV_AREA : panel === 'contabilidad' ? NAV_CONTABILIDAD
+    : panel === 'utensilios' ? NAV_UTENSILIOS : NAV
 
 /** ¿La ruta actual corresponde a este enlace? (incluye sus fichas de detalle: /compras/123) */
 export function rutaActiva(pathname: string, href: string) {
-  if (href === '/' || href === '/inventario' || href === '/almacenes') return pathname === href
+  if (href === '/' || href === '/inventario' || href === '/almacenes' || href === '/utensilios') return pathname === href
   return pathname === href || pathname.startsWith(href + '/')
 }
 
