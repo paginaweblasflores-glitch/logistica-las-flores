@@ -26,7 +26,9 @@ async function dibujar(d: Datos): Promise<Blob> {
     medir.font = `bold 30px ${FUENTE}`
     const nombre = partir(medir, b.descripcion, anchoTexto)
     medir.font = `24px ${FUENTE}`
-    const extra = [b.marca && `Marca: ${b.marca}`, b.detalle, b.area && `Área: ${b.area}`].filter(Boolean) as string[]
+    // para quien compra: solo la marca; el motivo es interno y el área ya va arriba (salvo que sea otra)
+    const otraArea = b.area && b.area.trim().toUpperCase() !== d.area.trim().toUpperCase() ? `Área: ${b.area}` : null
+    const extra = [b.marca && `Marca: ${b.marca}`, otraArea].filter(Boolean) as string[]
     const lineas = extra.flatMap((t) => partir(medir, t, anchoTexto))
     const altoTexto = nombre.length * 38 + 64 + lineas.length * 32
     return { b, nombre, lineas, alto: Math.max(b.imagen ? FOTO_H : 0, altoTexto) + 40 }
@@ -96,11 +98,14 @@ export function ImagenArea(d: Datos) {
   const bienes = s ? d.bienes.filter((b) => s.marcados.has(b.id)) : d.bienes
 
   async function generar() {
+    const ids = bienes.map((b) => b.id)
+    if (s?.confirmar && !s.confirmar(ids)) return   // alguno ya se envió: se pregunta antes
     setOcupado(true); setAviso(null)
     try {
       const r = await entregarImagen(await dibujar({ ...d, bienes }), `Comprar_${d.numero}.jpg`, `Para comprar · Requerimiento ${d.numero}`, celular)
       if (r.aviso) setAviso(r.aviso)
-      if (r.hecho) s?.poner([], false)   // listo: las casillas quedan vacías para el siguiente proveedor
+      // listo: quedan en verde como enviados y las casillas vacías para el siguiente proveedor
+      if (r.hecho) { if (s?.alListo) s.alListo(ids); else s?.poner([], false) }
     } catch (e) {
       setAviso(e instanceof Error ? e.message : 'No se pudo crear la imagen.')
     } finally { setOcupado(false) }

@@ -10,14 +10,15 @@ import { cn } from '@/lib/utils'
 import { Check, Printer } from 'lucide-react'
 import { ocCompleta, totalOrden } from '@/lib/orden-compra'
 import { cantidadCon } from '@/lib/unidades'
-import { PageHeader, Section, EstadoBadge, LinkButton, Note } from '@/components/ui'
+import { PageHeader, Section, EstadoBadge, Badge, LinkButton, Note } from '@/components/ui'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { PrintButton } from '@/components/print-button'
 import { Aprobacion } from './aprobacion'
 import { Sello } from '../sello'
 import { ImagenArea, type BienCompra } from './imagen-area'
-import { Seleccion, MarcaFila, MarcaTodas } from './seleccion'
+import { MarcaFila, MarcaTodas } from './seleccion'
+import { SeleccionArea } from './seleccion-area'
 import { RequerimientoAlmacen, type DetAlm, type CompraAlm } from './almacen'
 import { cambiarEstadoRequerimiento, cotizarRequerimiento } from '../actions'
 import { nombreComprobante } from '@/lib/documentos'
@@ -52,7 +53,7 @@ export default async function RequerimientoPage({ params }: {
   }
   const empresa = loc ? { razon_social: loc.razon_social ?? '', ruc: loc.ruc ?? '' } : undefined
   type D = { id: string; producto_id: string | null; descripcion: string; imagen: string | null; marca: string | null; area_destino: string | null; stock_actual: number | null
-    cantidad_solicitada: number; cantidad_aprobada: number | null; precio_estimado: number | null; motivo: string | null; pedida: { nombre: string } | null
+    cantidad_solicitada: number; cantidad_aprobada: number | null; precio_estimado: number | null; motivo: string | null; enviado_at: string | null; pedida: { nombre: string } | null
     producto: { codigo: string; unidad: { codigo: string } } | null }
   const lineas = (det ?? []) as unknown as D[]
   const aprobadores = (aps ?? []) as Aprobador[]
@@ -164,10 +165,14 @@ export default async function RequerimientoPage({ params }: {
               {lineas.map((l, i) => {
                 const noAprobado = l.cantidad_aprobada !== null && Number(l.cantidad_aprobada) === 0
                 return (
-                  <tr key={l.id} className={noAprobado ? 'text-muted line-through' : ''}>
+                  // ya enviado a comprar (imagen descargada): en verde, como en el requerimiento del almacén
+                  <tr key={l.id} className={noAprobado ? 'text-muted line-through' : gestiona && l.enviado_at ? 'bg-leaf-50 print:bg-transparent' : ''}>
                     {gestiona && <td className="no-print border border-line px-2 py-1.5 text-center">{!noAprobado && <MarcaFila id={l.id} nombre={l.descripcion} />}</td>}
                     <td className="border border-line px-2 py-1.5">{i + 1}</td>
-                    <td className="border border-line px-2 py-1.5 font-medium">{l.descripcion}</td>
+                    <td className="border border-line px-2 py-1.5 font-medium">
+                      {l.descripcion}
+                      {gestiona && !noAprobado && l.enviado_at && <span className="no-print mt-1 block"><Badge tone="green">Enviado · {fmtDate(l.enviado_at, true)}</Badge></span>}
+                    </td>
                     <td className="border border-line px-1 py-1 text-center">{l.imagen && <img src={l.imagen} alt={l.descripcion} className="foto-ref mx-auto h-44 w-56 max-w-none object-contain" />}</td>
                     <td className="border border-line px-2 py-1.5">{l.marca ?? ''}</td>
                     <td className="border border-line px-2 py-1.5 text-right tabular">{l.stock_actual === null ? '' : fmtQty(l.stock_actual)}</td>
@@ -249,7 +254,9 @@ export default async function RequerimientoPage({ params }: {
       )}
     </>
   )
-  return gestiona ? <Seleccion>{contenido}</Seleccion> : contenido
+  return gestiona
+    ? <SeleccionArea enviados={lineas.filter((l) => l.enviado_at).map((l) => ({ id: l.id, nombre: l.descripcion }))}>{contenido}</SeleccionArea>
+    : contenido
 }
 
 /** Barra de avance del requerimiento: Solicitado → Aprobado → (Cotización) → Compra → Atendido. */
