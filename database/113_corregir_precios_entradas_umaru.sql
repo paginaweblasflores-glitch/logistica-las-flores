@@ -1,8 +1,11 @@
 -- =============================================================================
 -- 113 · Hotel Umaru, almacén 01: precios reales de 3 entradas por compra (09/12/2026)
 --
--- El producto llegó sin boleta y el almacén puso un precio mínimo. Con la boleta (CANT · P.U.):
---   COMINO     1 × S/ 13.00     PIMIENTA   1 × S/ 19.00     AJÍ PANCA  3 × S/ 4.00
+-- El producto llegó sin boleta y el almacén puso S/ 4.00 por KG. La boleta trae el importe real de lo que llegó:
+--   AJÍ PANCA X KG     0.300 KG → S/ 12.00  → S/ 40.00 por KG
+--   COMINO GM          0.500 KG → S/ 13.00  → S/ 26.00 por KG
+--   PIMIENTO NEGRO KG  0.500 KG → S/ 19.00  → S/ 38.00 por KG
+-- (la cantidad registrada no cambia: el importe de cada entrada queda igual al de la boleta)
 -- Se corrige en todo lo que guarda ese precio:
 --   · la línea de la entrada (Kardex), su lote, la orden de compra, el historial de precios
 --     y el costo de referencia del producto (si sigue con el precio mínimo);
@@ -18,9 +21,9 @@ declare
   v_n int; v_qty numeric; v_desp numeric; v_shift numeric; v_base numeric; v_signo smallint;
 begin
   for x in select * from (values
-      ('E-00280', '%AJI PANCA%', 3::numeric, 4.00::numeric),
-      ('E-00281', '%COMINO%',    1::numeric, 13.00::numeric),
-      ('E-00282', '%PIMIENTA%',  1::numeric, 19.00::numeric)
+      ('E-00280', '%AJI PANCA%', 0.3::numeric, 40.00::numeric),
+      ('E-00281', '%COMINO%',    0.5::numeric, 26.00::numeric),
+      ('E-00282', '%PIMIENT%',   0.5::numeric, 38.00::numeric)
     ) as t(nro, patron, cantidad, precio)
   loop
     -- la línea de la entrada (exactamente una)
@@ -130,7 +133,7 @@ begin
   end loop;
 end $$;
 
--- Verificación 1: las 3 entradas con su precio corregido (deben decir 4.00, 13.00 y 19.00)
+-- Verificación 1: las 3 entradas con su precio corregido (importe: 12.00, 13.00 y 19.00, como la boleta)
 select m.nro, p.nombre, md.cantidad, md.costo_unitario as precio, round(md.cantidad * md.costo_unitario, 2) as importe,
        s.cantidad as stock_hoy, s.costo_promedio
 from movimiento m
