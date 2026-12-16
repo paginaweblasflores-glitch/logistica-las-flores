@@ -150,10 +150,6 @@ function HojaAlmacen({ nombre, filas, categoria, neg, empresa, ahora, nuevaPagin
           </tbody>
         </table>
         <p className="mt-2 text-[10px] text-muted">{filas.length} productos{filas.length === 0 ? ' (ninguno en esta categoría)' : ''} · Precio: último precio de compra, por unidad (kilo, litro, unidad) · Diferencia = cantidad física − stock del sistema.</p>
-        <div className="mt-5 text-xs">
-          <p className="font-bold">Observaciones:</p>
-          <div className="mt-2 space-y-5">{[1, 2, 3].map((i) => <div key={i} className="border-b border-ink-900/50" />)}</div>
-        </div>
       </section>
   )
 }
