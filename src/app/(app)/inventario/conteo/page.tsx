@@ -9,10 +9,11 @@ import { sp } from '@/lib/utils'
 import { PageHeader, FilterBar, FilterField, Note } from '@/components/ui'
 import { Select } from '@/components/select'
 import { PrintButton } from '@/components/print-button'
+import { ReportExport } from '@/components/report-export'
 
-export const metadata = { title: 'Hoja de conteo' }
+export const metadata = { title: 'Conteo' }
 
-type Fila = { codigo: number | null; producto: string; unidad: string; zona: string; categoria: string; stock: number; en_presentacion: string | null; ultimo_precio: number | null }
+type Fila = { codigo: number | null; producto: string; unidad: string; zona: string; categoria: string; stock: number; en_presentacion: string | null; ultimo_precio: number | null; unidad_precio: string | null }
 
 /**
  * Hoja de conteo del almacén (Imprimir / PDF, A4): todos los productos con el stock de HOY y su último precio de
@@ -38,7 +39,7 @@ export default async function HojaConteoPage({ searchParams }: { searchParams: P
   if (!almacen) {
     return (
       <>
-        <PageHeader title="Hoja de conteo" back={{ href: '/inventario', label: 'Stock actual' }} />
+        <PageHeader title="Conteo" back={panel === 'logistica' ? { href: '/almacenes', label: 'Resumen de almacenes' } : { href: '/inventario', label: 'Stock actual' }} />
         {filtros}
         <Note>Elija el almacén que va a contar.</Note>
       </>
@@ -64,12 +65,20 @@ export default async function HojaConteoPage({ searchParams }: { searchParams: P
   }
   const ahora = new Date()
   let n = 0
+  // Logística entra por Almacenes → Conteo; el almacén, por Stock actual
+  const volver = panel === 'logistica' ? { href: '/almacenes', label: 'Resumen de almacenes' } : { href: '/inventario', label: 'Stock actual' }
+  // la plantilla en Excel: lo mismo que la hoja impresa, con las columnas para llenar en blanco
+  const plantilla = [{ nombre: 'Conteo', filas: filas.map((f, i) => ({
+    'N°': i + 1, 'Cód.': f.codigo ?? '', 'Producto': f.producto, 'Zona': f.zona, 'Categoría': f.categoria, 'Unidad': f.unidad,
+    'Precio unitario (S/)': f.ultimo_precio === null ? null : Number(f.ultimo_precio), 'Precio por': f.unidad_precio ?? f.unidad,
+    'Stock del sistema': Number(f.stock), 'Cantidad física': null, 'Diferencia': null })) }]
+  const archivo = `Conteo_${almacen.nombre.replace(/[^\p{L}\p{N}]+/gu, '_')}_${ahora.toLocaleDateString('en-CA', { timeZone: 'America/Lima' })}`
 
   return (
     <>
-      <PageHeader title={`Hoja de conteo · ${almacen.nombre}`} back={{ href: '/inventario', label: 'Stock actual' }}
-        description="Con el stock de este momento. Imprímala (o guárdela en PDF), cuente y corrija las diferencias con «Ajustar» en Stock actual."
-        actions={<PrintButton label="Imprimir / PDF" />} />
+      <PageHeader title={`Conteo · ${almacen.nombre}`} back={volver}
+        description="Todos los productos del almacén con el stock de este momento y su precio por unidad (kilo, litro, unidad). Descargue la plantilla o imprímala, cuente y corrija las diferencias con «Ajustar» en Stock actual."
+        actions={<><ReportExport archivo={archivo} hojas={plantilla} etiqueta="Descargar plantilla Excel" /><PrintButton label="Imprimir / PDF" /></>} />
       <FilterBar>
         <FilterField label="Almacén" className="min-w-64"><Select name="almacen" options={opciones} defaultValue={almacenId} placeholder="Elija el almacén" /></FilterField>
         <FilterField label="Categoría" className="min-w-56"><Select name="categoria" options={categorias.map((c) => ({ id: c, nombre: c }))} defaultValue={categoria} placeholder="Todas" /></FilterField>
@@ -111,7 +120,8 @@ export default async function HojaConteoPage({ searchParams }: { searchParams: P
                     <td className="w-10 border border-ink-900/50 px-1.5 font-mono tabular">{f.codigo ?? '—'}</td>
                     <td className="border border-ink-900/50 px-1.5">{f.producto}</td>
                     <td className="w-12 border border-ink-900/50 px-1.5">{f.unidad}</td>
-                    <td className="w-16 border border-ink-900/50 px-1.5 text-right tabular">{f.ultimo_precio === null ? '—' : fmtSoles(f.ultimo_precio)}</td>
+                    <td className="w-16 border border-ink-900/50 px-1.5 text-right tabular">{f.ultimo_precio === null ? '—' : fmtSoles(f.ultimo_precio)}
+                      {f.ultimo_precio !== null && f.unidad_precio && f.unidad_precio !== f.unidad && <span className="block text-[9px]">por {f.unidad_precio}</span>}</td>
                     <td className="w-20 border border-ink-900/50 px-1.5 text-right font-semibold tabular">{fmtQty(f.stock)}{f.en_presentacion && <span className="block text-[9px] font-normal">{f.en_presentacion}</span>}</td>
                     <td className="w-20 border border-ink-900/50" />
                     <td className="w-16 border border-ink-900/50" />
@@ -121,7 +131,7 @@ export default async function HojaConteoPage({ searchParams }: { searchParams: P
             ])}
           </tbody>
         </table>
-        <p className="mt-2 text-[10px] text-muted">{filas.length} productos · Precio: último precio de compra · Diferencia = cantidad física − stock del sistema.</p>
+        <p className="mt-2 text-[10px] text-muted">{filas.length} productos · Precio: último precio de compra, por unidad (kilo, litro, unidad) · Diferencia = cantidad física − stock del sistema.</p>
         <div className="mt-5 text-xs">
           <p className="font-bold">Observaciones:</p>
           <div className="mt-2 space-y-5">{[1, 2, 3].map((i) => <div key={i} className="border-b border-ink-900/50" />)}</div>

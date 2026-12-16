@@ -8,7 +8,7 @@ import { btnClass } from '@/components/ui'
 export type Hoja = { nombre: string; filas: Record<string, string | number | null>[] }
 
 /** Descarga un libro Excel con varias hojas ya calculadas en el servidor */
-export function ReportExport({ archivo, hojas }: { archivo: string; hojas: Hoja[] }) {
+export function ReportExport({ archivo, hojas, etiqueta = 'Descargar reporte Excel' }: { archivo: string; hojas: Hoja[]; etiqueta?: string }) {
   const [busy, setBusy] = useState(false)
   return (
     <button className={btnClass('outline')} disabled={busy} onClick={async () => {
@@ -29,7 +29,7 @@ export function ReportExport({ archivo, hojas }: { archivo: string; hojas: Hoja[
         setBusy(false)
       }
     }}>
-      {busy ? <LoaderCircle className="size-4 animate-spin" /> : <FileSpreadsheet className="size-4" />} Descargar reporte Excel
+      {busy ? <LoaderCircle className="size-4 animate-spin" /> : <FileSpreadsheet className="size-4" />} {etiqueta}
     </button>
   )
 }

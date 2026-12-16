@@ -31,15 +31,14 @@ export const NAV: NavModule[] = [
   },
   {
     // Logística no opera los almacenes: los supervisa. Un resumen gerencial (valor, mínimos,
-    // consumo por área, mermas, ingresos con precio distinto) y, para el detalle, el Kardex y FIFO.
-    // Los vencimientos son solo de los almacenes.
+    // consumo por área, mermas, ingresos con precio distinto) y el conteo: la lista de productos de cada
+    // almacén con su plantilla para imprimir o descargar en Excel (pedido del usuario, 2026-12-16).
     label: 'Almacenes', icon: Boxes,
     items: [
       { href: '/almacenes', label: 'Resumen de almacenes' },
       // «Stock del día»: solo mientras el envío diario esté activo (lib/stock-dia.ts)
       ...(ENVIO_STOCK_DIA ? [{ href: '/almacenes/stock-diario', label: 'Stock del día' }] : []),
-      { href: '/inventario/kardex', label: 'Kardex' },
-      { href: '/inventario/lotes', label: 'Vencimientos' },
+      { href: '/inventario/conteo', label: 'Conteo' },
     ],
   },
   {
