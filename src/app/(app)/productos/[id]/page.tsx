@@ -116,7 +116,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ id: s
             </div>
           ) : !p.activo ? (
             <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-              <p className="text-muted">No aparece en las listas para registrar. Su historial (kardex, compras, precios) se conserva.</p>
+              <p className="text-muted">No aparece en el catálogo, el stock ni las listas para registrar. Su historial (movimientos, compras, precios) se conserva.</p>
               <ActionForm action={bajaProducto}><input type="hidden" name="producto_id" value={id} /><input type="hidden" name="activo" value="1" />
                 <SubmitButton variant="outline" confirm="¿Reactivar el producto? Volverá a aparecer en las listas.">Reactivar</SubmitButton></ActionForm>
             </div>
@@ -128,8 +128,8 @@ export default async function ProductoPage({ params }: { params: Promise<{ id: s
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-              <p className="text-muted">Ya tiene movimientos, así que no se elimina: se <b>da de baja</b> (deja de aparecer y su kardex se conserva).
-                {stockMio !== 0 && <> Para darlo de baja su stock debe estar en 0 (hoy: <b>{fmtQty(stockMio)}</b>); regístrelo antes como salida o ajuste.</>}</p>
+              <p className="text-muted">Ya tiene movimientos, así que no se elimina: se <b>da de baja</b> (deja de aparecer en el catálogo y el stock; sus movimientos se conservan).
+                {stockMio !== 0 && <> Hoy tiene <b>{fmtQty(stockMio)}</b>: esa cantidad deja de contarse (si se reactiva, vuelve con ella).</>}</p>
               <ActionForm action={bajaProducto}><input type="hidden" name="producto_id" value={id} /><input type="hidden" name="activo" value="0" />
                 <SubmitButton variant="danger" confirm={`¿Dar de baja "${p.nombre}"? Dejará de aparecer en las listas; su historial se conserva.`}>Dar de baja</SubmitButton></ActionForm>
             </div>
