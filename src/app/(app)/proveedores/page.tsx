@@ -1,14 +1,13 @@
 import Link from 'next/link'
 import { Building2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
-import { getCiudades } from '@/lib/queries'
 import { fmtDate } from '@/lib/format'
 import { sp } from '@/lib/utils'
 import { paginar } from '@/lib/paginacion'
 import { PageHeader, Section, Table, Th, Td, FilterBar, FilterField, Pagination, EmptyState, LinkButton, Badge } from '@/components/ui'
 import { Select } from '@/components/select'
 import { ExportButton } from '@/components/export-button'
-import { TIPOS_PROVEEDOR, etiquetaComprobante } from '@/lib/proveedor-tipo'
+import { COMPROBANTES, etiquetaComprobante } from '@/lib/proveedor-tipo'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { eliminarProveedor } from './actions'
@@ -18,19 +17,17 @@ export const metadata = { title: 'Proveedores' }
 
 export default async function ProveedoresPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const params = await searchParams
-  // la lista de ciudades (filtro) y el cliente al mismo tiempo
-  const [supabase, ciudades, panel] = await Promise.all([createClient(), getCiudades(), getPanel()])
+  const [supabase, panel] = await Promise.all([createClient(), getPanel()])
   const { from, to } = paginar(params)
-  const q = sp(params, 'q'), ciudad = sp(params, 'ciudad'), estado = sp(params, 'estado', 'activos'), tipo = sp(params, 'tipo')
+  const q = sp(params, 'q'), comprobante = sp(params, 'comprobante')
 
   let query = supabase.from('proveedor')
     .select('id, ruc, dni, razon_social, subcategoria, contacto, telefono, comprobante, emite_guia, es_transportista, activo, fecha_registro', { count: 'exact' })
-  if (q) { const s = q.replace(/[,()]/g, ' '); query = query.or(`razon_social.ilike.%${s}%,nombre_comercial.ilike.%${s}%,subcategoria.ilike.%${s}%,ruc.ilike.%${s}%`) }
-  if (ciudad) query = query.eq('ciudad_id', ciudad)
-  if (tipo) query = query.eq('tipo', tipo)
-  if (estado === 'activos') query = query.eq('activo', true)
-  if (estado === 'inactivos') query = query.eq('activo', false)
-  if (estado === 'transportistas') query = query.eq('es_transportista', true)
+  // solo los activos (los eliminados con historial quedan inactivos)
+  query = query.eq('activo', true)
+  if (q) { const s = q.replace(/[,()]/g, ' '); query = query.or(`razon_social.ilike.%${s}%,nombre_comercial.ilike.%${s}%,contacto.ilike.%${s}%`) }
+  if (comprobante === 'sin') query = query.is('comprobante', null)
+  else if (comprobante) query = query.eq('comprobante', comprobante)
   // los proveedores nuevos de cada mes están en Reportes
   const { data, count } = await query.order('razon_social').range(from, to)
 
@@ -51,10 +48,8 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
 
 
       <FilterBar>
-        <FilterField label="Buscar" className="min-w-64"><input name="q" defaultValue={q} placeholder="Nombre, rubro o RUC" className="field" /></FilterField>
-        <FilterField label="Tipo"><Select name="tipo" options={TIPOS_PROVEEDOR.map((t) => ({ id: t.id, nombre: t.nombre }))} defaultValue={tipo} placeholder="Todos" /></FilterField>
-        <FilterField label="Ciudad"><Select name="ciudad" options={ciudades} defaultValue={ciudad} placeholder="Todas" /></FilterField>
-        <FilterField label="Mostrar"><Select name="estado" defaultValue={estado} options={[{ id: 'activos', nombre: 'Activos' }, { id: 'inactivos', nombre: 'Inactivos' }, { id: 'transportistas', nombre: 'Transportistas' }, { id: 'todos', nombre: 'Todos' }]} /></FilterField>
+        <FilterField label="Nombre" className="min-w-64"><input name="q" defaultValue={q} placeholder="Empresa o nombre del proveedor" className="field" /></FilterField>
+        <FilterField label="Comprobante que emite"><Select name="comprobante" options={[...COMPROBANTES, { id: 'sin', nombre: 'Sin comprobante' }]} defaultValue={comprobante} placeholder="Todos" /></FilterField>
       </FilterBar>
       <Section icon={Building2} title="Directorio" bodyClassName="p-0" stats={[{ label: 'Registros', value: count ?? 0 }]}>
         {data?.length ? (
@@ -78,10 +73,10 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
                     {edita && (
                       <Td className="whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1">
-                          <LinkButton href={`/proveedores/${p.id}`} variant="ghost" size="sm" aria-label={`Editar ${p.razon_social}`}><Pencil className="size-3.5" /> Editar</LinkButton>
+                          <LinkButton href={`/proveedores/${p.id}`} variant="ghost" size="sm" className="px-2"><Pencil className="size-4" /><span className="sr-only">Editar</span></LinkButton>
                           <ActionForm action={eliminarProveedor}><input type="hidden" name="id" value={p.id} />
-                            <SubmitButton variant="ghost" size="sm" className="text-brand-700" confirm={`¿Eliminar a ${p.razon_social}? Si ya tiene compras o cotizaciones no se borra: queda inactivo para conservar su historial.`}>
-                              <Trash2 className="size-3.5" /> Eliminar</SubmitButton></ActionForm>
+                            <SubmitButton variant="ghost" size="sm" className="px-2 text-brand-700" confirm={`¿Eliminar a ${p.razon_social}? Si ya tiene compras o cotizaciones no se borra: queda inactivo para conservar su historial.`}>
+                              <Trash2 className="size-4" /><span className="sr-only">Eliminar</span></SubmitButton></ActionForm>
                         </div>
                       </Td>
                     )}

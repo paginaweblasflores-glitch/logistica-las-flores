@@ -5,20 +5,14 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { run, check, must, type ActionResult } from '@/lib/actions'
 import { esTipoProveedor, esComprobante } from '@/lib/proveedor-tipo'
-import { resolverOrigen } from '@/lib/listas-abiertas'
 
+/** Solo los datos del Excel: lo demás del proveedor (tipo, ciudad…) no se toca al editar */
 function campos(fd: FormData) {
   const s = (k: string) => (String(fd.get(k) ?? '').trim() || null)
   return {
-    ruc: s('ruc'), dni: s('dni'), razon_social: String(fd.get('razon_social') ?? '').trim().toUpperCase(), nombre_comercial: s('nombre_comercial'),
-    subcategoria: s('subcategoria')?.toUpperCase() ?? null, direccion: s('direccion'), telefono: s('telefono'),
-    email: s('email'), contacto: s('contacto'), condiciones_pago: s('condiciones_pago'), forma_pedido: s('forma_pedido'),
-    dias_pedido: s('dias_pedido'), banco: s('banco'), titular_cuenta: s('titular_cuenta'), numero_cuenta: s('numero_cuenta'),
-    es_transportista: fd.get('es_transportista') === 'on', activo: fd.get('activo') !== 'off', observacion: s('observacion'),
-    fecha_registro: s('fecha_registro') ?? undefined,
-    tipo: esTipoProveedor(fd.get('tipo')) ? String(fd.get('tipo')) : 'proveedor',
-    comprobante: esComprobante(fd.get('comprobante')) ? String(fd.get('comprobante')) : null,
-    emite_guia: fd.get('emite_guia') === 'on',
+    fecha_registro: s('fecha_registro') ?? undefined, razon_social: String(fd.get('razon_social') ?? '').trim().toUpperCase(),
+    subcategoria: s('subcategoria')?.toUpperCase() ?? null, comprobante: esComprobante(fd.get('comprobante')) ? String(fd.get('comprobante')) : null,
+    ruc: s('ruc'), emite_guia: fd.get('emite_guia') === 'on', contacto: s('contacto')?.toUpperCase() ?? null, telefono: s('telefono'),
   }
 }
 
@@ -27,17 +21,15 @@ export async function guardarProveedor(_: ActionResult, fd: FormData): Promise<A
     const datos = campos(fd)
     if (!datos.razon_social) return { error: 'La razón social es obligatoria.' }
     if (datos.ruc && !/^\d{11}$/.test(datos.ruc)) return { error: 'El RUC debe tener 11 dígitos.' }
-    if (datos.dni && !/^\d{8}$/.test(datos.dni)) return { error: 'El DNI debe tener 8 dígitos.' }
     const supabase = await createClient()
-    const datosCompletos = { ...datos, ciudad_id: await resolverOrigen(supabase, fd.get('ciudad')) }
     const id = String(fd.get('id') ?? '')
     if (id) {
-      check(await supabase.from('proveedor').update(datosCompletos).eq('id', id))
+      check(await supabase.from('proveedor').update(datos).eq('id', id))
       revalidatePath(`/proveedores/${id}`)
       revalidatePath('/proveedores')
       return { message: 'Proveedor actualizado.' }
     }
-    const nuevo = must(await supabase.from('proveedor').insert(datosCompletos).select('id').single())
+    const nuevo = must(await supabase.from('proveedor').insert({ ...datos, nombre_comercial: datos.razon_social }).select('id').single())
     revalidatePath('/proveedores')
     redirect(`/proveedores/${nuevo.id}`)
   })
@@ -50,19 +42,6 @@ export async function eliminarProveedor(_: ActionResult, fd: FormData): Promise<
     const r = check(await supabase.rpc('fn_eliminar_proveedor', { p_id: String(fd.get('id')) })) as string
     revalidatePath('/proveedores')
     return { message: r === 'eliminado' ? 'Proveedor eliminado.' : 'Tiene compras o cotizaciones: quedó inactivo para no perder su historial.' }
-  })
-}
-
-export async function agregarContacto(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  return run(async () => {
-    const supabase = await createClient()
-    const proveedor = String(fd.get('proveedor_id'))
-    check(await supabase.from('proveedor_contacto').insert({
-      proveedor_id: proveedor, local_id: fd.get('local_id') || null, nombre: fd.get('nombre') || null,
-      telefono: fd.get('telefono') || null, email: fd.get('email') || null,
-    }))
-    revalidatePath(`/proveedores/${proveedor}`)
-    return { message: 'Contacto agregado.' }
   })
 }
 
