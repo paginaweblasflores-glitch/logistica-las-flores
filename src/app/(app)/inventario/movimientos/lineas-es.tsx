@@ -17,6 +17,9 @@ export function LineasEntradaSalida({ almacenId, almacenes, entrada, venta = fal
       mostrarVence={!entrada}
       topeStock={!entrada}
       suma={venta ? { key: 'precio_venta', etiqueta: 'Total de la venta' } : undefined}
+      // salida a un área: el precio de cada producto (costo promedio) y el total
+      mostrarCosto={!entrada && !venta}
+      costoEtiquetas={{ unit: 'Precio unit.', total: 'Total de la salida' }}
       fields={entrada
         ? [
             { key: 'cantidad', label: 'Cantidad', required: true, width: '120px' },
