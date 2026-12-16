@@ -131,7 +131,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ id: s
               <p className="text-muted">Ya tiene movimientos, así que no se elimina: se <b>da de baja</b> (deja de aparecer en el catálogo y el stock; sus movimientos se conservan).
                 {stockMio !== 0 && <> Hoy tiene <b>{fmtQty(stockMio)}</b>: esa cantidad deja de contarse (si se reactiva, vuelve con ella).</>}</p>
               <ActionForm action={bajaProducto}><input type="hidden" name="producto_id" value={id} /><input type="hidden" name="activo" value="0" />
-                <SubmitButton variant="danger" confirm={`¿Dar de baja "${p.nombre}"? Dejará de aparecer en las listas; su historial se conserva.`}>Dar de baja</SubmitButton></ActionForm>
+                <SubmitButton variant="danger" confirm={`¿Dar de baja "${p.nombre}"?${stockMio !== 0 ? ` Todavía tiene ${fmtQty(stockMio)} ${(unidades.find((u) => u.id === p.unidad_id)?.nombre ?? '').toLowerCase()}: esa cantidad deja de contarse en el stock.` : ''} Dejará de aparecer en el catálogo y el stock; sus movimientos se conservan.`}>Dar de baja</SubmitButton></ActionForm>
             </div>
           )}
         </Section>
