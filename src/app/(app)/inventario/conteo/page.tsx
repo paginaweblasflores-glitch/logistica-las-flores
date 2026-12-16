@@ -70,7 +70,6 @@ export default async function HojaConteoPage({ searchParams }: { searchParams: P
   return (
     <>
       <PageHeader title={almacenes.length > 1 ? `Conteo · ${almacenes.length} almacenes` : `Conteo · ${almacenes[0].nombre}`} back={volver}
-        description="Todos los productos con el stock de este momento y su precio por unidad (kilo, litro, unidad). Descargue la plantilla o imprímala (cada almacén sale en su propia hoja), cuente y corrija las diferencias con «Ajustar» en Stock actual."
         actions={<><ReportExport archivo={archivo} hojas={plantilla} etiqueta="Descargar plantilla Excel" /><PrintButton label="Imprimir / PDF" /></>} />
       <FilterBar>
         <FilterField label="Almacén" className="min-w-64"><Select name="almacen" options={opciones} defaultValue={elegido} placeholder="Elija el almacén" /></FilterField>
