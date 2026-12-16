@@ -64,7 +64,7 @@ export default async function HojaConteoPage({ searchParams }: { searchParams: P
   const plantilla = conFilas.map((h) => ({ nombre: limpio(h.nombre.replace(/\s*—.*$/, '')) || 'Conteo', filas: h.filas.map((f, i) => ({
     'N°': i + 1, 'Cód.': f.codigo ?? '', 'Producto': f.producto, 'Zona': f.zona, 'Categoría': f.categoria, 'Unidad': f.unidad,
     'Precio unitario (S/)': f.ultimo_precio === null ? null : Number(f.ultimo_precio), 'Precio por': f.unidad_precio ?? f.unidad,
-    'Stock del sistema': Number(f.stock), 'Cantidad física': null, 'Diferencia': null })) }))
+    'Stock del sistema': Number(f.stock), 'Cantidad física': null, 'Diferencia': null, 'Observación': null })) }))
   const archivo = `Conteo_${limpio(almacenes.length > 1 ? (empresa?.nombre ?? 'almacenes') : almacenes[0].nombre)}_${hoy}`
 
   return (
@@ -122,13 +122,13 @@ function HojaAlmacen({ nombre, filas, categoria, neg, empresa, ahora, nuevaPagin
 
         <table className="w-full border-collapse text-[11px]">
           <thead><tr className="bg-canvas">
-            {['✓', 'N°', 'Cód.', 'Nombre del producto', 'Unidad', 'Precio', 'Stock del sistema', 'Cantidad física', 'Diferencia'].map((h) => (
+            {['✓', 'N°', 'Cód.', 'Nombre del producto', 'Unidad', 'Precio', 'Stock del sistema', 'Cantidad física', 'Diferencia', 'Observación'].map((h) => (
               <th key={h} className={`border border-ink-900/50 px-1.5 py-1 font-semibold ${['Precio', 'Stock del sistema'].includes(h) ? 'text-right' : 'text-left'}`}>{h}</th>
             ))}
           </tr></thead>
           <tbody>
             {grupos.map((g) => [
-              <tr key={`${g.zona}|${g.categoria}`}><td colSpan={9} className="border border-ink-900/50 bg-canvas/60 px-1.5 py-1 text-[10px] font-bold uppercase">{g.zona} · {g.categoria}</td></tr>,
+              <tr key={`${g.zona}|${g.categoria}`}><td colSpan={10} className="border border-ink-900/50 bg-canvas/60 px-1.5 py-1 text-[10px] font-bold uppercase">{g.zona} · {g.categoria}</td></tr>,
               ...g.filas.map((f) => {
                 n += 1
                 return (
@@ -143,6 +143,7 @@ function HojaAlmacen({ nombre, filas, categoria, neg, empresa, ahora, nuevaPagin
                     <td className="w-20 border border-ink-900/50 px-1.5 text-right font-semibold tabular">{fmtQty(f.stock)}{f.en_presentacion && <span className="block text-[9px] font-normal">{f.en_presentacion}</span>}</td>
                     <td className="w-20 border border-ink-900/50" />
                     <td className="w-16 border border-ink-900/50" />
+                    <td className="w-32 border border-ink-900/50" />
                   </tr>
                 )
               }),
