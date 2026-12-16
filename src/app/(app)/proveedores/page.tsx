@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Building2, Plus } from 'lucide-react'
+import { Building2, Pencil, Plus, Trash2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getCiudades } from '@/lib/queries'
 import { fmtDate } from '@/lib/format'
@@ -8,7 +8,10 @@ import { paginar } from '@/lib/paginacion'
 import { PageHeader, Section, Table, Th, Td, FilterBar, FilterField, Pagination, EmptyState, LinkButton, Badge } from '@/components/ui'
 import { Select } from '@/components/select'
 import { ExportButton } from '@/components/export-button'
-import { TIPOS_PROVEEDOR, etiquetaTipo } from '@/lib/proveedor-tipo'
+import { TIPOS_PROVEEDOR, etiquetaComprobante } from '@/lib/proveedor-tipo'
+import { ActionForm } from '@/components/action-form'
+import { SubmitButton } from '@/components/submit-button'
+import { eliminarProveedor } from './actions'
 import { getPanel } from '@/lib/session'
 
 export const metadata = { title: 'Proveedores' }
@@ -21,7 +24,7 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
   const q = sp(params, 'q'), ciudad = sp(params, 'ciudad'), estado = sp(params, 'estado', 'activos'), tipo = sp(params, 'tipo')
 
   let query = supabase.from('proveedor')
-    .select('id, ruc, razon_social, subcategoria, contacto, telefono, forma_pedido, dias_pedido, es_transportista, activo, fecha_registro, tipo, ciudad:ciudad_id(nombre)', { count: 'exact' })
+    .select('id, ruc, dni, razon_social, subcategoria, contacto, telefono, comprobante, emite_guia, es_transportista, activo, fecha_registro', { count: 'exact' })
   if (q) { const s = q.replace(/[,()]/g, ' '); query = query.or(`razon_social.ilike.%${s}%,nombre_comercial.ilike.%${s}%,subcategoria.ilike.%${s}%,ruc.ilike.%${s}%`) }
   if (ciudad) query = query.eq('ciudad_id', ciudad)
   if (tipo) query = query.eq('tipo', tipo)
@@ -31,17 +34,19 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
   // los proveedores nuevos de cada mes están en Reportes
   const { data, count } = await query.order('razon_social').range(from, to)
 
-  type Row = { id: string; ruc: string | null; razon_social: string; subcategoria: string | null; contacto: string | null; telefono: string | null
-    forma_pedido: string | null; dias_pedido: string | null; es_transportista: boolean; activo: boolean; fecha_registro: string; tipo: string; ciudad: { nombre: string } | null }
+  type Row = { id: string; ruc: string | null; dni: string | null; razon_social: string; subcategoria: string | null; contacto: string | null; telefono: string | null
+    comprobante: string | null; emite_guia: boolean; es_transportista: boolean; activo: boolean; fecha_registro: string }
+  // la contadora solo consulta
+  const edita = panel !== 'contabilidad'
+  const lineas = (t: string | null) => (t ? t.split(' / ').map((x) => <span key={x} className="block">{x}</span>) : '—')
 
   return (
     <>
       <PageHeader title="Proveedores"
         actions={<>
           <ExportButton filename="proveedores" table="proveedor" order="razon_social"
-            columns={{ ruc: 'RUC', razon_social: 'Razón social', subcategoria: 'Rubro', contacto: 'Contacto', telefono: 'Teléfono', email: 'Correo', forma_pedido: 'Forma de pedido', dias_pedido: 'Días de pedido', condiciones_pago: 'Condiciones de pago', fecha_registro: 'Fecha de registro', activo: 'Activo' }} />
-          {/* la contadora solo consulta */}
-          {panel !== 'contabilidad' && <LinkButton href="/proveedores/nuevo"><Plus className="size-4" /> Nuevo proveedor</LinkButton>}
+            columns={{ fecha_registro: 'Fecha', razon_social: 'Empresa / proveedor', subcategoria: 'Descripción del producto', comprobante: 'Factura / Boleta / Nota de venta / Recibo', ruc: 'RUC del proveedor', emite_guia: 'Guía', contacto: 'Nombre del proveedor', telefono: 'Teléfono', activo: 'Activo' }} />
+          {edita && <LinkButton href="/proveedores/nuevo"><Plus className="size-4" /> Nuevo proveedor</LinkButton>}
         </>} />
 
 
@@ -55,19 +60,31 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
         {data?.length ? (
           <>
             <Table>
-              <thead><tr><Th>Proveedor</Th><Th>Tipo</Th><Th>Rubro</Th><Th>Ciudad</Th><Th>Contacto</Th><Th>Pedido</Th><Th>Registro</Th><Th>Estado</Th></tr></thead>
+              <thead><tr><Th>N°</Th><Th>Fecha</Th><Th>Empresa / proveedor</Th><Th>Descripción del producto</Th><Th>Comprobante</Th><Th>RUC</Th><Th>Guía</Th>
+                <Th>Nombre del proveedor</Th><Th>Teléfono</Th>{edita && <Th />}</tr></thead>
               <tbody>
-                {(data as unknown as Row[]).map((p) => (
-                  <tr key={p.id} className="hover:bg-canvas/60">
+                {(data as unknown as Row[]).map((p, i) => (
+                  <tr key={p.id} className="align-top hover:bg-canvas/60">
+                    <Td className="text-xs text-muted tabular">{from + i + 1}</Td>
+                    <Td className="text-xs whitespace-nowrap tabular">{fmtDate(p.fecha_registro)}</Td>
                     <Td><Link href={`/proveedores/${p.id}`} className="font-semibold hover:text-brand-600">{p.razon_social}</Link>
-                      {p.ruc && <span className="block text-xs text-muted">RUC {p.ruc}</span>}</Td>
-                    <Td className="text-xs whitespace-nowrap">{etiquetaTipo(p.tipo)}</Td>
-                    <Td className="text-xs">{p.subcategoria ?? '—'}{p.es_transportista && <Badge tone="blue" className="ml-1">Transporte</Badge>}</Td>
-                    <Td>{p.ciudad?.nombre ?? '—'}</Td>
-                    <Td className="text-xs">{p.contacto ?? '—'}<span className="block text-muted">{p.telefono}</span></Td>
-                    <Td className="text-xs">{p.forma_pedido ?? '—'}<span className="block text-muted">{p.dias_pedido}</span></Td>
-                    <Td className="text-xs tabular">{fmtDate(p.fecha_registro)}</Td>
-                    <Td><Badge tone={p.activo ? 'green' : 'gray'}>{p.activo ? 'Activo' : 'Inactivo'}</Badge></Td>
+                      {!p.activo && <Badge className="ml-1">Inactivo</Badge>}{p.es_transportista && <Badge tone="blue" className="ml-1">Transporte</Badge>}</Td>
+                    <Td className="text-xs">{p.subcategoria ?? '—'}</Td>
+                    <Td className="text-xs whitespace-nowrap">{etiquetaComprobante(p.comprobante) ?? '—'}</Td>
+                    <Td className="text-xs tabular">{p.ruc ?? (p.dni ? `DNI ${p.dni}` : '—')}</Td>
+                    <Td className="text-xs">{p.emite_guia ? 'Guía' : '—'}</Td>
+                    <Td className="text-xs">{lineas(p.contacto)}</Td>
+                    <Td className="text-xs whitespace-nowrap tabular">{lineas(p.telefono)}</Td>
+                    {edita && (
+                      <Td className="whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1">
+                          <LinkButton href={`/proveedores/${p.id}`} variant="ghost" size="sm" aria-label={`Editar ${p.razon_social}`}><Pencil className="size-3.5" /> Editar</LinkButton>
+                          <ActionForm action={eliminarProveedor}><input type="hidden" name="id" value={p.id} />
+                            <SubmitButton variant="ghost" size="sm" className="text-brand-700" confirm={`¿Eliminar a ${p.razon_social}? Si ya tiene compras o cotizaciones no se borra: queda inactivo para conservar su historial.`}>
+                              <Trash2 className="size-3.5" /> Eliminar</SubmitButton></ActionForm>
+                        </div>
+                      </Td>
+                    )}
                   </tr>
                 ))}
               </tbody>

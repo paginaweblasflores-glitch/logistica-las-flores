@@ -51,3 +51,6 @@ credenciales-temporales.local.md
 
 # capturas de revisiones de interfaz (QA): no van al repositorio
 qa-ui-*/
+
+# cargas con datos personales (teléfonos, nombres): se ejecutan en Supabase pero no se suben
+*.local.sql

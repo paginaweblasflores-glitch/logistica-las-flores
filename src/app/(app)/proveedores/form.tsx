@@ -3,7 +3,7 @@ import { ComboInput } from '@/components/combo-input'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { guardarProveedor } from './actions'
-import { TIPOS_PROVEEDOR } from '@/lib/proveedor-tipo'
+import { TIPOS_PROVEEDOR, COMPROBANTES } from '@/lib/proveedor-tipo'
 import { Select } from '@/components/select'
 import { Section } from '@/components/ui'
 
@@ -12,6 +12,7 @@ export type Proveedor = {
   direccion?: string | null; telefono?: string | null; email?: string | null; contacto?: string | null; condiciones_pago?: string | null
   forma_pedido?: string | null; dias_pedido?: string | null; banco?: string | null; titular_cuenta?: string | null; numero_cuenta?: string | null
   es_transportista?: boolean; activo?: boolean; observacion?: string | null; fecha_registro?: string; tipo?: string
+  comprobante?: string | null; emite_guia?: boolean
 }
 
 export function ProveedorForm({ p = {}, ciudades }: { p?: Proveedor; ciudades: Opcion[] }) {
@@ -31,12 +32,15 @@ export function ProveedorForm({ p = {}, ciudades }: { p?: Proveedor; ciudades: O
         <label><span className="label">Tipo</span>
           <Select name="tipo" options={TIPOS_PROVEEDOR} defaultValue={p.tipo ?? 'proveedor'} required /></label>
         {f('Nombre comercial', 'nombre_comercial')}
-        {f('Rubro', 'subcategoria', { placeholder: 'Pollo, limpieza…' })}
+        {f('Descripción del producto', 'subcategoria', { placeholder: 'Pollo, limpieza…' })}
         <label><span className="label">Ciudad / origen</span><ComboInput name="ciudad" opciones={ciudades} defaultValue={ciudades.find((c) => c.id === p.ciudad_id)?.nombre} placeholder="Elija o escriba" /></label>
         {f('Fecha de registro', 'fecha_registro', { type: 'date' })}
+        <label><span className="label">Comprobante</span>
+          <Select name="comprobante" options={COMPROBANTES} defaultValue={p.comprobante ?? ''} placeholder="—" /></label>
+        <label className="flex items-center gap-2 self-end pb-2.5 text-sm"><input type="checkbox" name="emite_guia" defaultChecked={p.emite_guia} className="size-4 accent-brand-600" /> Entrega guía</label>
       </Grupo>
       <Grupo crear={crear} titulo="Contacto">
-        {f('Contacto principal', 'contacto')}
+        {f('Nombre del proveedor (contacto)', 'contacto')}
         {f('Teléfono', 'telefono', { inputMode: 'tel' })}
         {f('Correo', 'email', { type: 'email' }, 'md:col-span-2')}
         {f('Dirección', 'direccion', {}, 'md:col-span-4')}

@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { run, check, must, type ActionResult } from '@/lib/actions'
-import { esTipoProveedor } from '@/lib/proveedor-tipo'
+import { esTipoProveedor, esComprobante } from '@/lib/proveedor-tipo'
 import { resolverOrigen } from '@/lib/listas-abiertas'
 
 function campos(fd: FormData) {
@@ -17,6 +17,8 @@ function campos(fd: FormData) {
     es_transportista: fd.get('es_transportista') === 'on', activo: fd.get('activo') !== 'off', observacion: s('observacion'),
     fecha_registro: s('fecha_registro') ?? undefined,
     tipo: esTipoProveedor(fd.get('tipo')) ? String(fd.get('tipo')) : 'proveedor',
+    comprobante: esComprobante(fd.get('comprobante')) ? String(fd.get('comprobante')) : null,
+    emite_guia: fd.get('emite_guia') === 'on',
   }
 }
 
@@ -38,6 +40,16 @@ export async function guardarProveedor(_: ActionResult, fd: FormData): Promise<A
     const nuevo = must(await supabase.from('proveedor').insert(datosCompletos).select('id').single())
     revalidatePath('/proveedores')
     redirect(`/proveedores/${nuevo.id}`)
+  })
+}
+
+/** Eliminar desde la tabla: si nunca se usó se borra; si tiene compras o cotizaciones queda inactivo */
+export async function eliminarProveedor(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const supabase = await createClient()
+    const r = check(await supabase.rpc('fn_eliminar_proveedor', { p_id: String(fd.get('id')) })) as string
+    revalidatePath('/proveedores')
+    return { message: r === 'eliminado' ? 'Proveedor eliminado.' : 'Tiene compras o cotizaciones: quedó inactivo para no perder su historial.' }
   })
 }
 
