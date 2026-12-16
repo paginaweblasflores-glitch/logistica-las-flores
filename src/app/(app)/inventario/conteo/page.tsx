@@ -2,7 +2,6 @@ import Image from 'next/image'
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getAmbito, getPanel, getAlmacenActivo, getLocales } from '@/lib/session'
-import { getAlmacenes } from '@/lib/queries'
 import { LOGO_DOC } from '@/lib/empresa'
 import { fmtDate, fmtQty, fmtSoles } from '@/lib/format'
 import { sp } from '@/lib/utils'
@@ -10,6 +9,7 @@ import { PageHeader, FilterBar, FilterField, Note } from '@/components/ui'
 import { Select } from '@/components/select'
 import { PrintButton } from '@/components/print-button'
 import { ReportExport } from '@/components/report-export'
+import { ConteoLogistica } from './conteo-logistica'
 
 export const metadata = { title: 'Conteo' }
 
@@ -26,14 +26,16 @@ export default async function HojaConteoPage({ searchParams }: { searchParams: P
   const params = await searchParams
   const [panel, sel, { local }, locales, supabase] = await Promise.all([getPanel(), getAlmacenActivo(), getAmbito(), getLocales(), createClient()])
   if (panel !== 'logistica' && panel !== 'almacen') notFound()
-  // los almacenes que puede ver: los suyos (almacén) o los del negocio de arriba (Logística)
-  const lista = panel === 'almacen' ? sel.lista.map((a) => ({ id: a.id, nombre: a.nombre })) : (await getAlmacenes(local?.id, ['almacen'])).map((a) => ({ id: a.id, nombre: a.nombre }))
+  // Logística cuenta en el sistema (digital, con descuento); el almacén descarga o imprime la plantilla
+  if (panel === 'logistica') return <ConteoLogistica local={local} locales={locales} />
+  // el almacén: sus almacenes
+  const lista = sel.lista.map((a) => ({ id: a.id, nombre: a.nombre }))
   const opciones = lista.length > 1 ? [{ id: TODOS, nombre: 'Todos los almacenes' }, ...lista] : lista
-  // Logística: todos por defecto; el almacenero: el suyo (el activo)
-  const elegido = sp(params, 'almacen') || (panel === 'logistica' || !sel.id ? TODOS : sel.id)
+  // el suyo (el activo) o, si eligió «Todos» arriba, todos
+  const elegido = sp(params, 'almacen') || (!sel.id ? TODOS : sel.id)
   const almacenes = elegido === TODOS ? lista : lista.filter((a) => a.id === elegido)
   const categoria = sp(params, 'categoria')
-  const volver = panel === 'logistica' ? { href: '/almacenes', label: 'Resumen de almacenes' } : { href: '/inventario', label: 'Stock actual' }
+  const volver = { href: '/inventario', label: 'Stock actual' }
 
   if (!almacenes.length) {
     return (
