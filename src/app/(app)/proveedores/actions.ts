@@ -12,7 +12,7 @@ function campos(fd: FormData) {
   return {
     fecha_registro: s('fecha_registro') ?? undefined, razon_social: String(fd.get('razon_social') ?? '').trim().toUpperCase(),
     subcategoria: s('subcategoria')?.toUpperCase() ?? null, comprobante: esComprobante(fd.get('comprobante')) ? String(fd.get('comprobante')) : null,
-    ruc: s('ruc'), emite_guia: fd.get('emite_guia') === 'on', contacto: s('contacto')?.toUpperCase() ?? null, telefono: s('telefono'),
+    ruc: s('ruc'), emite_guia: fd.get('emite_guia') === 'si', contacto: s('contacto')?.toUpperCase() ?? null, telefono: s('telefono'),
   }
 }
 
@@ -41,7 +41,8 @@ export async function eliminarProveedor(_: ActionResult, fd: FormData): Promise<
     const supabase = await createClient()
     const r = check(await supabase.rpc('fn_eliminar_proveedor', { p_id: String(fd.get('id')) })) as string
     revalidatePath('/proveedores')
-    return { message: r === 'eliminado' ? 'Proveedor eliminado.' : 'Tiene compras o cotizaciones: quedó inactivo para no perder su historial.' }
+    if (r === 'eliminado') redirect('/proveedores')
+    return { message: 'Tiene compras o cotizaciones: quedó inactivo para no perder su historial.' }
   })
 }
 

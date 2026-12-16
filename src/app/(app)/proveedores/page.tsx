@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Building2, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Building2, Plus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { fmtDate } from '@/lib/format'
 import { sp } from '@/lib/utils'
@@ -8,9 +8,6 @@ import { PageHeader, Section, Table, Th, Td, FilterBar, FilterField, Pagination,
 import { Select } from '@/components/select'
 import { ExportButton } from '@/components/export-button'
 import { COMPROBANTES, etiquetaComprobante } from '@/lib/proveedor-tipo'
-import { ActionForm } from '@/components/action-form'
-import { SubmitButton } from '@/components/submit-button'
-import { eliminarProveedor } from './actions'
 import { getPanel } from '@/lib/session'
 
 export const metadata = { title: 'Proveedores' }
@@ -56,7 +53,7 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
           <>
             <Table>
               <thead><tr><Th>N°</Th><Th>Fecha</Th><Th>Empresa / proveedor</Th><Th>Descripción del producto</Th><Th>Comprobante</Th><Th>RUC</Th><Th>Guía</Th>
-                <Th>Nombre del proveedor</Th><Th>Teléfono</Th>{edita && <Th />}</tr></thead>
+                <Th>Nombre del proveedor</Th><Th>Teléfono</Th></tr></thead>
               <tbody>
                 {(data as unknown as Row[]).map((p, i) => (
                   <tr key={p.id} className="align-top hover:bg-canvas/60">
@@ -70,16 +67,6 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
                     <Td className="text-xs">{p.emite_guia ? 'Guía' : '—'}</Td>
                     <Td className="text-xs">{lineas(p.contacto)}</Td>
                     <Td className="text-xs whitespace-nowrap tabular">{lineas(p.telefono)}</Td>
-                    {edita && (
-                      <Td className="whitespace-nowrap">
-                        <div className="flex items-center justify-end gap-1">
-                          <LinkButton href={`/proveedores/${p.id}`} variant="ghost" size="sm" className="px-2"><Pencil className="size-4" /><span className="sr-only">Editar</span></LinkButton>
-                          <ActionForm action={eliminarProveedor}><input type="hidden" name="id" value={p.id} />
-                            <SubmitButton variant="ghost" size="sm" className="px-2 text-brand-700" confirm={`¿Eliminar a ${p.razon_social}? Si ya tiene compras o cotizaciones no se borra: queda inactivo para conservar su historial.`}>
-                              <Trash2 className="size-4" /><span className="sr-only">Eliminar</span></SubmitButton></ActionForm>
-                        </div>
-                      </Td>
-                    )}
                   </tr>
                 ))}
               </tbody>
