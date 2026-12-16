@@ -161,6 +161,23 @@ export async function cotizarRequerimiento(_: ActionResult, fd: FormData): Promi
   })
 }
 
+/** RL: la imagen del pedido lleva un número correlativo (PED-LF-2026-0001); los productos quedan enviados con él */
+export async function crearPedido(lineas: string[]): Promise<{ numero?: string; error?: string }> {
+  if (!lineas.length) return { error: 'No hay productos marcados.' }
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('fn_pedido_crear', { p_detalles: lineas })
+  if (error) return { error: error.message }
+  revalidatePath('/requerimientos', 'layout')
+  return { numero: data as string }
+}
+
+/** No se llegó a enviar (se cerró el menú de compartir): se quita la marca y el número vuelve si era el último */
+export async function descartarPedido(numero: string): Promise<void> {
+  const supabase = await createClient()
+  await supabase.rpc('fn_pedido_descartar', { p_numero: numero })
+  revalidatePath('/requerimientos', 'layout')
+}
+
 /** RL: Logística marca (o desmarca) como enviados al proveedor los productos de la imagen / PDF que descargó */
 export async function marcarEnviados(lineas: string[], enviado = true): Promise<ActionResult> {
   return run(async () => {

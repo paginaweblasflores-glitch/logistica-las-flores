@@ -9,7 +9,7 @@ import { RLCliente, type GrupoRL } from './cliente'
 
 export const metadata = { title: 'Requerimiento juntado' }
 
-type Linea = LineaRL & { enviado_at: string | null; motivo: string | null }
+type Linea = LineaRL & { enviado_at: string | null; motivo: string | null; pedido: { numero: string } | null }
 type Req = { id: string; numero: string; created_at: string; almacen: { nombre: string } | null; requerimiento_detalle: Linea[] }
 
 /** «Almacén 01 — Hotel Umaru» → «Alm. 01» */
@@ -26,7 +26,7 @@ export default async function RequerimientoJuntadoPage({ params }: { params: Pro
     getPanel(), getLocales(),
     supabase.from('requerimiento_consolidado').select('id, numero, fecha, local_id').eq('id', id).maybeSingle(),
     supabase.from('requerimiento')
-      .select('id, numero, created_at, almacen:almacen_id(nombre), requerimiento_detalle(id, producto_id, descripcion, cantidad_solicitada, cantidad_aprobada, cantidad_pedida, unidad_pedido_id, enviado_at, motivo, pedida:unidad_pedido_id(nombre), producto:producto_id(unidad:unidad_id(codigo)))')
+      .select('id, numero, created_at, almacen:almacen_id(nombre), requerimiento_detalle(id, producto_id, descripcion, cantidad_solicitada, cantidad_aprobada, cantidad_pedida, unidad_pedido_id, enviado_at, motivo, pedido:pedido_id(numero), pedida:unidad_pedido_id(nombre), producto:producto_id(unidad:unidad_id(codigo)))')
       .eq('consolidado_id', id).neq('estado', 'rechazado').order('created_at'),
     supabase.from('cotizacion').select('id, numero, estado').eq('consolidado_id', id).neq('estado', 'anulada').order('created_at'),
   ])
@@ -42,6 +42,7 @@ export default async function RequerimientoJuntadoPage({ params }: { params: Pro
     .map((g): GrupoRL => {
       const enviados = g.lineas.filter((d) => d.enviado_at)
       const ultimo = enviados.map((d) => d.enviado_at!).sort().at(-1) ?? null
+      const conPedido = enviados.filter((d) => d.pedido).sort((a, b) => a.enviado_at!.localeCompare(b.enviado_at!)).at(-1)
       return {
         id: g.clave, producto: g.lineas[0].descripcion,
         // las especificaciones que escribió el almacén (surtido, grande…), sin repetir
@@ -53,6 +54,7 @@ export default async function RequerimientoJuntadoPage({ params }: { params: Pro
         lineas: g.lineas.map((d) => d.id),
         envio: enviados.length === g.lineas.length ? 'si' : enviados.length ? 'parcial' : 'no',
         enviadoAt: ultimo,
+        pedido: conPedido?.pedido?.numero ?? null,
       }
     })
     .sort((a, b) => a.producto.localeCompare(b.producto))

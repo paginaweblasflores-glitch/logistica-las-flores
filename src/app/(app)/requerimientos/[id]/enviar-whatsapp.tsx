@@ -14,6 +14,10 @@ type Datos = {
   direccion: string
   logo: string
   filas: FilaDoc[]
+  /** número de pedido correlativo: se pide al sistema al generar la imagen (los productos quedan enviados con él) */
+  numerar?: (ids: string[]) => Promise<{ numero?: string; error?: string }>
+  /** si no se llegó a enviar, el número se descarta */
+  descartar?: (numero: string) => Promise<void>
 }
 
 const W = 1080, P = 56
@@ -45,7 +49,7 @@ export async function cargarImagen(src: string) {
  * La imagen del pedido para el proveedor (PNG): quién pide (logo, razón social, RUC y dirección), la fecha y lo
  * que debe traer (N°, producto, cantidad). Sin datos internos: ni códigos, ni almacén, ni observaciones.
  */
-async function dibujar(d: Datos): Promise<Blob> {
+async function dibujar(d: Datos & { numero?: string }): Promise<Blob> {
   const medir = document.createElement('canvas').getContext('2d')!
   // columnas: N° · Producto · Cantidad
   const cN = P, cProd = P + 90, cCantFin = W - P, anchoProd = W - P - 230 - cProd
@@ -79,6 +83,7 @@ async function dibujar(d: Datos): Promise<Blob> {
   dir.forEach((l, j) => ctx.fillText(l, x, 140 + j * 26))
   ctx.textAlign = 'right'
   ctx.fillStyle = TINTA; ctx.font = `bold 40px ${FUENTE}`; ctx.fillText('PEDIDO', W - P, 108)
+  if (d.numero) { ctx.fillStyle = MARCA; ctx.font = `bold 24px ${FUENTE}`; ctx.fillText(`N° ${d.numero}`, W - P, 144) }
   ctx.textAlign = 'left'
   ctx.fillStyle = TINTA; ctx.fillRect(P, raya, W - 2 * P, 3)
   ctx.fillStyle = GRIS; ctx.font = `24px ${FUENTE}`; ctx.fillText(`Fecha: ${fecha}`, P, 204 + dy)
@@ -148,11 +153,20 @@ export function EnviarWhatsApp(d: Datos) {
     const ids = filas.map((f) => f.id)
     if (sel?.confirmar && !sel.confirmar(ids)) return
     setOcupado(true); setAviso(null)
+    let numero: string | undefined
     try {
-      const r = await entregarImagen(await dibujar({ ...d, filas }), `Pedido_${d.referencia}.png`, texto, celular)
-      if (r.hecho) sel?.alListo?.(ids)
+      // con número de pedido: el sistema lo da (y deja los productos como enviados) antes de dibujar la imagen
+      if (d.numerar) {
+        const n = await d.numerar(ids)
+        if (n.error || !n.numero) { setAviso(n.error ?? 'No se pudo dar el número de pedido.'); return }
+        numero = n.numero
+      }
+      const r = await entregarImagen(await dibujar({ ...d, filas, numero }), `Pedido_${numero ?? d.referencia}.png`, texto, celular)
+      if (!r.hecho && numero) await d.descartar?.(numero)
+      else if (r.hecho) { if (numero) sel?.poner(ids, false); else sel?.alListo?.(ids) }
       if (r.aviso) setAviso(r.aviso)
     } catch (e) {
+      if (numero) await d.descartar?.(numero)
       setAviso(e instanceof Error ? e.message : 'No se pudo crear la imagen.')
     } finally { setOcupado(false) }
   }

@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import { PageHeader, Section, Table, Th, Td, Badge, LinkButton, btnClass } from '@/components/ui'
 import { Seleccion, MarcaFila, MarcaTodas, ImprimirMarcados, FilasImpresion, useSeleccion } from '../../[id]/seleccion'
 import { EnviarWhatsApp } from '../../[id]/enviar-whatsapp'
-import { marcarEnviados, cotizarJuntado } from '../../actions'
+import { marcarEnviados, cotizarJuntado, crearPedido, descartarPedido } from '../../actions'
 
 /** un producto del RL (si se pidió en varios requerimientos del día, va sumado) */
 export type GrupoRL = {
@@ -22,6 +22,8 @@ export type GrupoRL = {
   /** las líneas de los requerimientos (lo que se marca como enviado) */
   lineas: string[]
   envio: 'si' | 'parcial' | 'no'; enviadoAt: string | null
+  /** número del último pedido con que se envió (PED-LF-2026-0001) */
+  pedido: string | null
 }
 
 type Props = {
@@ -88,7 +90,7 @@ function Contenido({ id, numero, descripcion, grupos, requerimientos, cotizacion
       <PageHeader title={`Requerimiento ${numero}`} back={{ href: '/requerimientos?origen=almacen', label: 'Requerimientos' }} description={descripcion}
         actions={<>
           <EnviarWhatsApp referencia={numero} empresa={empresa.razon} ruc={empresa.ruc} direccion={empresa.direccion} logo={empresa.logo}
-            filas={filasDoc} />
+            filas={filasDoc} numerar={(ids) => crearPedido(lineasDe(ids))} descartar={descartarPedido} />
           <ImprimirMarcados />
           <button type="button" onClick={cotizar} disabled={!marcados.length || ocupado} className={btnClass('outline')}
             title={marcados.length ? undefined : 'Marque los productos que va a cotizar'}>
@@ -125,7 +127,7 @@ function Contenido({ id, numero, descripcion, grupos, requerimientos, cotizacion
                 {g.detalle && <span className="block text-xs font-normal text-muted">{g.detalle}</span>}</Td>
               <Td right className="font-semibold whitespace-nowrap">{g.cantidad}</Td>
               <Td className="text-xs text-muted">{g.almacenes}</Td>
-              <Td>{g.envio === 'si' ? <Badge tone="green">Enviado · {fmtDate(g.enviadoAt, true)}</Badge>
+              <Td>{g.envio === 'si' ? <Badge tone="green">Enviado{g.pedido ? ` · ${g.pedido}` : ''} · {fmtDate(g.enviadoAt, true)}</Badge>
                 : g.envio === 'parcial' ? <Badge tone="amber">Enviado en parte</Badge>
                 : <span className="text-xs text-muted">Por enviar</span>}</Td>
             </tr>
