@@ -29,10 +29,10 @@ export async function resolverOrigen(supabase: SupabaseClient, valor: FormDataEn
 export async function resolverTransportista(supabase: SupabaseClient, valor: FormDataEntryValue | null): Promise<string | null> {
   const texto = limpiar(valor).toUpperCase()
   if (!texto) return null
-  const { data: existe } = await supabase.from('proveedor').select('id, es_transportista').ilike('razon_social', exacto(texto)).limit(1)
+  const { data: existe } = await supabase.from('proveedor').select('id, es_transportista, activo').ilike('razon_social', exacto(texto)).order('activo', { ascending: false }).limit(1)
   if (existe?.length) {
-    // un proveedor que también hace fletes pasa a figurar en la lista de transportistas
-    if (!existe[0].es_transportista) await supabase.from('proveedor').update({ es_transportista: true }).eq('id', existe[0].id)
+    // un proveedor que también hace fletes pasa a figurar en la lista de transportistas (y, si estaba inactivo, vuelve)
+    if (!existe[0].es_transportista || !existe[0].activo) await supabase.from('proveedor').update({ es_transportista: true, activo: true }).eq('id', existe[0].id)
     return existe[0].id
   }
   const { data, error } = await supabase.from('proveedor').insert({

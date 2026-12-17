@@ -29,7 +29,13 @@ export async function guardarProveedor(_: ActionResult, fd: FormData): Promise<A
       revalidatePath('/proveedores')
       return { message: 'Proveedor actualizado.' }
     }
-    const nuevo = must(await supabase.from('proveedor').insert({ ...datos, nombre_comercial: datos.razon_social }).select('id').single())
+    // el mismo RUC de un proveedor inactivo (archivado con su historial): se reactiva con los datos nuevos
+    const { data: archivado } = datos.ruc
+      ? await supabase.from('proveedor').select('id').eq('ruc', datos.ruc).eq('activo', false).maybeSingle()
+      : { data: null }
+    const nuevo = archivado
+      ? (check(await supabase.from('proveedor').update({ ...datos, activo: true }).eq('id', archivado.id)), archivado)
+      : must(await supabase.from('proveedor').insert({ ...datos, nombre_comercial: datos.razon_social }).select('id').single())
     revalidatePath('/proveedores')
     redirect(`/proveedores/${nuevo.id}`)
   })
@@ -60,8 +66,13 @@ export async function crearProveedorRapido(input: { nombre: string; tipo: string
     const tipo = esTipoProveedor(input.tipo) ? input.tipo : 'proveedor'
     if (nombre.length < 2) return { ok: false, error: 'Escriba el nombre del proveedor o tienda.' }
     const supabase = await createClient()
-    const { data: existe } = await supabase.from('proveedor').select('id, razon_social, tipo').ilike('razon_social', nombre).maybeSingle()
-    if (existe) return { ok: true, proveedor: { id: existe.id, nombre: existe.razon_social, tipo: existe.tipo } }
+    // el activo primero; si solo hay uno inactivo (archivado con su historial), se reactiva
+    const { data: hay } = await supabase.from('proveedor').select('id, razon_social, tipo, activo').ilike('razon_social', nombre).order('activo', { ascending: false }).limit(1)
+    const existe = hay?.[0]
+    if (existe) {
+      if (!existe.activo) check(await supabase.from('proveedor').update({ activo: true }).eq('id', existe.id))
+      return { ok: true, proveedor: { id: existe.id, nombre: existe.razon_social, tipo: existe.tipo } }
+    }
     let ciudad: string | null = null
     if (tipo === 'tienda_en_linea') {
       const { data: c } = await supabase.from('ciudad').select('id').eq('nombre', 'En línea').maybeSingle()
