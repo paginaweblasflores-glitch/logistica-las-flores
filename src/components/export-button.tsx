@@ -11,7 +11,11 @@ import { inicioDiaLima, finDiaLima } from '@/lib/format'
  * Exporta una vista/tabla a Excel (.xlsx) respetando filtros de igualdad y rango de fechas.
  * Descarga en páginas de 1 000 filas para soportar grandes volúmenes.
  */
-export function ExportButton({ filename, table, rpc, columns: todas, opcionales = [], filters = {}, dateColumn, desde, hasta, order, desc = false, pie, label = 'Excel', fechaPrimero = false }: {
+export function ExportButton({ filename, table, rpc, columns: todas, opcionales = [], filters = {}, dateColumn, desde, hasta, order, desc = false, pie, label = 'Excel', fechaPrimero = false, mayusculas = false, rojo }: {
+  /** todo el texto (encabezados y datos) en MAYÚSCULAS */
+  mayusculas?: boolean
+  /** filas en rojo: las de stock en 0 o en/bajo su mínimo (`stock` y `minimo` = sus columnas) */
+  rojo?: { stock: string; minimo?: string }
   /** el nombre empieza con el día de la descarga y el mes («08-12-2026_Diciembre_<filename>.xlsx»); si no, la fecha va al final */
   fechaPrimero?: boolean
   /** columnas que se omiten si en TODAS las filas están vacías o en cero (si una sola tiene dato, salen completas) */
@@ -62,20 +66,34 @@ export function ExportButton({ filename, table, rpc, columns: todas, opcionales 
       // columnas opcionales sin ningún dato (todas vacías o en cero): no van en el Excel
       const vacia = (v: unknown) => v === null || v === undefined || v === '' || Number(v) === 0
       const columns = Object.fromEntries(Object.entries(todas).filter(([k]) => !opcionales.includes(k) || rows.some((r) => !vacia(r[k]))))
-      const XLSX = await import('xlsx')
       // solo las cantidades pasan a número: los códigos y documentos quedan como texto («00123» no se vuelve 123)
       const esCodigo = (k: string, label: string) => /codigo|cod|cód|nro|numero|n°|documento|guia|guía|ruc|serie|placa|telefono/i.test(`${k} ${label}`)
       // montos en soles: con 2 decimales (el costo promedio es un cálculo: 2 ÷ 3 = 0.6667 → 0.67)
       const esDinero = (k: string, label: string) => /precio|costo|valor|importe|total|monto|ahorro|sobrecosto|flete|transporte|igv|subtotal|soles|s\//i.test(`${k} ${label}`)
         && !/cant|stock|[íi]tems|productos|unidades|%|pct|horas|d[íi]as/i.test(`${k} ${label}`)
       const dinero = new Set(Object.entries(columns).filter(([k, l]) => esDinero(k, l)).map(([k]) => k))
-      const sheet = XLSX.utils.json_to_sheet(rows.map((r) => Object.fromEntries(Object.entries(columns).map(([k, label]) => {
+      const may = (t: string) => (mayusculas ? t.toLocaleUpperCase('es-PE') : t)
+      const filas = rows.map((r) => Object.fromEntries(Object.entries(columns).map(([k, label]) => {
         const v = r[k]
         const numero = typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v) && !esCodigo(k, label)
           && !/^-?0\d/.test(v) && v.replace(/[-.]/g, '').length <= 15
         const n = typeof v === 'number' ? v : numero ? Number(v) : null
-        return [label, n !== null && dinero.has(k) ? Math.round(n * 100) / 100 : n ?? v]
-      }))))
+        return [may(label), n !== null && dinero.has(k) ? Math.round(n * 100) / 100 : n ?? (typeof v === 'string' ? may(v) : v)]
+      })))
+      const nombre = fechaPrimero ? `${conFechaDelDia(filename)}.xlsx` : `${filename}_${new Date().toISOString().slice(0, 10)}.xlsx`
+      if (rojo) {
+        // con color (exceljs): agotados y en/bajo el mínimo en rojo
+        const bajo = (r: Record<string, unknown>) => {
+          const st = Number(r[rojo.stock] ?? 0), min = rojo.minimo ? Number(r[rojo.minimo] ?? 0) : 0
+          return st <= 0 || (min > 0 && st <= min)
+        }
+        await descargarConColor(filename, nombre, Object.keys(columns).map((k) => ({ titulo: may(columns[k]), dinero: dinero.has(k) })),
+          filas.map((f, i) => ({ valores: Object.values(f), rojo: bajo(rows[i]) })), (pie ?? []).map(([a, b]) => [may(a), typeof b === 'string' ? may(b) : b]))
+        toast.success(`${rows.length.toLocaleString('es-PE')} filas exportadas`)
+        return
+      }
+      const XLSX = await import('xlsx')
+      const sheet = XLSX.utils.json_to_sheet(filas)
       // y se ven siempre con 2 decimales en Excel (36 → 36.00)
       Object.keys(columns).forEach((k, c) => {
         if (!dinero.has(k)) return
@@ -88,7 +106,7 @@ export function ExportButton({ filename, table, rpc, columns: todas, opcionales 
       sheet['!cols'] = Object.values(columns).map((c) => ({ wch: Math.max(12, c.length + 4) }))
       const wb = XLSX.utils.book_new()
       XLSX.utils.book_append_sheet(wb, sheet, filename.slice(0, 31))
-      XLSX.writeFile(wb, fechaPrimero ? `${conFechaDelDia(filename)}.xlsx` : `${filename}_${new Date().toISOString().slice(0, 10)}.xlsx`)
+      XLSX.writeFile(wb, nombre)
       toast.success(`${rows.length.toLocaleString('es-PE')} filas exportadas`)
     } catch (e) {
       toast.error(`No se pudo exportar: ${(e as Error).message}`)
@@ -102,6 +120,27 @@ export function ExportButton({ filename, table, rpc, columns: todas, opcionales 
       {busy ? <LoaderCircle className="size-4 animate-spin" /> : <Download className="size-4" />} {label}
     </button>
   )
+}
+
+/** Excel con formato (exceljs): encabezado en negrita, soles con 2 decimales y las filas marcadas en rojo */
+async function descargarConColor(hoja: string, archivo: string, cols: { titulo: string; dinero: boolean }[],
+  filas: { valores: unknown[]; rojo: boolean }[], pie: [string, string | number][]) {
+  const ExcelJS = (await import('exceljs')).default
+  const libro = new ExcelJS.Workbook()
+  const ws = libro.addWorksheet(hoja.slice(0, 31))
+  ws.columns = cols.map((c) => ({ header: c.titulo, width: Math.max(12, c.titulo.length + 4) }))
+  ws.getRow(1).font = { bold: true }
+  for (const f of filas) {
+    const fila = ws.addRow(f.valores)
+    if (f.rojo) fila.font = { color: { argb: 'FFC00000' }, bold: true }
+  }
+  cols.forEach((c, i) => { if (c.dinero) ws.getColumn(i + 1).numFmt = '#,##0.00' })
+  if (pie.length) { ws.addRow([]); pie.forEach((p) => ws.addRow(p)) }
+  const datos = await libro.xlsx.writeBuffer()
+  const url = URL.createObjectURL(new Blob([datos], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
+  const a = Object.assign(document.createElement('a'), { href: url, download: archivo })
+  a.click()
+  URL.revokeObjectURL(url)
 }
 
 /** «08-12-2026_Diciembre_Las Flores»: el día de la descarga (hora de Lima), el mes y el nombre */
