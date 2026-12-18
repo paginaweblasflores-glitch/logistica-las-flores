@@ -78,7 +78,7 @@ export function SubmitButton({ children, variant = 'primary', size = 'md', class
             </span>
             <div className="min-w-0">
               <h2 id={titulo} className="text-base font-bold">{peligro ? 'Confirmar acción' : 'Confirmar'}</h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-muted">{confirm}</p>
+              <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-line text-muted">{confirm}</p>
             </div>
           </div>
           <div className="flex justify-end gap-2 border-t border-line bg-canvas/60 px-6 py-3.5">

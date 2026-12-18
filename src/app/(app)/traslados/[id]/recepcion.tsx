@@ -12,9 +12,29 @@ import { recibirTraspaso, cancelarTraspaso } from '../actions'
 type Linea = { id: string; producto: string; unidad: string; cantidad: number; factor?: number; enviado?: string
   unidadOrigen?: string; cantidadOrigen?: number; productoDestino?: string | null; almacenDestino?: string | null }
 /** entre negocios: sus almacenes y sus productos (con los almacenes donde está cada uno) */
-type Destino = { almacenes: { id: string; nombre: string }[]; productos: { id: string; nombre: string; almacenes: string[] }[] }
+type Destino = { almacenes: { id: string; nombre: string }[]; productos: { id: string; nombre: string; base: string; almacenes: string[] }[] }
 type Sel = { ok: boolean; cant: string; producto: string; almacen: string }
 const NUEVO = 'nuevo'
+
+// palabras del nombre que sirven para comparar (sin tildes, medidas ni números): «MANZANA X KG» → manzana
+const RELLENO = new Set(['x', 'de', 'del', 'la', 'el', 'en', 'con', 'kg', 'kl', 'kilo', 'kilos', 'gr', 'g', 'lt', 'lts', 'litro', 'litros', 'ml', 'und', 'unidad', 'unid', 'bot', 'pqt', 'paquete', 'caja', 'bolsa', 'medio'])
+const palabras = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9ñ]+/)
+  .filter((w) => w.length > 1 && !RELLENO.has(w) && !/^\d/.test(w))
+// la misma palabra aunque cambie la terminación: fideo/fideos, pimiento/pimienta, blanco/blanca
+const raiz = (a: string, b: string) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i }
+const igual = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 4 && raiz(a, b) >= Math.min(a.length, b.length) - 1)
+type Parecido = Destino['productos'][number] & { fuerte: boolean }
+/** sus productos parecidos al enviado, los más parecidos primero. `fuerte`: todas las palabras del nombre más corto coinciden */
+function parecidos(nombre: string, productos: Destino['productos']): Parecido[] {
+  const mias = palabras(nombre)
+  if (!mias.length) return []
+  return productos
+    .map((p) => { const suyas = palabras(p.base); const comunes = mias.filter((w) => suyas.some((x) => igual(w, x))).length
+      return { p: { ...p, fuerte: comunes > 0 && comunes === Math.min(mias.length, suyas.length) }, puntos: comunes / Math.max(mias.length, suyas.length) } })
+    .filter((x) => x.puntos >= 0.3)
+    .sort((a, b) => b.puntos - a.puntos)
+    .slice(0, 5).map((x) => x.p)
+}
 
 /** Recepción línea por línea: lo desmarcado (o lo que falte) vuelve solo al almacén de origen. */
 export function RecepcionTraspaso({ id, lineas, destino = null }: { id: string; lineas: Linea[]; destino?: Destino | null }) {
@@ -34,7 +54,23 @@ export function RecepcionTraspaso({ id, lineas, destino = null }: { id: string; 
       ...(s.producto === NUEVO ? { nuevo: true } : { producto_id: s.producto || null }) }
   })
   const devueltos = lineas.filter((l) => !sel[l.id].ok || (Number(sel[l.id].cant) || 0) < tope(l)).length
-  const productos = destino ? [{ id: NUEVO, nombre: '＋ Es un producto nuevo (crear su ficha)' }, ...destino.productos] : []
+  // por línea: primero los parecidos (marcados con ★), luego «nuevo» y el resto de su catálogo
+  const similares = Object.fromEntries(lineas.map((l) => [l.id, destino ? parecidos(l.producto, destino.productos) : []]))
+  const opciones = (l: Linea) => {
+    const sim = similares[l.id], ids = new Set(sim.map((p) => p.id))
+    return [...sim.map((p) => ({ id: p.id, nombre: `★ ${p.nombre}` })), { id: NUEVO, nombre: '＋ Es un producto nuevo (crear su ficha)' },
+      ...destino!.productos.filter((p) => !ids.has(p.id))]
+  }
+  // antes de crear una ficha nueva: si ya tiene uno parecido, se pregunta
+  const fuerte = (l: Linea) => similares[l.id].find((p) => p.fuerte)
+  const dudosos = lineas.filter((l) => sel[l.id].ok && sel[l.id].producto === NUEVO && fuerte(l))
+  const nombreAlm = (id?: string) => destino?.almacenes.find((a) => a.id === id)?.nombre
+  const aviso = dudosos.length
+    ? `Va a crear ${dudosos.length === 1 ? 'un producto nuevo' : `${dudosos.length} productos nuevos`}, pero ya tiene parecidos:\n${dudosos.map((l) => {
+        const p = fuerte(l)!; const alm = nombreAlm(p.almacenes.find((a) => destino?.almacenes.some((b) => b.id === a)))
+        return `• ${l.producto} → ya tiene ${p.base}${alm ? ` en ${alm}` : ''}`
+      }).join('\n')}\n\n¿Seguro que son otros productos? Si es el mismo, cancele y elíjalo en «Es su producto».`
+    : '¿Confirmar la recepción? Lo aceptado se sumará a su stock.'
   // al elegir el producto, el almacén pasa a ser el suyo (si está en alguno de este negocio)
   const elegirProducto = (l: Linea, producto: string) => setSel((x) => {
     const suyo = destino?.productos.find((p) => p.id === producto)?.almacenes.find((a) => destino.almacenes.some((b) => b.id === a))
@@ -75,8 +111,9 @@ export function RecepcionTraspaso({ id, lineas, destino = null }: { id: string; 
                 <td className="td font-medium">{l.producto}</td>
                 {destino && <>
                   <td className="td py-1">
-                    <Select options={productos} value={s.producto} onChange={(v) => elegirProducto(l, v)} disabled={!s.ok} placeholder="Elija cuál es…" ariaLabel={`Su producto para ${l.producto}`} />
-                    {!s.producto && s.ok && <span className="mt-0.5 block text-[11px] text-brand-700">No está en su catálogo: elija cuál es o márquelo como nuevo</span>}
+                    <Select options={opciones(l)} value={s.producto} onChange={(v) => elegirProducto(l, v)} disabled={!s.ok} placeholder="Elija cuál es…" ariaLabel={`Su producto para ${l.producto}`} />
+                    {!s.producto && s.ok && <span className="mt-0.5 block text-[11px] text-brand-700">{similares[l.id].length ? `¿Es ${similares[l.id][0].base}? Elíjalo (★) o márquelo como nuevo` : 'No está en su catálogo: elija cuál es o márquelo como nuevo'}</span>}
+                    {s.producto === NUEVO && s.ok && fuerte(l) && <span className="mt-0.5 block text-[11px] text-amber-700">Ya tiene uno parecido: {fuerte(l)!.base}</span>}
                   </td>
                   <td className="td py-1">
                     <Select options={destino.almacenes} value={s.almacen} onChange={(v) => setSel((x) => ({ ...x, [l.id]: { ...x[l.id], almacen: v } }))} disabled={!s.ok} placeholder="Elija…" ariaLabel={`Almacén para ${l.producto}`} />
@@ -105,7 +142,7 @@ export function RecepcionTraspaso({ id, lineas, destino = null }: { id: string; 
       </div>
       <div className="flex flex-wrap justify-end gap-2">
         <button type="button" className={btnClass('outline')} onClick={() => setRechazar(true)}>Rechazar todo…</button>
-        <SubmitButton confirm="¿Confirmar la recepción? Lo aceptado se sumará a su stock.">Confirmar recepción</SubmitButton>
+        <SubmitButton confirm={aviso}>Confirmar recepción</SubmitButton>
       </div>
     </ActionForm>
   )

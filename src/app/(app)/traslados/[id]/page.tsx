@@ -89,7 +89,7 @@ export default async function TrasladoPage({ params, searchParams }: { params: P
         <Section icon={PackageCheck} title="Recibir mercadería" className="no-print mb-5">
           <RecepcionTraspaso id={id}
             // entre negocios: cada línea dice a qué almacén y a qué producto entra (se puede cambiar)
-            destino={entre ? { almacenes: sel.lista.map((a) => ({ id: a.id, nombre: a.corto })), productos: productos.map((p) => ({ id: p.id, nombre: `${p.nombre} · ${p.codigo}`, almacenes: p.alm.map((a) => a.almacen_id) })) } : null}
+            destino={entre ? { almacenes: sel.lista.map((a) => ({ id: a.id, nombre: a.corto })), productos: productos.map((p) => ({ id: p.id, nombre: `${p.nombre} · ${p.codigo}`, base: p.nombre, almacenes: p.alm.map((a) => a.almacen_id) })) } : null}
             // se recibe en la unidad del almacén que recibe (p. ej. 2 sacos enviados = 100 kilos)
             lineas={tr.traslado_detalle.map((d) => ({ id: d.id, producto: d.producto.nombre, unidad: d.destino?.unidad.codigo ?? d.producto.unidad.codigo,
               cantidad: Number(d.cantidad) * Number(d.factor || 1), factor: Number(d.factor || 1),
