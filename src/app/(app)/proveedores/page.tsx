@@ -39,7 +39,7 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
       <PageHeader title="Proveedores"
         actions={<>
           <ExportButton filename="proveedores" table="proveedor" order="razon_social"
-            columns={{ fecha_registro: 'Fecha', razon_social: 'Empresa / proveedor', subcategoria: 'Descripción del producto', comprobante: 'Factura / Boleta / Nota de venta / Recibo', ruc: 'RUC del proveedor', emite_guia: 'Guía', contacto: 'Nombre del proveedor', telefono: 'Teléfono', activo: 'Activo' }} />
+            columns={{ fecha_registro: 'Fecha', razon_social: 'Empresa / proveedor', subcategoria: 'Descripción del producto', comprobante: 'Factura / Boleta / Nota de venta / Recibo', ruc: 'RUC del proveedor', dni: 'DNI', emite_guia: 'Guía', contacto: 'Nombre del proveedor', telefono: 'Teléfono', direccion: 'Dirección fiscal', forma_pedido: 'Medio de pedido', activo: 'Activo' }} />
           {edita && <LinkButton href="/proveedores/nuevo"><Plus className="size-4" /> Nuevo proveedor</LinkButton>}
         </>} />
 

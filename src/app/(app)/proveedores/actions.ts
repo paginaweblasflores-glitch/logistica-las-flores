@@ -6,13 +6,14 @@ import { createClient } from '@/lib/supabase/server'
 import { run, check, must, type ActionResult } from '@/lib/actions'
 import { esTipoProveedor, esComprobante } from '@/lib/proveedor-tipo'
 
-/** Solo los datos del Excel: lo demás del proveedor (tipo, ciudad…) no se toca al editar */
+/** Solo los datos del formulario: lo demás del proveedor (tipo, ciudad…) no se toca al editar */
 function campos(fd: FormData) {
   const s = (k: string) => (String(fd.get(k) ?? '').trim() || null)
   return {
     fecha_registro: s('fecha_registro') ?? undefined, razon_social: String(fd.get('razon_social') ?? '').trim().toUpperCase(),
     subcategoria: s('subcategoria')?.toUpperCase() ?? null, comprobante: esComprobante(fd.get('comprobante')) ? String(fd.get('comprobante')) : null,
     ruc: s('ruc'), emite_guia: fd.get('emite_guia') === 'si', contacto: s('contacto')?.toUpperCase() ?? null, telefono: s('telefono'),
+    dni: s('dni'), direccion: s('direccion')?.toUpperCase() ?? null, forma_pedido: s('forma_pedido'),
   }
 }
 
@@ -21,6 +22,7 @@ export async function guardarProveedor(_: ActionResult, fd: FormData): Promise<A
     const datos = campos(fd)
     if (!datos.razon_social) return { error: 'La razón social es obligatoria.' }
     if (datos.ruc && !/^\d{11}$/.test(datos.ruc)) return { error: 'El RUC debe tener 11 dígitos.' }
+    if (datos.dni && !/^\d{8}$/.test(datos.dni)) return { error: 'El DNI debe tener 8 dígitos.' }
     const supabase = await createClient()
     const id = String(fd.get('id') ?? '')
     if (id) {

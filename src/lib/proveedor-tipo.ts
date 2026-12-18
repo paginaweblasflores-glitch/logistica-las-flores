@@ -23,6 +23,9 @@ export const canalSugerido = (tipo?: string | null): Canal => (tipo === 'tienda_
 /** «MAKRO (en tienda / directo)»: proveedor y forma de compra (se usa en el servidor y en el navegador). */
 export const nombreOferta = (o: { proveedor: string; canal: string | null }) => `${o.proveedor}${o.canal ? ` (${etiquetaCanal(o.canal)?.toLowerCase()})` : ''}`
 
+/** Medio de pedido: los más usados (se puede escribir otro) */
+export const MEDIOS_PEDIDO = ['WhatsApp', 'Llamada', 'Página web', 'Correo', 'En tienda'].map((m) => ({ id: m, nombre: m }))
+
 /** Comprobante que entrega el proveedor (como en el Excel «BASE DE DATOS PROVEEDORES») */
 export const COMPROBANTES = [
   { id: 'factura', nombre: 'Factura' },

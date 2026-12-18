@@ -67,7 +67,7 @@ export function ExportButton({ filename, table, rpc, columns: todas, opcionales 
       const vacia = (v: unknown) => v === null || v === undefined || v === '' || Number(v) === 0
       const columns = Object.fromEntries(Object.entries(todas).filter(([k]) => !opcionales.includes(k) || rows.some((r) => !vacia(r[k]))))
       // solo las cantidades pasan a número: los códigos y documentos quedan como texto («00123» no se vuelve 123)
-      const esCodigo = (k: string, label: string) => /codigo|cod|cód|nro|numero|n°|documento|guia|guía|ruc|serie|placa|telefono/i.test(`${k} ${label}`)
+      const esCodigo = (k: string, label: string) => /codigo|cod|cód|nro|numero|n°|documento|guia|guía|ruc|dni|serie|placa|telefono/i.test(`${k} ${label}`)
       // montos en soles: con 2 decimales (el costo promedio es un cálculo: 2 ÷ 3 = 0.6667 → 0.67)
       const esDinero = (k: string, label: string) => /precio|costo|valor|importe|total|monto|ahorro|sobrecosto|flete|transporte|igv|subtotal|soles|s\//i.test(`${k} ${label}`)
         && !/cant|stock|[íi]tems|productos|unidades|%|pct|horas|d[íi]as/i.test(`${k} ${label}`)

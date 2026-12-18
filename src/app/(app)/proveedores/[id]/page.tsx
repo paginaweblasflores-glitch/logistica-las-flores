@@ -40,8 +40,8 @@ export default async function ProveedorPage({ params }: { params: Promise<{ id: 
     ? await supabase.from('cotizacion_item').select('id', { count: 'exact', head: true }).in('oferta_ganadora_id', idsOferta)
     : { count: 0 }
   const datos: [string, string | null][] = [['Fecha', fmtDate(p.fecha_registro)], ['Empresa / proveedor', p.razon_social], ['Descripción del producto', p.subcategoria],
-    ['Comprobante', etiquetaComprobante(p.comprobante)], ['RUC del proveedor', p.ruc ?? (p.dni ? `DNI ${p.dni}` : null)], ['Guía', p.emite_guia ? 'Sí' : 'No'],
-    ['Nombre del proveedor', p.contacto], ['Teléfono', p.telefono]]
+    ['Comprobante', etiquetaComprobante(p.comprobante)], ['RUC del proveedor', p.ruc], ['DNI', p.dni], ['Guía', p.emite_guia ? 'Sí' : 'No'],
+    ['Nombre del proveedor', p.contacto], ['Teléfono', p.telefono], ['Dirección fiscal', p.direccion], ['Medio de pedido', p.forma_pedido]]
 
   return (
     <>
