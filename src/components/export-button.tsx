@@ -122,20 +122,39 @@ export function ExportButton({ filename, table, rpc, columns: todas, opcionales 
   )
 }
 
-/** Excel con formato (exceljs): encabezado en negrita, soles con 2 decimales y las filas marcadas en rojo */
+/** Excel con formato (exceljs), como el del Directorio: encabezado en el rojo de la marca, cuadrícula, filas
+ *  alternadas, encabezado fijo con filtros, anchos según el contenido y las filas marcadas en rojo */
 async function descargarConColor(hoja: string, archivo: string, cols: { titulo: string; dinero: boolean }[],
   filas: { valores: unknown[]; rojo: boolean }[], pie: [string, string | number][]) {
+  const COLOR = { cabecera: 'FFC8102E', cebra: 'FFF6F2EC', borde: 'FFD9D4CC', rojo: 'FFC00000' }
+  const borde = { style: 'thin' as const, color: { argb: COLOR.borde } }
+  const cuadro = { top: borde, left: borde, bottom: borde, right: borde }
   const ExcelJS = (await import('exceljs')).default
   const libro = new ExcelJS.Workbook()
-  const ws = libro.addWorksheet(hoja.slice(0, 31))
-  ws.columns = cols.map((c) => ({ header: c.titulo, width: Math.max(12, c.titulo.length + 4) }))
-  ws.getRow(1).font = { bold: true }
-  for (const f of filas) {
+  libro.creator = 'Sistema de Logística · Corporación Las Flores'
+  const ws = libro.addWorksheet(hoja.slice(0, 31), { views: [{ state: 'frozen', ySplit: 1 }] })
+  // ancho de cada columna: lo más largo entre el título y sus datos (con tope)
+  ws.columns = cols.map((c, i) => ({ header: c.titulo,
+    width: Math.min(48, Math.max(10, c.titulo.length + 2, ...filas.map((f) => String(f.valores[i] ?? '').length + 2))) }))
+  const cab = ws.getRow(1)
+  cab.height = 22
+  cab.eachCell((c) => {
+    c.font = { bold: true, color: { argb: 'FFFFFFFF' } }
+    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR.cabecera } }
+    c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }
+    c.border = cuadro
+  })
+  filas.forEach((f, n) => {
     const fila = ws.addRow(f.valores)
-    if (f.rojo) fila.font = { color: { argb: 'FFC00000' }, bold: true }
-  }
-  cols.forEach((c, i) => { if (c.dinero) ws.getColumn(i + 1).numFmt = '#,##0.00' })
-  if (pie.length) { ws.addRow([]); pie.forEach((p) => ws.addRow(p)) }
+    fila.eachCell({ includeEmpty: true }, (c, col) => {
+      c.border = cuadro
+      if (n % 2) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: COLOR.cebra } }
+      if (f.rojo) c.font = { bold: true, color: { argb: COLOR.rojo } }
+      if (cols[col - 1]?.dinero) c.numFmt = '#,##0.00'
+    })
+  })
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cols.length } }
+  if (pie.length) { ws.addRow([]); pie.forEach((p) => { ws.addRow(p).font = { bold: true } }) }
   const datos = await libro.xlsx.writeBuffer()
   const url = URL.createObjectURL(new Blob([datos], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }))
   const a = Object.assign(document.createElement('a'), { href: url, download: archivo })
