@@ -18,9 +18,12 @@ export async function PanelAlmacen({ local }: { local: Local }) {
   const solo = sel.id ? { almacen_id: sel.id } : {}
   // almacenes que se muestran (el elegido o todos los del responsable): ya vienen con la sesión
   const ids = sel.id ? [sel.id] : sel.lista.map((a) => a.id)
+  // por recibir: los que llegan al almacén elegido y los del otro negocio (cada producto entra a su almacén)
+  const porRecibirBase = supabase.from('traslado').select('id, numero, fecha, origen:almacen_origen_id(nombre), traslado_detalle(count)').eq('local_destino_id', local.id)
+  const porRecibirQ = sel.id ? porRecibirBase.or(`almacen_destino_id.eq.${sel.id},local_origen_id.neq.${local.id}`) : porRecibirBase
   const [stock, porRecibir, enviados, compras, reqs, movs, ingresos, almacenes, enCatalogo, conStockInicial] = await Promise.all([
     supabase.from('v_stock').select('producto_id, almacen_id, nombre, imagen_url, cantidad, unidad, valor, stock_minimo, estado').eq('local_id', local.id).match(solo).limit(5000),
-    supabase.from('traslado').select('id, numero, fecha, origen:almacen_origen_id(nombre), traslado_detalle(count)').eq('local_destino_id', local.id).match(sel.id ? { almacen_destino_id: sel.id } : {}).eq('estado', 'pendiente').order('fecha'),
+    porRecibirQ.eq('estado', 'pendiente').order('fecha'),
     supabase.from('traslado').select('id', { count: 'exact', head: true }).eq('local_origen_id', local.id).match(sel.id ? { almacen_origen_id: sel.id } : {}).eq('estado', 'pendiente'),
     supabase.from('v_compra_resumen').select('id, numero, fecha, proveedor, items').eq('local_id', local.id).eq('estado', 'aprobada').eq('solo_fuera_catalogo', false).match(solo).order('fecha'),
     supabase.from('requerimiento').select('id', { count: 'exact', head: true }).eq('local_id', local.id).eq('origen', 'almacen').match(solo).in('estado', ['solicitado', 'en_cotizacion', 'aprobado', 'comprado']),

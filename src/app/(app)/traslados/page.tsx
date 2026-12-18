@@ -24,7 +24,7 @@ export default async function TrasladosPage({ searchParams }: { searchParams: Pr
 
   let q = supabase.from('traslado')
     .select(`id, numero, fecha, estado, motivo, recibido_at, local_origen_id, local_destino_id,
-             origen:almacen_origen_id(nombre, local:local_id(codigo)), destino:almacen_destino_id(nombre, local:local_id(codigo)),
+             origen:almacen_origen_id(nombre, local:local_id(codigo)), destino:almacen_destino_id(nombre, local:local_id(codigo, nombre)),
              recibe, traslado_detalle(count)`, { count: 'exact' })
   if (local && vista === 'por_recibir') q = q.eq('local_destino_id', local.id).eq('estado', 'pendiente')
   else if (local && vista === 'enviados') q = q.eq('local_origen_id', local.id)
@@ -35,7 +35,12 @@ export default async function TrasladosPage({ searchParams }: { searchParams: Pr
   else if (local && vista === 'todos') q = q.or(`and(fecha.gte.${ini},fecha.lte.${fin}),and(estado.eq.pendiente,local_destino_id.eq.${local.id})`)
   else q = q.gte('fecha', ini).lte('fecha', fin)
   // solo los del almacén elegido (por recibir: los que llegan a él)
-  if (sel.id && sel.lista.length > 1) q = vista === 'por_recibir' ? q.eq('almacen_destino_id', sel.id) : q.or(`almacen_origen_id.eq.${sel.id},almacen_destino_id.eq.${sel.id}`)
+  // (los que llegan de otro negocio son de todos sus almacenes: cada producto entra al suyo)
+  if (sel.id && sel.lista.length > 1 && local) {
+    const deOtroNegocio = `and(local_destino_id.eq.${local.id},local_origen_id.neq.${local.id})`
+    q = vista === 'por_recibir' ? q.or(`almacen_destino_id.eq.${sel.id},${deOtroNegocio}`)
+      : q.or(`almacen_origen_id.eq.${sel.id},almacen_destino_id.eq.${sel.id},${deOtroNegocio}`)
+  }
   // la lista y los pendientes por recibir (para el aviso del almacén), al mismo tiempo
   const [{ data, count }, { count: pendientes }] = await Promise.all([
     q.order('fecha', { ascending: false }).range(from, to),
@@ -45,7 +50,7 @@ export default async function TrasladosPage({ searchParams }: { searchParams: Pr
 
   type Row = { id: string; numero: string; fecha: string; estado: string; motivo: string | null; recibido_at: string | null
     local_origen_id: string; local_destino_id: string
-    origen: { nombre: string; local: { codigo: string } }; destino: { nombre: string; local: { codigo: string } }
+    origen: { nombre: string; local: { codigo: string } }; destino: { nombre: string; local: { codigo: string; nombre: string } }
     recibe: string | null; traslado_detalle: { count: number }[] }
   const tipos = [{ id: 'todos', nombre: 'Todos' }, { id: 'por_recibir', nombre: 'Por recibir' }, { id: 'enviados', nombre: 'Enviados' }, { id: 'recibidos', nombre: 'Recibidos' }]
 
@@ -77,7 +82,7 @@ export default async function TrasladosPage({ searchParams }: { searchParams: Pr
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span>{t.origen.nombre}<span className="block"><LocalBadge codigo={t.origen.local.codigo} /></span></span>
                         <ArrowRight className="size-3.5 text-muted" />
-                        <span>{t.destino.nombre}<span className="block"><LocalBadge codigo={t.destino.local.codigo} /></span></span>
+                        <span>{t.local_origen_id !== t.local_destino_id ? t.destino.local.nombre : t.destino.nombre}<span className="block"><LocalBadge codigo={t.destino.local.codigo} /></span></span>
                       </span>
                     </Td>
                     <Td className="text-sm">{t.motivo ?? '—'}{t.recibe && <span className="block text-xs text-muted">Entregado a: {t.recibe}</span>}</Td>
