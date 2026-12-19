@@ -23,7 +23,7 @@ export default async function TrasladosPage({ searchParams }: { searchParams: Pr
   const ini = new Date(`${desde}T00:00:00-05:00`).toISOString(), fin = new Date(`${hasta}T23:59:59-05:00`).toISOString()
 
   let q = supabase.from('traslado')
-    .select(`id, numero, fecha, estado, motivo, recibido_at, local_origen_id, local_destino_id,
+    .select(`id, numero, fecha, estado, motivo, recibido_at, local_origen_id, local_destino_id, almacen_destino_id,
              origen:almacen_origen_id(nombre, local:local_id(codigo)), destino:almacen_destino_id(nombre, local:local_id(codigo, nombre)),
              recibe, traslado_detalle(count)`, { count: 'exact' })
   if (local && vista === 'por_recibir') q = q.eq('local_destino_id', local.id).eq('estado', 'pendiente')
@@ -47,9 +47,11 @@ export default async function TrasladosPage({ searchParams }: { searchParams: Pr
     local ? supabase.from('traslado').select('id', { count: 'exact', head: true }).eq('local_destino_id', local.id).eq('estado', 'pendiente') : Promise.resolve({ count: 0 }),
   ])
   const pend = pendientes ?? 0
+  // con varios almacenes se recibe con «Todos» elegido (un interno, también desde el almacén al que llega)
+  const enUno = sel.lista.length > 1 && !!sel.id
 
   type Row = { id: string; numero: string; fecha: string; estado: string; motivo: string | null; recibido_at: string | null
-    local_origen_id: string; local_destino_id: string
+    local_origen_id: string; local_destino_id: string; almacen_destino_id: string
     origen: { nombre: string; local: { codigo: string } }; destino: { nombre: string; local: { codigo: string; nombre: string } }
     recibe: string | null; traslado_detalle: { count: number }[] }
   const tipos = [{ id: 'todos', nombre: 'Todos' }, { id: 'por_recibir', nombre: 'Por recibir' }, { id: 'enviados', nombre: 'Enviados' }, { id: 'recibidos', nombre: 'Recibidos' }]
@@ -61,7 +63,7 @@ export default async function TrasladosPage({ searchParams }: { searchParams: Pr
       {/* lo que dejó sin enviar (salió a otra pantalla o recargó) */}
       {panel === 'almacen' && <AvisoBorrador prefijo={await claveBorrador('traspaso')} nombre="un traspaso" nueva="/traslados/nuevo" />}
 
-      {pend > 0 && <div className="mb-4"><Note tone="warn">Tiene <b>{pend}</b> {pend === 1 ? 'traspaso' : 'traspasos'} por recibir: aparecen resaltados en la lista con «Recibir →».</Note></div>}
+      {pend > 0 && <div className="mb-4"><Note tone="warn">Tiene <b>{pend}</b> {pend === 1 ? 'traspaso' : 'traspasos'} por recibir{enUno ? <>. Para recibir, elija arriba <b>Todos</b>.</> : ': aparecen resaltados en la lista con «Recibir →».'}</Note></div>}
       <FilterBar>
         {local && <FilterField label="Tipo"><Select name="ver" options={tipos} defaultValue={vista} required /></FilterField>}
         <FiltroFechas desde={desde} hasta={hasta} />
@@ -74,6 +76,7 @@ export default async function TrasladosPage({ searchParams }: { searchParams: Pr
               <thead><tr><Th>N°</Th><Th>Fecha</Th><Th>Origen → destino</Th><Th>Motivo</Th><Th right>Ítems</Th><Th>Estado</Th></tr></thead>
               <tbody>{(data as unknown as Row[]).map((t) => {
                 const porRecibir = local && t.estado === 'pendiente' && t.local_destino_id === local.id
+                  && (!enUno || (t.local_origen_id === local.id && t.almacen_destino_id === sel.id))
                 return (
                   <tr key={t.id} className={cn('hover:bg-canvas/60', porRecibir && 'bg-amber-50/50')}>
                     <Td><Link href={`/traslados/${t.id}`} className="enlace">{t.numero}</Link></Td>

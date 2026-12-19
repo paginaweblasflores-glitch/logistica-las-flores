@@ -38,13 +38,14 @@ export default async function TrasladoPage({ params, searchParams }: { params: P
   const tr = t as unknown as T
   const ids = new Set(mios.map((l) => l.id))
   const pendiente = tr.estado === 'pendiente'
-  // con varios almacenes (Las Flores 01 y 02) el que recibe o cancela es el almacén elegido arriba; con «Todos», nadie
+  // con varios almacenes (Las Flores 01 y 02) se envía y se cancela desde el almacén elegido arriba, y se recibe con «Todos»
+  // (un traspaso interno, también desde el almacén al que llega)
   const sel = await getAlmacenActivo()
   const varios = sel.lista.length > 1
-  // entre negocios se elige solo el negocio: lo recibe cualquiera de sus almacenes (cada producto entra al suyo)
+  // entre negocios se elige solo el negocio: en cada línea se ve a qué almacén entra, por eso se recibe con «Todos»
   const entre = tr.local_origen_id !== tr.local_destino_id
-  const soyDestino = panel === 'almacen' && (entre ? ids.has(tr.local_destino_id) && (!varios || !!sel.id)
-    : varios ? sel.id === tr.almacen_destino_id : ids.has(tr.local_destino_id))
+  const soyDestino = panel === 'almacen' && (entre ? ids.has(tr.local_destino_id) && (!varios || !sel.id)
+    : ids.has(tr.local_destino_id) && (!varios || !sel.id || sel.id === tr.almacen_destino_id))
   const destinoNombre = entre ? tr.destino.local.nombre : tr.destino.nombre
   // al recibir de otro negocio: sus productos, para elegir el que corresponde (o marcarlo como nuevo)
   const productos = pendiente && soyDestino && entre
@@ -100,8 +101,7 @@ export default async function TrasladoPage({ params, searchParams }: { params: P
       )}
       {pendiente && !soyDestino && (
         <div className="no-print mb-4"><Note>Pendiente de recepción en <b>{destinoNombre}</b>. La mercadería ya salió de {tr.origen.nombre}.
-          {panel === 'almacen' && varios && ids.has(tr.local_destino_id) && entre && <> Para recibirlo, elija arriba uno de sus almacenes.</>}
-          {panel === 'almacen' && varios && ids.has(tr.local_destino_id) && !entre && <> Para recibirlo, elija arriba <b>{sel.lista.find((a) => a.id === tr.almacen_destino_id)?.corto ?? tr.destino.nombre}</b>.</>}</Note></div>
+          {panel === 'almacen' && varios && ids.has(tr.local_destino_id) && <> Para recibirlo, elija arriba <b>Todos</b>.</>}</Note></div>
       )}
       {tr.estado === 'cancelado' && (
         <div className="no-print mb-4"><Note tone="warn">Cancelado el {fmtDate(tr.cancelado_at, true)}. Motivo: <b>{tr.motivo_cancelacion}</b>. La mercadería volvió a {tr.origen.nombre}.</Note></div>

@@ -19,7 +19,7 @@ export async function PanelAlmacen({ local }: { local: Local }) {
   // almacenes que se muestran (el elegido o todos los del responsable): ya vienen con la sesión
   const ids = sel.id ? [sel.id] : sel.lista.map((a) => a.id)
   // por recibir: los que llegan al almacén elegido y los del otro negocio (cada producto entra a su almacén)
-  const porRecibirBase = supabase.from('traslado').select('id, numero, fecha, origen:almacen_origen_id(nombre), traslado_detalle(count)').eq('local_destino_id', local.id)
+  const porRecibirBase = supabase.from('traslado').select('id, numero, fecha, local_origen_id, origen:almacen_origen_id(nombre), traslado_detalle(count)').eq('local_destino_id', local.id)
   const porRecibirQ = sel.id ? porRecibirBase.or(`almacen_destino_id.eq.${sel.id},local_origen_id.neq.${local.id}`) : porRecibirBase
   const [stock, porRecibir, enviados, compras, reqs, movs, ingresos, almacenes, enCatalogo, conStockInicial] = await Promise.all([
     supabase.from('v_stock').select('producto_id, almacen_id, nombre, imagen_url, cantidad, unidad, valor, stock_minimo, estado').eq('local_id', local.id).match(solo).limit(5000),
@@ -57,7 +57,7 @@ export async function PanelAlmacen({ local }: { local: Local }) {
       valor: suyos.reduce((x, s) => x + Number(s.valor), 0),
       ingresos: ing.filter((r) => r.almacen_id === a.id).reduce((x, r) => x + Number(r.total), 0) }
   })
-  type T = { id: string; numero: string; fecha: string; origen: { nombre: string }; traslado_detalle: { count: number }[] }
+  type T = { id: string; numero: string; fecha: string; local_origen_id: string; origen: { nombre: string }; traslado_detalle: { count: number }[] }
   const pendientesRecibir = (porRecibir.data ?? []) as unknown as T[]
   type C = { id: string; numero: string; fecha: string; proveedor: string | null; items: number }
   const comprasRecibir = (compras.data ?? []) as C[]
@@ -126,7 +126,7 @@ export async function PanelAlmacen({ local }: { local: Local }) {
               {pendientesRecibir.map((t) => (
                 <li key={t.id}><Link href={`/traslados/${t.id}`} className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-canvas">
                   <span><Badge tone="amber">Traspaso</Badge> <b>{t.numero}</b> desde {t.origen.nombre}</span>
-                  <span className="text-xs text-muted">{t.traslado_detalle[0]?.count ?? 0} productos · {fmtDate(t.fecha)} <span className="font-semibold text-brand-600">Recibir →</span></span>
+                  <span className="text-xs text-muted">{t.traslado_detalle[0]?.count ?? 0} productos · {fmtDate(t.fecha)} <span className="font-semibold text-brand-600">{sel.id && sel.lista.length > 1 && t.local_origen_id !== local.id ? 'Se recibe en «Todos»' : 'Recibir →'}</span></span>
                 </Link></li>
               ))}
               {comprasRecibir.map((c) => (
