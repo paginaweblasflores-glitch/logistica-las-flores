@@ -16,19 +16,20 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
   const params = await searchParams
   const [supabase, panel] = await Promise.all([createClient(), getPanel()])
   const { from, to } = paginar(params)
-  const q = sp(params, 'q'), comprobante = sp(params, 'comprobante')
+  const q = sp(params, 'q'), comprobante = sp(params, 'comprobante'), guia = sp(params, 'guia')
 
   let query = supabase.from('proveedor')
-    .select('id, ruc, dni, razon_social, subcategoria, contacto, telefono, comprobante, emite_guia, es_transportista, activo, fecha_registro', { count: 'exact' })
+    .select('id, ruc, dni, razon_social, subcategoria, contacto, telefono, direccion, forma_pedido, comprobante, emite_guia, es_transportista, activo, fecha_registro', { count: 'exact' })
   // solo los activos (los eliminados con historial quedan inactivos)
   query = query.eq('activo', true)
   if (q) { const s = q.replace(/[,()]/g, ' '); query = query.or(`razon_social.ilike.%${s}%,nombre_comercial.ilike.%${s}%,contacto.ilike.%${s}%`) }
   if (comprobante === 'sin') query = query.is('comprobante', null)
   else if (comprobante) query = query.eq('comprobante', comprobante)
+  if (guia === 'si' || guia === 'no') query = query.eq('emite_guia', guia === 'si')
   // los proveedores nuevos de cada mes están en Reportes
   const { data, count } = await query.order('razon_social').range(from, to)
 
-  type Row = { id: string; ruc: string | null; dni: string | null; razon_social: string; subcategoria: string | null; contacto: string | null; telefono: string | null
+  type Row = { id: string; ruc: string | null; dni: string | null; direccion: string | null; forma_pedido: string | null; razon_social: string; subcategoria: string | null; contacto: string | null; telefono: string | null
     comprobante: string | null; emite_guia: boolean; es_transportista: boolean; activo: boolean; fecha_registro: string }
   // la contadora solo consulta
   const edita = panel !== 'contabilidad'
@@ -47,13 +48,14 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
       <FilterBar>
         <FilterField label="Nombre" className="min-w-64"><input name="q" defaultValue={q} placeholder="Empresa o nombre del proveedor" className="field" /></FilterField>
         <FilterField label="Comprobante que emite"><Select name="comprobante" options={[...COMPROBANTES, { id: 'sin', nombre: 'Sin comprobante' }]} defaultValue={comprobante} placeholder="Todos" /></FilterField>
+        <FilterField label="Guía de remisión"><Select name="guia" options={[{ id: 'si', nombre: 'Emite guía' }, { id: 'no', nombre: 'No emite guía' }]} defaultValue={guia} placeholder="Todos" /></FilterField>
       </FilterBar>
       <Section icon={Building2} title="Directorio" bodyClassName="p-0" stats={[{ label: 'Registros', value: count ?? 0 }]}>
         {data?.length ? (
           <>
             <Table>
-              <thead><tr><Th>N°</Th><Th>Fecha</Th><Th>Empresa / proveedor</Th><Th>Descripción del producto</Th><Th>Comprobante</Th><Th>RUC</Th><Th>Guía</Th>
-                <Th>Nombre del proveedor</Th><Th>Teléfono</Th></tr></thead>
+              <thead><tr><Th>N°</Th><Th>Fecha</Th><Th>Empresa / proveedor</Th><Th>Descripción del producto</Th><Th>Comprobante</Th><Th>RUC</Th><Th>DNI</Th><Th>Guía</Th>
+                <Th>Nombre del proveedor</Th><Th>Teléfono</Th><Th>Dirección fiscal</Th><Th>Medio de pedido</Th></tr></thead>
               <tbody>
                 {(data as unknown as Row[]).map((p, i) => (
                   <tr key={p.id} className="align-top hover:bg-canvas/60">
@@ -63,10 +65,13 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
                       {!p.activo && <Badge className="ml-1">Inactivo</Badge>}{p.es_transportista && <Badge tone="blue" className="ml-1">Transporte</Badge>}</Td>
                     <Td className="text-xs">{p.subcategoria ?? '—'}</Td>
                     <Td className="text-xs whitespace-nowrap">{etiquetaComprobante(p.comprobante) ?? '—'}</Td>
-                    <Td className="text-xs tabular">{p.ruc ?? (p.dni ? `DNI ${p.dni}` : '—')}</Td>
+                    <Td className="text-xs tabular">{p.ruc ?? '—'}</Td>
+                    <Td className="text-xs tabular">{p.dni ?? '—'}</Td>
                     <Td className="text-xs">{p.emite_guia ? 'Guía' : '—'}</Td>
                     <Td className="text-xs">{lineas(p.contacto)}</Td>
                     <Td className="text-xs whitespace-nowrap tabular">{lineas(p.telefono)}</Td>
+                    <Td className="min-w-44 text-xs">{p.direccion ?? '—'}</Td>
+                    <Td className="text-xs">{p.forma_pedido ?? '—'}</Td>
                   </tr>
                 ))}
               </tbody>

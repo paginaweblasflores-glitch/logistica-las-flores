@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Boxes, ShoppingCart, BarChart3, Settings,
-  ArrowLeftRight, ArrowDownToLine, ArrowUpFromLine, ClipboardList, Package, FilePlus2, FolderOpen, Building2, Landmark,
+  ArrowLeftRight, ArrowDownToLine, ArrowUpFromLine, ClipboardList, Package, FilePlus2, Building2,
   UtensilsCrossed, GlassWater, ClipboardCheck, FileBarChart, type LucideIcon,
 } from 'lucide-react'
 import type { Panel } from '@/lib/panel'
@@ -89,12 +89,9 @@ export const NAV_UTENSILIOS: NavModule[] = [
   { label: 'Reporte del mes', icon: FileBarChart, href: '/utensilios/reporte' },
 ]
 
-/** Menú de CONTABILIDAD: solo los documentos de las compras. */
+/** Menú de CONTABILIDAD: por ahora solo los proveedores. */
 export const NAV_CONTABILIDAD: NavModule[] = [
-  { label: 'Inicio', icon: LayoutDashboard, href: '/' },
-  { label: 'Carpetas de compra', icon: FolderOpen, href: '/carpetas' },
   { label: 'Proveedores', icon: Building2, href: '/proveedores' },
-  { label: 'Informe al Directorio', icon: Landmark, href: '/reportes/directorio' },
 ]
 
 export const navDe = (panel: Panel) =>

@@ -69,9 +69,9 @@ function FormularioEsqueleto() {
 
 /**
  * Orden de la lista de usuarios (pedido del usuario, 2026-12-09): Logística, los almacenes, «Requerimientos» y las
- * 5 áreas de utensilios. Por ahora no se muestran Contadora ni Producción (otro sistema).
+ * 5 áreas de utensilios. No se muestran Producción (otro sistema) ni el nombre anterior «Contadora».
  */
-const ORDEN = ['Logística', 'Logística Las Flores', 'Almacén Las Flores', 'Almacén Umaru', 'Requerimientos', 'Jefe de Area',
+const ORDEN = ['Logística', 'Logística Las Flores', 'Almacén Las Flores', 'Almacén Umaru', 'Requerimientos', 'Jefe de Area', 'Jefe Contable Las Flores',
   'Salón', 'Bar', 'Repostería', 'Azafate', 'Cocina']
 const OCULTOS = /^(contadora|producci[oó]n)/i
 function ordenLogin(usuarios: string[]) {

@@ -24,7 +24,7 @@ export default async function ProveedorPage({ params }: { params: Promise<{ id: 
     supabase.from('cotizacion_oferta').select('id, cotizacion_id').eq('proveedor_id', id),
     getPanel(),
   ])
-  // la contadora solo consulta
+  // la jefa contable solo consulta los datos: sin compras ni precios
   const consulta = panel === 'contabilidad'
   if (!p) notFound()
   type C = { id: string; numero: string; fecha: string; local_codigo: string; estado: string; total: number }
@@ -60,14 +60,14 @@ export default async function ProveedorPage({ params }: { params: Promise<{ id: 
       </Section>
 
       {/* el resumen y los historiales solo si el proveedor ya tiene movimiento */}
-      {(validas.length > 0 || cotizo > 0) && (
+      {!consulta && (validas.length > 0 || cotizo > 0) && (
         <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Stat label="Compras" value={validas.length} />
           <Stat label="Monto comprado" value={fmtSoles(total)} />
           <Stat label="Cotizaciones" value={cotizo} hint={cotizo ? `Ganó ${ganados ?? 0} ${ganados === 1 ? 'producto' : 'productos'}` : undefined} />
         </div>
       )}
-      {(cs.length > 0 || hs.length > 0) && (
+      {!consulta && (cs.length > 0 || hs.length > 0) && (
         <div className="grid gap-5 xl:grid-cols-2">
           {cs.length > 0 && (
             <Section icon={ShoppingCart} title="Historial de compras" bodyClassName="p-0">

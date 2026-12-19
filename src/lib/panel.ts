@@ -5,8 +5,8 @@
  *  - almacén: un usuario por negocio (Almacén Las Flores / Almacén Umaru). Registra entradas, salidas,
  *    traspasos, recepción de compras y su catálogo local.
  *  - área: usuario compartido «Requerimientos» (el personal rota). Solo crea requerimientos y ve su estado.
- *  - contabilidad: la contadora. Solo los documentos de las compras (carpetas) y el registro de sus comprobantes;
- *    no maneja dinero, stock ni requerimientos.
+ *  - contabilidad: usuario «Jefe Contable Las Flores». Por ahora solo consulta Proveedores (tabla, filtros y datos);
+ *    las carpetas de compra y el registro de comprobantes existen, pero no se le muestran (pedido 2026-12-19).
  *  - utensilios: un usuario por área (Salón, Bar, Repostería, Azafate, Cocina). Solo los utensilios de su área:
  *    conteo (stock real), roturas con sus involucrados y el reporte del mes. Logística ve todas las áreas y fija
  *    los costos. Es un mundo aparte del almacén: tablas propias (utensilio_*), nada de productos ni stock.
@@ -23,7 +23,7 @@ export const ROLES_OTRO_SISTEMA = ['produccion']
 export const esDeOtroSistema = (rol: string) => ROLES_OTRO_SISTEMA.includes(rol)
 
 /** Pantalla de inicio de cada panel. */
-export const inicioDe = (panel: Panel) => (panel === 'area' ? '/requerimientos' : panel === 'utensilios' ? '/utensilios' : '/')
+export const inicioDe = (panel: Panel) => (panel === 'area' ? '/requerimientos' : panel === 'utensilios' ? '/utensilios' : panel === 'contabilidad' ? '/proveedores' : '/')
 
 /** Rutas que solo abre Logística. */
 const SOLO_LOGISTICA = [
@@ -37,13 +37,8 @@ const SOLO_ALMACEN = ['/entradas/nueva', '/salidas/nueva', '/traslados/nuevo', '
 
 const coincide = (path: string, base: string) => path === base || path.startsWith(base + '/')
 
-/** La contadora: su inicio, las carpetas, la ficha de cada compra (con su OC y su nota de ingreso), los proveedores (consulta)
- *  y el Informe al Directorio. */
-const esDeContabilidad = (path: string) =>
-  path === '/' || coincide(path, '/carpetas') || coincide(path, '/reportes/directorio')
-  || (path.startsWith('/compras/') && !coincide(path, '/compras/nueva'))
-  || (path.startsWith('/entradas/') && !coincide(path, '/entradas/nueva'))
-  || (coincide(path, '/proveedores') && !coincide(path, '/proveedores/nuevo'))
+/** Contabilidad: solo consulta los proveedores. */
+const esDeContabilidad = (path: string) => coincide(path, '/proveedores') && !coincide(path, '/proveedores/nuevo')
 
 export function rutaPermitida(panel: Panel, path: string | null) {
   if (!path) return true
