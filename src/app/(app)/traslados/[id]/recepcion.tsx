@@ -4,16 +4,21 @@ import { useState } from 'react'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { btnClass } from '@/components/ui'
+import { cn } from '@/lib/utils'
 import { Select } from '@/components/select'
+import { createClient } from '@/lib/supabase/client'
 import { recibirTraspaso, cancelarTraspaso } from '../actions'
 
 /** cantidad y unidad del almacén que recibe; `factor` = cuántas de sus unidades trae cada unidad enviada; `enviado` = como se envió.
- *  `cantidadOrigen`/`unidadOrigen`: lo enviado en la unidad del producto de origen (si quien recibe elige otro producto) */
+ *  `cantidadOrigen`/`unidadOrigen`: lo enviado en la unidad del producto de origen.
+ *  `factorSistema`: la conversión que sabe hacer el sistema; null si las fichas llevan unidades distintas (L y UND) */
 type Linea = { id: string; producto: string; unidad: string; cantidad: number; factor?: number; enviado?: string
-  unidadOrigen?: string; cantidadOrigen?: number; productoDestino?: string | null; almacenDestino?: string | null }
+  unidadOrigen?: string; cantidadOrigen?: number; productoOrigen?: string; factorSistema?: number | null
+  productoDestino?: string | null; almacenDestino?: string | null }
 /** entre negocios: sus almacenes y sus productos (con los almacenes donde está cada uno) */
-type Destino = { almacenes: { id: string; nombre: string }[]; productos: { id: string; nombre: string; base: string; almacenes: string[] }[] }
-type Sel = { ok: boolean; cant: string; producto: string; almacen: string }
+type Destino = { almacenes: { id: string; nombre: string }[]; productos: { id: string; nombre: string; base: string; unidad: string; almacenes: string[] }[] }
+/** `conversion`: del sistema para el producto elegido; null = quien recibe escribe en `suyos` cuánto entra en su unidad */
+type Sel = { ok: boolean; cant: string; producto: string; almacen: string; conversion: number | null; suyos: string }
 const NUEVO = 'nuevo'
 
 // palabras del nombre que sirven para comparar (sin tildes, medidas ni números): «MANZANA X KG» → manzana
@@ -23,6 +28,7 @@ const palabras = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '
 // la misma palabra aunque cambie la terminación: fideo/fideos, pimiento/pimienta, blanco/blanca
 const raiz = (a: string, b: string) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i }
 const igual = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 4 && raiz(a, b) >= Math.min(a.length, b.length) - 1)
+const norma = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
 type Parecido = Destino['productos'][number] & { fuerte: boolean }
 /** sus productos parecidos al enviado, los más parecidos primero. `fuerte`: todas las palabras del nombre más corto coinciden */
 function parecidos(nombre: string, productos: Destino['productos']): Parecido[] {
@@ -38,19 +44,36 @@ function parecidos(nombre: string, productos: Destino['productos']): Parecido[] 
 
 /** Recepción línea por línea: lo desmarcado (o lo que falte) vuelve solo al almacén de origen. */
 export function RecepcionTraspaso({ id, lineas, destino = null }: { id: string; lineas: Linea[]; destino?: Destino | null }) {
-  const [sel, setSel] = useState<Record<string, Sel>>(
-    Object.fromEntries(lineas.map((l) => [l.id, { ok: true, cant: String(l.cantidad), producto: l.productoDestino ?? '', almacen: l.almacenDestino ?? '' }])))
+  const num3 = (n: number) => Math.round(n * 1000) / 1000
+  const almacenDe = (producto: string) => destino?.productos.find((p) => p.id === producto)?.almacenes.find((a) => destino.almacenes.some((b) => b.id === a))
+  const inicial = (l: Linea): Sel => {
+    if (!destino) return { ok: true, cant: String(l.cantidad), producto: '', almacen: '', conversion: l.factor || 1, suyos: '' }
+    const origen = l.cantidadOrigen ?? l.cantidad
+    if (l.productoDestino) {
+      const f = l.factorSistema ?? null   // sin conversión del sistema: se propone la equivalencia de la última vez
+      return { ok: true, cant: String(num3(origen * (f ?? 1))), producto: l.productoDestino, almacen: l.almacenDestino ?? almacenDe(l.productoDestino) ?? '',
+        conversion: f, suyos: f === null ? String(num3(origen * (l.factor || 1))) : '' }
+    }
+    // el mismo nombre pero con otra unidad (por eso no se unió al enviar): ya sale elegido y solo falta decir cuánto entra
+    const iguales = destino.productos.filter((p) => norma(p.base) === norma(l.producto))
+    const p = iguales.length === 1 ? iguales[0] : null
+    return { ok: true, cant: String(origen), producto: p?.id ?? '', almacen: (p && almacenDe(p.id)) ?? '', conversion: p ? null : 1, suyos: '' }
+  }
+  const [sel, setSel] = useState<Record<string, Sel>>(() => Object.fromEntries(lineas.map((l) => [l.id, inicial(l)])))
   const [rechazar, setRechazar] = useState(false)
-  // con el producto que encontró el sistema se recibe en su unidad; con otro (o uno nuevo), en la unidad enviada
-  const mismo = (l: Linea) => !destino || sel[l.id].producto === (l.productoDestino ?? '')
-  const tope = (l: Linea) => (mismo(l) ? l.cantidad : l.cantidadOrigen ?? l.cantidad)
-  const factor = (l: Linea) => (mismo(l) ? l.factor || 1 : 1)
+  const poner = (l: Linea, cambio: Partial<Sel>) => setSel((x) => ({ ...x, [l.id]: { ...x[l.id], ...cambio } }))
+  const suyo = (l: Linea) => destino?.productos.find((p) => p.id === sel[l.id].producto)
+  // se recibe en la unidad de quien recibe si el sistema sabe convertir; si no, en la enviada y aparte se dice cuánto entra
+  const factor = (l: Linea) => sel[l.id].conversion ?? 1
+  const tope = (l: Linea) => (destino ? num3((l.cantidadOrigen ?? l.cantidad) * factor(l)) : l.cantidad)
+  const unidad = (l: Linea) => (!destino ? l.unidad : (sel[l.id].conversion !== null && suyo(l)?.unidad) || (l.unidadOrigen ?? l.unidad))
+  const preguntar = (l: Linea) => !!suyo(l) && sel[l.id].conversion === null
   // se envía en la unidad de origen (lo recibido ÷ factor): el sistema lo vuelve a convertir al registrar la entrada
   const payload = lineas.map((l) => {
     const s = sel[l.id]
-    const cantidad = s.ok ? Math.round(Math.min(Math.max(Number(s.cant) || 0, 0), tope(l)) / factor(l) * 1000) / 1000 : 0
+    const cantidad = s.ok ? num3(Math.min(Math.max(Number(s.cant) || 0, 0), tope(l)) / factor(l)) : 0
     if (!destino) return { detalle_id: l.id, cantidad }
-    return { detalle_id: l.id, cantidad, almacen_id: s.almacen || null,
+    return { detalle_id: l.id, cantidad, almacen_id: s.almacen || null, ...(preguntar(l) ? { cantidad_destino: Number(s.suyos) || null } : {}),
       ...(s.producto === NUEVO ? { nuevo: true } : { producto_id: s.producto || null }) }
   })
   const devueltos = lineas.filter((l) => !sel[l.id].ok || (Number(sel[l.id].cant) || 0) < tope(l)).length
@@ -71,12 +94,17 @@ export function RecepcionTraspaso({ id, lineas, destino = null }: { id: string; 
         return `• ${l.producto} → ya tiene ${p.base}${alm ? ` en ${alm}` : ''}`
       }).join('\n')}\n\n¿Seguro que son otros productos? Si es el mismo, cancele y elíjalo en «Es su producto».`
     : '¿Confirmar la recepción? Lo aceptado se sumará a su stock.'
-  // al elegir el producto, el almacén pasa a ser el suyo (si está en alguno de este negocio)
-  const elegirProducto = (l: Linea, producto: string) => setSel((x) => {
-    const suyo = destino?.productos.find((p) => p.id === producto)?.almacenes.find((a) => destino.almacenes.some((b) => b.id === a))
-    const s = { ...x[l.id], producto, almacen: suyo ?? x[l.id].almacen }
-    return { ...x, [l.id]: { ...s, cant: String(producto === (l.productoDestino ?? '') ? l.cantidad : l.cantidadOrigen ?? l.cantidad) } }
-  })
+  // al elegir el producto, el almacén pasa a ser el suyo y se averigua si el sistema sabe convertir las unidades
+  async function elegirProducto(l: Linea, producto: string) {
+    const origen = l.cantidadOrigen ?? l.cantidad
+    const almacen = almacenDe(producto) ?? sel[l.id].almacen
+    poner(l, { producto, almacen, conversion: 1, cant: String(origen), suyos: '' })
+    if (!producto || producto === NUEVO || !l.productoOrigen) return
+    const { data } = await createClient().rpc('fn_factor_productos', { p_de: l.productoOrigen, p_a: producto })
+    const f = (data as number | null) ?? null
+    setSel((x) => (x[l.id].producto !== producto ? x
+      : { ...x, [l.id]: { ...x[l.id], conversion: f, cant: String(num3(origen * (f ?? 1))) } }))
+  }
 
   if (rechazar) {
     return (
@@ -98,39 +126,53 @@ export function RecepcionTraspaso({ id, lineas, destino = null }: { id: string; 
       <input type="hidden" name="lineas" value={JSON.stringify(payload)} />
       <div className="overflow-x-auto rounded-xl border border-line">
         <table className="w-full text-sm">
-          <thead><tr><th className="th w-12">Aceptar</th><th className="th">Producto</th>{destino && <><th className="th min-w-64">Es su producto</th><th className="th min-w-44">Entra a</th></>}<th className="th text-right">Enviado</th><th className="th w-40 text-right">Recibo</th></tr></thead>
+          <thead><tr><th className="th w-12">Aceptar</th><th className="th">Producto</th>{destino && <><th className="th min-w-64">Es su producto</th><th className="th min-w-44">Entra a</th></>}<th className="th text-right">Enviado</th><th className="th w-52">Recibo</th></tr></thead>
           <tbody>{lineas.map((l) => {
             const s = sel[l.id]
-            const unidad = mismo(l) ? l.unidad : l.unidadOrigen ?? l.unidad
+            const texto = 'flex min-h-10 items-center'   // misma altura que los campos: toda la fila queda alineada
             return (
               <tr key={l.id} className={s.ok ? '' : 'bg-brand-50/40 text-muted'}>
-                <td className="td text-center">
+                <td className="td align-top"><span className={cn(texto, 'justify-center')}>
                   <input type="checkbox" checked={s.ok} aria-label={`Aceptar ${l.producto}`} className="size-4 accent-brand-600"
-                    onChange={(e) => setSel((x) => ({ ...x, [l.id]: { ...x[l.id], ok: e.target.checked } }))} />
-                </td>
-                <td className="td font-medium">{l.producto}</td>
+                    onChange={(e) => poner(l, { ok: e.target.checked })} />
+                </span></td>
+                <td className="td align-top font-medium"><span className={texto}>{l.producto}</span></td>
                 {destino && <>
-                  <td className="td py-1">
-                    <Select options={opciones(l)} value={s.producto} onChange={(v) => elegirProducto(l, v)} disabled={!s.ok} placeholder="Elija cuál es…" ariaLabel={`Su producto para ${l.producto}`} />
-                    {!s.producto && s.ok && <span className="mt-0.5 block text-[11px] text-brand-700">{similares[l.id].length ? `¿Es ${similares[l.id][0].base}? Elíjalo (★) o márquelo como nuevo` : 'No está en su catálogo: elija cuál es o márquelo como nuevo'}</span>}
-                    {s.producto === NUEVO && s.ok && fuerte(l) && <span className="mt-0.5 block text-[11px] text-amber-700">Ya tiene uno parecido: {fuerte(l)!.base}</span>}
+                  <td className="td align-top">
+                    <Select options={opciones(l)} value={s.producto} onChange={(v) => void elegirProducto(l, v)} disabled={!s.ok} required={s.ok} placeholder="Elija cuál es…" ariaLabel={`Su producto para ${l.producto}`} />
+                    {!s.producto && s.ok && <span className="mt-1 block text-[11px] text-brand-700">{similares[l.id].length ? `¿Es ${similares[l.id][0].base}? Elíjalo (★) o márquelo como nuevo` : 'No está en su catálogo: elija cuál es o márquelo como nuevo'}</span>}
+                    {s.producto === NUEVO && s.ok && fuerte(l) && <span className="mt-1 block text-[11px] text-amber-700">Ya tiene uno parecido: {fuerte(l)!.base}</span>}
                   </td>
-                  <td className="td py-1">
-                    <Select options={destino.almacenes} value={s.almacen} onChange={(v) => setSel((x) => ({ ...x, [l.id]: { ...x[l.id], almacen: v } }))} disabled={!s.ok} placeholder="Elija…" ariaLabel={`Almacén para ${l.producto}`} />
+                  <td className="td align-top">
+                    <Select options={destino.almacenes} value={s.almacen} onChange={(v) => poner(l, { almacen: v })} disabled={!s.ok} required={s.ok} placeholder="Elija…" ariaLabel={`Almacén para ${l.producto}`} />
                   </td>
                 </>}
-                <td className="td text-right tabular">{l.enviado ?? `${l.cantidad} ${l.unidad}`}{factor(l) !== 1 && <span className="block text-xs text-muted">= {l.cantidad} {l.unidad}</span>}</td>
-                <td className="td py-1">
-                  <input type="number" min={0} max={tope(l)} step="any" value={s.cant} disabled={!s.ok} aria-label={`Cantidad recibida de ${l.producto}`}
-                    onFocus={(e) => e.target.select()}
-                    // nunca más de lo enviado: si escribe más, queda en lo enviado (menos sí: la diferencia vuelve al origen)
-                    onChange={(e) => {
-                      const v = Number(e.target.value)
-                      const cant = v > tope(l) ? String(tope(l)) : v < 0 ? '0' : e.target.value
-                      setSel((x) => ({ ...x, [l.id]: { ...x[l.id], cant } }))
-                    }}
-                    className="field h-8 text-right tabular" />
-                  <span className="mt-0.5 block text-right text-[11px] text-muted">en {unidad}</span>
+                <td className="td align-top text-right tabular"><span className={cn(texto, 'justify-end whitespace-nowrap')}>{l.enviado ?? `${l.cantidad} ${l.unidad}`}</span>
+                  {factor(l) !== 1 && <span className="block text-[11px] text-muted">= {tope(l)} {unidad(l)}</span>}</td>
+                <td className="td align-top">
+                  <span className="flex items-center gap-2">
+                    <input type="number" min={0} max={tope(l)} step="any" value={s.cant} disabled={!s.ok} aria-label={`Cantidad recibida de ${l.producto}`}
+                      onFocus={(e) => e.target.select()}
+                      // nunca más de lo enviado: si escribe más, queda en lo enviado (menos sí: la diferencia vuelve al origen)
+                      onChange={(e) => {
+                        const v = Number(e.target.value)
+                        const cant = v > tope(l) ? String(tope(l)) : v < 0 ? '0' : e.target.value
+                        // con la equivalencia de la última vez, lo que entra sigue a lo recibido
+                        const recuerda = preguntar(l) && s.producto === l.productoDestino
+                        poner(l, { cant, ...(recuerda ? { suyos: String(num3(Number(cant) * (l.factor || 1))) } : {}) })
+                      }}
+                      className="field text-right tabular" />
+                    <span className="w-10 shrink-0 text-xs text-muted">{unidad(l)}</span>
+                  </span>
+                  {/* las fichas llevan unidades distintas: cuánto sube el stock de quien recibe */}
+                  {preguntar(l) && s.ok && Number(s.cant) > 0 && (
+                    <label className="mt-2 block"><span className="mb-1 block text-[11px] text-brand-700">Su ficha está en {suyo(l)!.unidad}: ¿cuántos entran?</span>
+                      <span className="flex items-center gap-2">
+                        <input type="number" min={0.001} step="any" required value={s.suyos} onChange={(e) => poner(l, { suyos: e.target.value })}
+                          aria-label={`Cuántos ${suyo(l)!.unidad} de ${l.producto} entran a su stock`} className="field text-right tabular" />
+                        <span className="w-10 shrink-0 text-xs font-semibold">{suyo(l)!.unidad}</span>
+                      </span></label>
+                  )}
                 </td>
               </tr>
             )

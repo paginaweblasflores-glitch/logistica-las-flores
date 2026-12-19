@@ -21,7 +21,7 @@ export default async function TrasladoPage({ params, searchParams }: { params: P
       .select(`id, numero, fecha, estado, motivo, observacion, recibido_at, motivo_cancelacion, cancelado_at, local_origen_id, local_destino_id, almacen_origen_id, almacen_destino_id,
                origen:almacen_origen_id(nombre, local:local_id(codigo, nombre, empresa:empresa_id(razon_social, ruc))), destino:almacen_destino_id(nombre, local:local_id(nombre, empresa:empresa_id(razon_social, ruc))),
                recibe, recibe_personal:recibe_personal_id(nombres),
-               traslado_detalle(id, cantidad, cantidad_recibida, cantidad_rechazada, precio, fecha_vencimiento, observacion, factor, cantidad_envio, envio:unidad_envio_id(codigo), almacen_destino_id, entra:almacen_destino_id(nombre), producto:producto_id(nombre, codigo, unidad:unidad_id(codigo), alm:producto_almacen(almacen_id, codigo)), destino:producto_destino_id(id, nombre, codigo, unidad:unidad_id(codigo), alm:producto_almacen(almacen_id, codigo)))`)
+               traslado_detalle(id, cantidad, cantidad_recibida, cantidad_rechazada, precio, fecha_vencimiento, observacion, factor, cantidad_envio, envio:unidad_envio_id(codigo), almacen_destino_id, entra:almacen_destino_id(nombre), producto:producto_id(id, nombre, codigo, unidad:unidad_id(codigo), alm:producto_almacen(almacen_id, codigo)), destino:producto_destino_id(id, nombre, codigo, unidad:unidad_id(codigo), alm:producto_almacen(almacen_id, codigo)))`)
       .eq('id', id).maybeSingle(),
     getPanel(), getMisLocales(),
   ])
@@ -33,7 +33,7 @@ export default async function TrasladoPage({ params, searchParams }: { params: P
     traslado_detalle: { id: string; cantidad: number; cantidad_recibida: number | null; cantidad_rechazada: number | null; precio: number | null
       fecha_vencimiento: string | null; observacion: string | null; factor: number; cantidad_envio: number | null; envio: { codigo: string } | null
       almacen_destino_id: string | null; entra: { nombre: string } | null
-      producto: { nombre: string; codigo: string; unidad: { codigo: string }; alm: { almacen_id: string; codigo: number | null }[] }
+      producto: { id: string; nombre: string; codigo: string; unidad: { codigo: string }; alm: { almacen_id: string; codigo: number | null }[] }
       destino: { id: string; nombre: string; codigo: string; unidad: { codigo: string }; alm: { almacen_id: string; codigo: number | null }[] } | null }[] }
   const tr = t as unknown as T
   const ids = new Set(mios.map((l) => l.id))
@@ -48,10 +48,16 @@ export default async function TrasladoPage({ params, searchParams }: { params: P
     : ids.has(tr.local_destino_id) && (!varios || !sel.id || sel.id === tr.almacen_destino_id))
   const destinoNombre = entre ? tr.destino.local.nombre : tr.destino.nombre
   // al recibir de otro negocio: sus productos, para elegir el que corresponde (o marcarlo como nuevo)
-  const productos = pendiente && soyDestino && entre
-    ? ((await supabase.from('producto').select('id, nombre, codigo, alm:producto_almacen(almacen_id), producto_local!inner(local_id)')
-        .eq('producto_local.local_id', tr.local_destino_id).eq('activo', true).order('nombre').limit(5000)).data ?? []) as { id: string; nombre: string; codigo: string; alm: { almacen_id: string }[] }[]
-    : []
+  type Propio = { id: string; nombre: string; codigo: string; unidad: { codigo: string }; alm: { almacen_id: string }[] }
+  const conDestino = tr.traslado_detalle.filter((d) => d.destino)
+  const [productos, factores] = pendiente && soyDestino && entre
+    ? await Promise.all([
+        supabase.from('producto').select('id, nombre, codigo, unidad:unidad_id(codigo), alm:producto_almacen(almacen_id), producto_local!inner(local_id)')
+          .eq('producto_local.local_id', tr.local_destino_id).eq('activo', true).order('nombre').limit(5000).then((r) => (r.data ?? []) as unknown as Propio[]),
+        // la conversión que sabe hacer el sistema (null: las fichas llevan unidades distintas y quien recibe escribe cuánto entra)
+        Promise.all(conDestino.map(async (d) => [d.id, (await supabase.rpc('fn_factor_productos', { p_de: d.producto.id, p_a: d.destino!.id })).data as number | null] as const)).then((r) => new Map(r)),
+      ])
+    : [[] as Propio[], new Map<string, number | null>()]
   const soyOrigen = panel === 'almacen' && (varios ? sel.id === tr.almacen_origen_id : ids.has(tr.local_origen_id))
   const recibido = tr.estado === 'recibido'
   // código de cada producto: el del almacén elegido arriba si es el de origen o destino; si no, el del origen
@@ -90,12 +96,12 @@ export default async function TrasladoPage({ params, searchParams }: { params: P
         <Section icon={PackageCheck} title="Recibir mercadería" className="no-print mb-5">
           <RecepcionTraspaso id={id}
             // entre negocios: cada línea dice a qué almacén y a qué producto entra (se puede cambiar)
-            destino={entre ? { almacenes: sel.lista.map((a) => ({ id: a.id, nombre: a.corto })), productos: productos.map((p) => ({ id: p.id, nombre: `${p.nombre} · ${p.codigo}`, base: p.nombre, almacenes: p.alm.map((a) => a.almacen_id) })) } : null}
+            destino={entre ? { almacenes: sel.lista.map((a) => ({ id: a.id, nombre: a.corto })), productos: productos.map((p) => ({ id: p.id, nombre: `${p.nombre} · ${p.codigo}`, base: p.nombre, unidad: p.unidad.codigo, almacenes: p.alm.map((a) => a.almacen_id) })) } : null}
             // se recibe en la unidad del almacén que recibe (p. ej. 2 sacos enviados = 100 kilos)
             lineas={tr.traslado_detalle.map((d) => ({ id: d.id, producto: d.producto.nombre, unidad: d.destino?.unidad.codigo ?? d.producto.unidad.codigo,
               cantidad: Number(d.cantidad) * Number(d.factor || 1), factor: Number(d.factor || 1),
               unidadOrigen: d.producto.unidad.codigo, cantidadOrigen: Number(d.cantidad),
-              productoDestino: d.destino?.id ?? null, almacenDestino: d.almacen_destino_id,
+              productoOrigen: d.producto.id, factorSistema: factores.get(d.id) ?? null, productoDestino: d.destino?.id ?? null, almacenDestino: d.almacen_destino_id,
               enviado: `${fmtQty(d.cantidad_envio ?? d.cantidad)} ${d.envio?.codigo ?? d.producto.unidad.codigo}` }))} />
         </Section>
       )}
