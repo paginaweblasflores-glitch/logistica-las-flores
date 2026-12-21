@@ -17,13 +17,11 @@ export async function crearRequerimiento(_: ActionResult, fd: FormData): Promise
     if (!lineas.length) return { error: 'Agregue al menos un bien con cantidad.' }
     const fotoValida = (v: unknown) => typeof v === 'string' && v.startsWith('data:image/') && v.length <= 1_400_000
     if (lineas.some((l) => l.imagen && !fotoValida(l.imagen))) return { error: 'Alguna foto referencial no es válida o pesa más de 1 MB.' }
-    // «Firmar»: vale solo si es el mismo nombre de quien solicita; la hora es la del envío
     const solicitante = String(fd.get('solicitante')).trim().toUpperCase()
-    const firmado = String(fd.get('firmado') ?? '')
-    if (firmado && firmado !== solicitante) return { error: 'La firma no coincide con el nombre de quien solicita: firme de nuevo.' }
-    // «Subir firma»: la foto de su firma (ya reducida en el navegador)
+    // la firma es obligatoria: la foto de su firma (ya reducida en el navegador)
     const firmaImagen = fd.get('firma_imagen')
-    if (firmaImagen && !fotoValida(firmaImagen)) return { error: 'La imagen de la firma no es válida o pesa más de 1 MB.' }
+    if (!firmaImagen) return { error: 'Suba la firma de quien solicita.' }
+    if (!fotoValida(firmaImagen)) return { error: 'La imagen de la firma no es válida o pesa más de 1 MB.' }
     const supabase = await createClient()
 
     // Stock actual en el almacén principal del negocio (se guarda como referencia)
@@ -39,8 +37,7 @@ export async function crearRequerimiento(_: ActionResult, fd: FormData): Promise
     // requerimiento y sus bienes juntos (sin requerimientos vacíos si falla un bien)
     const hecho = await enUnaOperacion(supabase, [{ insertar: 'requerimiento', como: 'req', valores: {
       local_id: localId, area_id: fd.get('area') || null, solicitante,
-      cargo_solicitante: String(fd.get('cargo') ?? '').trim() || null, firmado_at: firmado ? new Date().toISOString() : null,
-      firma_solicitante: firmado ? null : (firmaImagen as string) || null,
+      cargo_solicitante: String(fd.get('cargo') ?? '').trim() || null, firma_solicitante: firmaImagen as string,
       prioridad: String(fd.get('prioridad') ?? 'normal'), fecha_requerida: fd.get('fecha_requerida') || null,
       observacion: fd.get('observacion') || null,
     } }, { insertar: 'requerimiento_detalle', valores: lineas.map((l) => ({
