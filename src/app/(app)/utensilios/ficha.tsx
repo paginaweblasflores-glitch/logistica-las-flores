@@ -3,7 +3,6 @@
 import { useRouter } from 'next/navigation'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
-import { LinkButton } from '@/components/ui'
 import { guardarUtensilio } from './actions'
 import { SubirFoto } from './foto'
 
@@ -53,9 +52,11 @@ export function FichaUtensilio({ area, datos = {}, volver, precio }: { area: str
         ) : null}
       </div>
       <SubirFoto carpeta="catalogo" actual={datos.foto} etiqueta="Foto" />
-      <div className="flex justify-end gap-2 border-t border-line pt-4">
-        <LinkButton href={volver} variant="ghost">Cancelar</LinkButton>
-        <SubmitButton>{datos.id ? 'Guardar cambios' : 'Agregar utensilio'}</SubmitButton>
+      <div className="flex justify-end border-t border-line pt-4">
+        {/* como en todo el sistema: al editar, «Guardar cambios» y «Cancelar» aparecen solo si algo cambió */}
+        {datos.id
+          ? <SubmitButton soloConCambios>Guardar cambios</SubmitButton>
+          : <SubmitButton listo={(d) => String(d.get('nombre') ?? '').trim() !== ''}>Agregar utensilio</SubmitButton>}
       </div>
     </ActionForm>
   )
