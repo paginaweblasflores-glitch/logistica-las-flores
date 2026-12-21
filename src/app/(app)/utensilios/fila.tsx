@@ -1,11 +1,13 @@
 'use client'
 
-import { memo, useCallback, useState, useTransition } from 'react'
+import { memo, useCallback, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { LoaderCircle, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ProductoFoto } from '@/components/producto-foto'
 import { btnClass } from '@/components/ui'
+import { APAGADO, ConfirmarDialogo } from '@/components/submit-button'
+import { cn } from '@/lib/utils'
 import { fmtDate, fmtInt, fmtSoles } from '@/lib/format'
 import { darDeBajaEnLista, guardarCantidadEnLista, guardarPrecioEnLista } from './actions'
 
@@ -22,7 +24,9 @@ export function ListaUtensilios({ lista, precioEditable }: { lista: UtensilioLis
   const [quitados, setQuitados] = useState<Set<string>>(new Set())
   const [baja, setBaja] = useState<UtensilioLista | null>(null)
   const [quitando, empezar] = useTransition()
-  const pedirBaja = useCallback((u: UtensilioLista) => setBaja(u), [])
+  const dialogo = useRef<HTMLDialogElement>(null)
+  // el mismo modal de confirmar de todo el sistema
+  const pedirBaja = useCallback((u: UtensilioLista) => { setBaja(u); dialogo.current?.showModal() }, [])
 
   function confirmarBaja() {
     const u = baja
@@ -31,6 +35,7 @@ export function ListaUtensilios({ lista, precioEditable }: { lista: UtensilioLis
       const r = await darDeBajaEnLista(u.id)
       if (r?.error) { toast.error(r.error); return }
       setQuitados((x) => new Set(x).add(u.id))
+      dialogo.current?.close()
       setBaja(null)
       toast.success(`${u.nombre} dado de baja.`)
     })
@@ -49,20 +54,8 @@ export function ListaUtensilios({ lista, precioEditable }: { lista: UtensilioLis
         ))}
       </ul>
 
-      {baja && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" onClick={() => !quitando && setBaja(null)}>
-          <div role="dialog" aria-modal="true" className="card w-full max-w-sm p-5" onClick={(e) => e.stopPropagation()}>
-            <p className="font-semibold text-ink-900">¿Dar de baja «{baja.nombre}»?</p>
-            <p className="mt-1 text-sm text-muted">Deja de salir en la lista y el conteo. Sus roturas ya registradas se conservan.</p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button type="button" disabled={quitando} onClick={() => setBaja(null)} className={btnClass('ghost')}>Cancelar</button>
-              <button type="button" disabled={quitando} onClick={confirmarBaja} className={btnClass('primary')}>
-                {quitando && <LoaderCircle className="size-4 animate-spin" />} Dar de baja
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmarDialogo ref={dialogo} peligro ocupado={quitando} onAceptar={confirmarBaja} aceptarTexto="Dar de baja"
+        mensaje={`¿Dar de baja «${baja?.nombre ?? ''}»?\nDeja de salir en la lista y el conteo. Sus roturas ya registradas se conservan.`} />
     </>
   )
 }
@@ -120,7 +113,8 @@ const Fila = memo(function Fila({ inicial, precioEditable, pedirBaja }: {
           <input type="number" inputMode="numeric" min="0" step="1" value={cant} onChange={(e) => setCant(e.target.value)}
                  onKeyDown={(e) => { if (e.key === 'Enter') guardarCantidad() }} placeholder="Cantidad"
                  aria-label={`Cantidad de ${u.nombre}`} className="field h-9 w-24 text-right" />
-          <button type="button" disabled={guardandoCant || cant.trim() === ''} onClick={guardarCantidad} className={btnClass('primary', 'sm')}>
+          <button type="button" disabled={guardandoCant || cant.trim() === ''} onClick={guardarCantidad}
+                  className={cn(btnClass('primary', 'sm'), cant.trim() === '' && APAGADO)}>
             {guardandoCant ? <LoaderCircle className="size-3.5 animate-spin" /> : 'Guardar'}
           </button>
         </>}

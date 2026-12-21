@@ -7,6 +7,43 @@ import { btnClass, type BtnVariant } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { CancelarFormulario } from '@/components/action-form'
 
+/** Aspecto de un botón apagado (gris), el mismo en todo el sistema. */
+export const APAGADO = '!border-transparent !bg-[#e7e2db] !text-[#8a8178] !shadow-none !opacity-100'
+
+/**
+ * Modal de confirmación del sistema (el mismo de `SubmitButton confirm`): úselo para confirmar acciones que no
+ * son un formulario. Se abre con `ref.current.showModal()`.
+ */
+export function ConfirmarDialogo({ ref, mensaje, peligro, onAceptar, aceptarTexto = 'Sí, continuar', ocupado }: {
+  ref: React.RefObject<HTMLDialogElement | null>; mensaje: string; peligro?: boolean; onAceptar: () => void; aceptarTexto?: string; ocupado?: boolean
+}) {
+  const titulo = useId()
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titulo}
+      onClick={(e) => { if (e.target === ref.current) ref.current?.close() }}
+      className="m-auto w-[min(440px,calc(100vw-32px))] rounded-2xl border border-line bg-white p-0 text-ink-900 shadow-2xl backdrop:bg-ink-950/50 backdrop:backdrop-blur-[2px]"
+    >
+      <div className="flex gap-4 p-6">
+        <span className={cn('grid size-10 shrink-0 place-items-center rounded-full', peligro ? 'bg-brand-50 text-brand-600' : 'bg-canvas text-ink-700')}>
+          {peligro ? <AlertTriangle className="size-5" /> : <HelpCircle className="size-5" />}
+        </span>
+        <div className="min-w-0">
+          <h2 id={titulo} className="text-base font-bold">{peligro ? 'Confirmar acción' : 'Confirmar'}</h2>
+          <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-line text-muted">{mensaje}</p>
+        </div>
+      </div>
+      <div className="flex justify-end gap-2 border-t border-line bg-canvas/60 px-6 py-3.5">
+        <button type="button" autoFocus disabled={ocupado} onClick={() => ref.current?.close()} className={btnClass('outline')}>Cancelar</button>
+        <button type="button" disabled={ocupado} onClick={onAceptar} className={btnClass(peligro ? 'danger' : 'primary')}>
+          {ocupado && <LoaderCircle className="size-4 animate-spin" />}{aceptarTexto}
+        </button>
+      </div>
+    </dialog>
+  )
+}
+
 /**
  * Botón de envío de formularios. Con `confirm`, antes de enviar muestra un modal propio del sistema
  * (centrado, con fondo oscuro, Esc para cancelar) en lugar del aviso del navegador.
@@ -28,7 +65,6 @@ export function SubmitButton({ children, variant = 'primary', size = 'md', class
   // formulario de edición con cambios sin guardar: se pueden descartar
   const cancelar = useContext(CancelarFormulario)
   const conCambios = !!soloConCambios && !apagado && !pending && !!cancelar
-  const titulo = useId()
 
   function aceptar() {
     dialogo.current?.close()
@@ -58,35 +94,14 @@ export function SubmitButton({ children, variant = 'primary', size = 'md', class
           e.preventDefault()
           dialogo.current?.showModal()
         }}
-        className={cn(btnClass(variant, size), apagado && '!border-transparent !bg-[#e7e2db] !text-[#8a8178] !shadow-none !opacity-100', className)}
+        className={cn(btnClass(variant, size), apagado && APAGADO, className)}
       >
         {pending && <LoaderCircle className="size-4 animate-spin" />}
         {children}
       </button>
       </Junto>
 
-      {confirm && (
-        <dialog
-          ref={dialogo}
-          aria-labelledby={titulo}
-          onClick={(e) => { if (e.target === dialogo.current) dialogo.current?.close() }}
-          className="m-auto w-[min(440px,calc(100vw-32px))] rounded-2xl border border-line bg-white p-0 text-ink-900 shadow-2xl backdrop:bg-ink-950/50 backdrop:backdrop-blur-[2px]"
-        >
-          <div className="flex gap-4 p-6">
-            <span className={cn('grid size-10 shrink-0 place-items-center rounded-full', peligro ? 'bg-brand-50 text-brand-600' : 'bg-canvas text-ink-700')}>
-              {peligro ? <AlertTriangle className="size-5" /> : <HelpCircle className="size-5" />}
-            </span>
-            <div className="min-w-0">
-              <h2 id={titulo} className="text-base font-bold">{peligro ? 'Confirmar acción' : 'Confirmar'}</h2>
-              <p className="mt-1.5 text-sm leading-relaxed whitespace-pre-line text-muted">{confirm}</p>
-            </div>
-          </div>
-          <div className="flex justify-end gap-2 border-t border-line bg-canvas/60 px-6 py-3.5">
-            <button type="button" autoFocus onClick={() => dialogo.current?.close()} className={btnClass('outline')}>Cancelar</button>
-            <button type="button" onClick={aceptar} className={btnClass(peligro ? 'danger' : 'primary')}>Sí, continuar</button>
-          </div>
-        </dialog>
-      )}
+      {confirm && <ConfirmarDialogo ref={dialogo} mensaje={confirm} peligro={peligro} onAceptar={aceptar} />}
     </>
   )
 }

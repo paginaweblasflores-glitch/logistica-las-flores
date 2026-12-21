@@ -34,8 +34,8 @@ export function NombrePersonal({ id, nombre }: { id: string; nombre: string }) {
     <ActionForm action={editarPersonal} onSuccess={() => setEditando(false)} className="flex min-w-0 flex-1 items-center gap-2">
       <input type="hidden" name="id" value={id} />
       <input name="nombre" defaultValue={nombre} required autoFocus autoComplete="off" aria-label="Apellidos y nombres" className="field h-9 min-w-0 flex-1 uppercase" />
-      <SubmitButton size="sm"><Check className="size-4" /> Guardar</SubmitButton>
-      <button type="button" onClick={() => setEditando(false)} className={btnClass('ghost', 'sm')} title="Cancelar"><X className="size-4" /></button>
+      <SubmitButton size="sm" soloConCambios><Check className="size-4" /> Guardar</SubmitButton>
+      <button type="button" onClick={() => setEditando(false)} className={btnClass('ghost', 'sm')} title="Cerrar"><X className="size-4" /></button>
     </ActionForm>
   )
 }
