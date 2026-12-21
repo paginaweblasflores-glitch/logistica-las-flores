@@ -12,8 +12,7 @@ export default async function NuevoUtensilioPage({ searchParams }: { searchParam
   const volver = jefe ? '/utensilios' : `/utensilios?area=${area.id}`
   return (
     <>
-      <PageHeader title={`Agregar utensilio · ${area.nombre}`} back={{ href: volver, label: 'Utensilios' }}
-        description="Su cantidad se escribe en el conteo." />
+      <PageHeader title={`Agregar utensilio · ${area.nombre}`} back={{ href: volver, label: 'Utensilios' }} />
       <FichaUtensilio area={area.id} volver={volver} />
     </>
   )

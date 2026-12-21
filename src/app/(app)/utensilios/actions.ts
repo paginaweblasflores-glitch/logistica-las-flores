@@ -6,24 +6,62 @@ import { createClient } from '@/lib/supabase/server'
 import { run, check, type ActionResult } from '@/lib/actions'
 
 const txt = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim()
+/** null = no se escribió; false = no válida */
+const leerCantidad = (fd: FormData) => { const v = txt(fd, 'cantidad'); if (v === '') return null; const n = Number(v); return Number.isInteger(n) && n >= 0 ? n : false }
+const leerCosto = (fd: FormData) => { const v = txt(fd, 'costo'); if (v === '') return null; const n = Number(v); return n >= 0 ? n : false }
 
 /** El jefe agrega o corrige un utensilio de su área (Logística también puede corregir). */
 export async function guardarUtensilio(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     const id = txt(fd, 'id') || null
     const supabase = await createClient()
-    check(await supabase.rpc('fn_ut_guardar_utensilio', {
+    const cantidad = leerCantidad(fd), costo = leerCosto(fd)
+    if (cantidad === false) return { error: 'La cantidad debe ser un número entero (0 o más).' }
+    if (costo === false) return { error: 'Escriba un precio válido.' }
+    const uid = check(await supabase.rpc('fn_ut_guardar_utensilio', {
       p_id: id, p_area: txt(fd, 'area') || null, p_nombre: txt(fd, 'nombre'),
       p_especificacion: txt(fd, 'especificacion'), p_marca: txt(fd, 'marca'), p_ubicacion: txt(fd, 'ubicacion'),
       p_foto: txt(fd, 'foto') || null,
-    }))
+    })) as string
+    // cantidad y precio: solo si se escribieron o cambiaron (la cantidad queda registrada como corrección)
+    const precioCambio = txt(fd, 'costo') !== txt(fd, 'costo_antes')
+    await Promise.all([
+      cantidad !== null ? supabase.rpc('fn_ut_poner_cantidad', { p_utensilio: uid, p_cantidad: cantidad }).then(check) : null,
+      precioCambio ? supabase.rpc('fn_ut_fijar_costo', { p_utensilio: uid, p_costo: costo }).then(check) : null,
+    ])
     revalidatePath('/utensilios')
-    if (!id) return { message: 'Utensilio agregado. Escriba su cantidad en el próximo conteo.' }
-    return { message: 'Cambios guardados.' }
+    return { message: id ? 'Cambios guardados.' : 'Utensilio agregado.' }
   })
 }
 
-/** Fernanda fija el costo de un utensilio (rige desde ahora). */
+/** Desde la lista: la cantidad (y el precio, si lo sabe) de un utensilio que aún no la tiene; o solo el precio. */
+export async function ponerCantidadPrecio(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const id = txt(fd, 'id'), cantidad = leerCantidad(fd), costo = leerCosto(fd)
+    if (cantidad === false) return { error: 'La cantidad debe ser un número entero (0 o más).' }
+    if (costo === false) return { error: 'Escriba un precio válido.' }
+    if (cantidad === null && costo === null) return { error: 'Escriba la cantidad.' }
+    const supabase = await createClient()
+    await Promise.all([
+      cantidad !== null ? supabase.rpc('fn_ut_poner_cantidad', { p_utensilio: id, p_cantidad: cantidad }).then(check) : null,
+      costo !== null ? supabase.rpc('fn_ut_fijar_costo', { p_utensilio: id, p_costo: costo }).then(check) : null,
+    ])
+    revalidatePath('/utensilios')
+    return { message: 'Guardado.' }
+  })
+}
+
+/** Dar de baja: deja de salir en la lista, el conteo y las roturas (su historial queda). */
+export async function darDeBaja(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const supabase = await createClient()
+    check(await supabase.rpc('fn_ut_dar_de_baja', { p_utensilio: txt(fd, 'id') }))
+    revalidatePath('/utensilios')
+    return { message: 'Utensilio dado de baja.' }
+  })
+}
+
+/** Logística corrige el costo desde la lista (rige desde ahora). */
 export async function fijarCosto(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     const valor = txt(fd, 'costo')

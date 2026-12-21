@@ -6,9 +6,11 @@ import { SubmitButton } from '@/components/submit-button'
 import { guardarUtensilio } from './actions'
 import { SubirFoto } from './foto'
 
-type Datos = { id?: string; nombre?: string; especificacion?: string | null; marca?: string | null; ubicacion?: string | null; foto?: string | null }
+type Datos = { id?: string; nombre?: string; especificacion?: string | null; marca?: string | null; ubicacion?: string | null; foto?: string | null
+  stock?: number; costo?: number | null; contado_at?: string | null }
 
-/** Agregar o corregir un utensilio del área: nombre, especificación, marca, ubicación y foto. */
+/** Agregar o corregir un utensilio del área: nombre, especificación, marca, ubicación, foto, cantidad y precio.
+ *  Cambiar la cantidad queda registrado como corrección (con lo que había antes). */
 export function FichaUtensilio({ area, datos = {}, volver }: { area: string; datos?: Datos; volver: string }) {
   const router = useRouter()
   return (
@@ -33,6 +35,17 @@ export function FichaUtensilio({ area, datos = {}, volver }: { area: string; dat
         <span className="label">Ubicación</span>
         <input name="ubicacion" defaultValue={datos.ubicacion ?? ''} placeholder="Dónde se guarda" className="field uppercase" />
       </label>
+      <div className="grid grid-cols-2 gap-4">
+        <label className="block">
+          <span className="label">Cantidad</span>
+          <input name="cantidad" type="number" inputMode="numeric" min="0" step="1" defaultValue={datos.contado_at ? datos.stock : ''} className="field text-right" />
+        </label>
+        <label className="block">
+          <span className="label">Precio S/</span>
+          <input type="hidden" name="costo_antes" value={datos.costo ?? ''} />
+          <input name="costo" type="number" inputMode="decimal" min="0" step="0.01" defaultValue={datos.costo ?? ''} className="field text-right" />
+        </label>
+      </div>
       <SubirFoto carpeta="catalogo" actual={datos.foto} etiqueta="Foto" />
       <div className="flex justify-end border-t border-line pt-4">
         <SubmitButton>{datos.id ? 'Guardar cambios' : 'Agregar utensilio'}</SubmitButton>
