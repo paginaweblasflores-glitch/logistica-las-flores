@@ -68,7 +68,7 @@ export default async function ReportesPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader title="Reportes e indicadores"
-        description={<>Indicadores oficiales del MOF y comparativo entre negocios · {local ? local.nombre : 'Global'} · {fmtDate(periodo.desde)} – {fmtDate(periodo.hasta)}</>}
+        description={<>{local ? local.nombre : 'Global'} · {fmtDate(periodo.desde)} – {fmtDate(periodo.hasta)}</>}
         actions={<>
           {/* las compras del mes de cada empresa, para el directorio (PDF + anexo en Excel) */}
           <LinkButton href="/reportes/directorio" variant="outline"><Landmark className="size-4" /> Informe al Directorio</LinkButton>

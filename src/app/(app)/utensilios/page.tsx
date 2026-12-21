@@ -68,9 +68,6 @@ export default async function UtensiliosPage({ searchParams }: { searchParams: P
     <>
       <PageHeader
         title={jefe ? `Utensilios · ${area.nombre}` : 'Utensilios por área'}
-        description={jefe
-          ? undefined
-          : 'El stock real de cada área (del último conteo de su jefe). Usted fija el costo: se usa para los descuentos.'}
         actions={jefe ? <>
           <LinkButton href="/utensilios/conteo"><ClipboardCheck className="size-4" /> Hacer conteo</LinkButton>
           <LinkButton href="/utensilios/nuevo" variant="outline"><Plus className="size-4" /> Agregar utensilio</LinkButton>
@@ -78,14 +75,9 @@ export default async function UtensiliosPage({ searchParams }: { searchParams: P
       />
       {!jefe && <ChipsArea areas={areas} actual={area.id} ruta="/utensilios" />}
 
-      {conteo > 0 && <div className="mb-4"><Note>Conteo guardado: {conteo} utensilio(s) con su stock real.</Note></div>}
-      {jefe && sinContar > 0 && (
-        <div className="mb-4"><Note tone="warn">
-          {sinContar} utensilio(s) sin cantidad: escríbala en la lista o <Link href="/utensilios/conteo" className="enlace">haga el conteo</Link>.
-        </Note></div>
-      )}
+      {conteo > 0 && <div className="mb-4"><Note>Conteo guardado.</Note></div>}
       {!jefe && sinCosto > 0 && (
-        <div className="mb-4"><Note tone="warn">{sinCosto} utensilio(s) de {area.nombre} sin costo: escríbalo en la columna «Precio» (sin costo, la rotura no se descuenta).</Note></div>
+        <div className="mb-4"><Note tone="warn">{sinCosto} utensilio(s) sin precio: sin precio no se descuentan sus roturas.</Note></div>
       )}
 
       {reponer.size > 0 && (
@@ -175,7 +167,6 @@ export default async function UtensiliosPage({ searchParams }: { searchParams: P
             </ul>
           </>
         ) : <EmptyState title={q ? 'Ningún utensilio con ese nombre' : 'Sin utensilios'}
-                        description={q ? undefined : 'Agregue los utensilios del área y luego haga el primer conteo.'}
                         action={q ? undefined : <LinkButton href={jefe ? '/utensilios/nuevo' : `/utensilios/nuevo?area=${area.id}`}><Plus className="size-4" /> Agregar utensilio</LinkButton>} />}
       </Section>
     </>

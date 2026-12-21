@@ -53,7 +53,6 @@ export default async function KardexPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader title="Kardex" back={panel === 'almacen' ? { href: '/inventario', label: 'Stock' } : undefined}
-        description={panel === 'almacen' ? 'Historial del producto: todo lo que entró y salió.' : 'Historial de movimientos. Seleccione producto y almacén para ver el Kardex valorizado completo.'}
         actions={<ExportButton filename="kardex" table="v_kardex" dateColumn="fecha" desde={desde} hasta={hasta} order="fecha" desc
           pie={saldoFinal !== null ? [['Stock total', `${fmtQty(saldoFinal)} ${plural(unidadNombre || prod?.unidad || '', saldoFinal)}`]] : undefined}
           filters={{ producto_id: producto || undefined, almacen_id: almacen || undefined, local_id: !almacen ? local?.id : undefined }}

@@ -67,8 +67,7 @@ export default async function ResumenAlmacenesPage({ searchParams }: { searchPar
 
   return (
     <>
-      <PageHeader title="Resumen de almacenes"
-        description="Lo que importa de cada almacén para supervisar: valor, stock mínimo, consumo por área y mermas. Cada movimiento en detalle está en el Kardex." />
+      <PageHeader title="Resumen de almacenes" />
       <FilterBar>
         <FiltroFechas desde={desde} hasta={hasta} />
       </FilterBar>

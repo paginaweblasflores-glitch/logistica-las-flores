@@ -87,7 +87,7 @@ export function SubirFoto({ carpeta, actual, etiqueta = 'Foto (opcional)' }: { c
             )}
           </div>
           <p className="mt-2 text-xs text-muted">
-            {subiendo ? 'Subiendo…' : 'También puede arrastrar la imagen a este recuadro o pegarla con Ctrl+V.'}
+            {subiendo ? 'Subiendo…' : ''}
           </p>
           {estado === 'error' && <p className="mt-1 text-sm text-brand-700">{error}</p>}
         </div>

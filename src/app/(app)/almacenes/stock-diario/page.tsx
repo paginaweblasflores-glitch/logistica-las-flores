@@ -30,7 +30,7 @@ export default async function StockDiarioPage({ searchParams }: { searchParams: 
 
   return (
     <>
-      <PageHeader title="Stock del día" description="El stock completo que cada almacén envía cada mañana, antes de registrar sus movimientos. Haga clic en un envío para verlo o descargarlo en Excel." />
+      <PageHeader title="Stock del día" />
       <div className="mb-5 flex flex-wrap gap-2">
         {almacenes.map((a) => {
           const e = deHoy.get(a.id)

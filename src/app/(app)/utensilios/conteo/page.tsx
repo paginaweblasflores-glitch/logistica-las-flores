@@ -20,8 +20,7 @@ export default async function ConteoPage() {
   const lista = (data ?? []).map((u) => ({ ...u, foto: fotoUtensilio(u.foto) }))
   return (
     <>
-      <PageHeader title={`Conteo · ${area.nombre}`} back={{ href: '/utensilios', label: 'Mis utensilios' }}
-        description="Lo que escriba pasa a ser el stock real; lo que deje en blanco no cambia. Si falta algo, indique si fue rotura (y quién) u otro motivo." />
+      <PageHeader title={`Conteo · ${area.nombre}`} back={{ href: '/utensilios', label: 'Mis utensilios' }} />
       <FormConteo area={area.id} lista={lista} personal={(ps ?? []).map((p) => p.nombre)} />
     </>
   )

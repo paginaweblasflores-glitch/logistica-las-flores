@@ -53,7 +53,6 @@ export function ResumenCompra({ c, lineas, fletes, negocio, localCodigo, proveed
   return (
     <>
       <PageHeader title={`${directo ? 'Ingreso' : 'Compra'} ${c.numero}`} back={volver ?? { href: '/compras', label: almacen ? 'Recepción de compras' : 'Compras' }}
-        description={directo ? 'Ingreso directo del almacén (sin orden de compra). Este es su resumen.' : 'Compra cerrada: la mercadería ya llegó. Este es su resumen final.'}
         actions={<>
           <EstadoBadge estado={c.estado} />
           {requerimiento && <LinkButton href={`/requerimientos/${requerimiento.id}`} variant="outline">Ver requerimiento {requerimiento.numero}</LinkButton>}

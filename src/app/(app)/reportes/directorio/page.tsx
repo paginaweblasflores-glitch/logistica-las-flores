@@ -55,7 +55,6 @@ export default async function InformeDirectorioPage({ searchParams }: { searchPa
   return (
     <>
       <PageHeader title="Informe al Directorio" back={{ href: '/reportes', label: 'Reportes' }}
-        description="Compras del mes por empresa (todos sus almacenes). Se llena día a día y se cierra solo el último día del mes."
         actions={<>
           <PrintButton label="Imprimir / PDF" />
           <ExcelDirectorio localId={negocio.id} ruc={negocio.ruc ?? '—'} razon={negocio.razon_social ?? negocio.nombre} desde={desde} hasta={hasta} etiqueta={etiqueta} estado={estado} />

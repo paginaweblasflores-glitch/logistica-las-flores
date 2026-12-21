@@ -20,7 +20,7 @@ export default async function NuevoRequerimientoPage() {
   return (
     <>
       <PageHeader title="Solicitud de requerimiento de bienes y materiales" back={{ href: '/requerimientos', label: 'Requerimientos' }}
-        description={panel === 'area' ? 'Llene la solicitud, fírmela y envíela a Logística. Podrá ver aquí si fue aprobada.' : undefined} />
+        />
       <ActionForm action={crearRequerimiento} className="space-y-5">
         <Borrador clave={await claveBorrador('req', 'area')}>
         <Section title="Solicitud de requerimiento">

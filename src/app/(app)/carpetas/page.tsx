@@ -64,7 +64,7 @@ export default async function CarpetasPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Carpetas de compra" description="Las compras que llegaron en el mes: registre el comprobante de cada una y revise sus documentos."
+      <PageHeader title="Carpetas de compra"
         actions={
           <ExportButton filename={`registro_compras_${local?.codigo ?? 'todos'}_${mes}`} table="v_registro_compras" order="fecha_emision" label="Excel del mes"
             filters={{ local_id: local?.id, periodo: mes, estado_contable: 'registrado' }}

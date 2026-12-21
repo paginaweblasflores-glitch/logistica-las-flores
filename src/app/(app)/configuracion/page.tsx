@@ -34,7 +34,7 @@ export default async function ConfiguracionPage() {
 
   return (
     <>
-      <PageHeader title="Configuración" description="Metas de los indicadores, cierre de periodos, usuarios y catálogos base." />
+      <PageHeader title="Configuración" />
       <div className="grid gap-5 xl:grid-cols-2">
         <Section icon={Settings} title="Metas y parámetros">
           <ActionForm action={guardarParametros} className="space-y-3">

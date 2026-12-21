@@ -80,7 +80,7 @@ export async function FormularioCompraBoleta({ tabs, compraId }: { tabs?: React.
     return (
       <>
         <PageHeader title={titulo} back={{ href: '/entradas', label: 'Entradas' }}
-          description={`Llegada de ${elegida.requerimiento?.numero ?? elegida.numero}${elegida.proveedor ? ` · ${elegida.proveedor.razon_social}` : ''}. Lo pedido ya está cargado y el precio viene sugerido: corrija lo que llegó y el precio solo si la boleta trae otro.`} />
+          description={`Llegada de ${elegida.requerimiento?.numero ?? elegida.numero}${elegida.proveedor ? ` · ${elegida.proveedor.razon_social}` : ''}`} />
         <AvisoStockDia compacto />
         {lista}
         <Section title="Productos que llegaron y datos de la boleta">

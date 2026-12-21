@@ -65,7 +65,6 @@ export default async function ReporteUtensiliosPage({ searchParams }: { searchPa
   return (
     <>
       <PageHeader title={`Reporte del mes · ${titulo}`}
-        description="Roturas, descuento de cada colaborador y stock actualizado. Es el reporte que se enviaba el día 1."
         actions={<>
           <ReportExport archivo={`Utensilios_${titulo.replace(/\s+/g, '_')}_${mes}`} hojas={[
             { nombre: 'Descuentos', filas: personas.map((p) => ({ 'Área': p.area, Colaborador: p.colaborador, Roturas: p.roturas, 'Total a descontar (S/)': Math.round(p.monto * 100) / 100 })) },
@@ -89,10 +88,10 @@ export default async function ReporteUtensiliosPage({ searchParams }: { searchPa
 
       <div className="mb-4">
         {abierto
-          ? <Note>{nombreMes(mes)} sigue abierto: se cierra solo el {cierre}. Hasta entonces los montos pueden cambiar.</Note>
+          ? <Note>{nombreMes(mes)} sigue abierto hasta el {cierre}: los montos pueden cambiar.</Note>
           : <Note>{nombreMes(mes)} está cerrado: estos montos ya son los del descuento.</Note>}
       </div>
-      {sinCosto > 0 && <div className="mb-4"><Note tone="warn">{sinCosto} rotura(s) sin costo: el utensilio no tiene costo fijado{abierto ? ' (Logística lo fija en Utensilios por área)' : ''}.</Note></div>}
+      {sinCosto > 0 && <div className="mb-4"><Note tone="warn">{sinCosto} rotura(s) sin precio: no se descuentan hasta que el utensilio tenga precio.</Note></div>}
 
       <Section icon={BadgeMinus} title={`Descuentos · ${nombreMes(mes)}`} className="mb-5" bodyClassName="p-0"
         stats={[{ label: 'Total a descontar', value: fmtSoles(totalDescuento) }]}>

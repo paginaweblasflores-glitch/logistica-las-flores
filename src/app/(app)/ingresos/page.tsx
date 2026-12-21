@@ -98,9 +98,6 @@ export default async function IngresosPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHeader title={almacen ? 'Ingresos del almacén' : 'Ingresos de almacén'}
-        description={almacen
-          ? 'Todo lo que entró a su almacén con su precio y comprobante: compras recibidas e ingresos directos.'
-          : 'Lo que registra cada almacén al recibir, con la boleta: precio unitario, total, proveedor y comprobante. Aquí se supervisa que cuadre.'}
         actions={<>
           <ExportButton filename="ingresos_almacen" table="v_ingreso_almacen" order="fecha_ingreso" dateColumn="fecha_ingreso" desde={desde} hasta={hasta}
             filters={{ local_id: local?.id, almacen_id: almacenId || undefined, fuera_de_catalogo: 'false' }}

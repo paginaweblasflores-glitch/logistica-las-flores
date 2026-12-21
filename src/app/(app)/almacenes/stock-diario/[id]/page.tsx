@@ -41,7 +41,7 @@ export default async function StockDiaPage({ params }: { params: Promise<{ id: s
   return (
     <>
       <PageHeader title={`Stock del ${fmtDate(rep.fecha)} · ${rep.almacen.nombre}`} back={{ href: '/almacenes/stock-diario', label: 'Stock del día' }}
-        description={`Enviado a las ${hora} · es el stock de ese momento, antes de los movimientos del día.`}
+        description={`Enviado a las ${hora}`}
         actions={<ExportButton filename={`stock_${rep.almacen.nombre}_${rep.fecha}`} table="reporte_stock_detalle" filters={{ reporte_id: id }} order="producto"
           columns={{ codigo_almacen: 'Cód.', producto: 'Producto', categoria: 'Categoría', unidad: 'Unidad', cantidad: 'Cantidad', costo_promedio: 'Costo promedio', valor: 'Valor' }} />} />
       <Section icon={Boxes} title="Productos" bodyClassName="p-0"
