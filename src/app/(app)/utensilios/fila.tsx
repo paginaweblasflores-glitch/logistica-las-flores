@@ -6,15 +6,14 @@ import { LoaderCircle, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { ProductoFoto } from '@/components/producto-foto'
 import { btnClass } from '@/components/ui'
-import { APAGADO, ConfirmarDialogo } from '@/components/submit-button'
-import { cn } from '@/lib/utils'
+import { ConfirmarDialogo } from '@/components/submit-button'
 import { fmtDate, fmtInt, fmtSoles } from '@/lib/format'
 import { darDeBajaEnLista, guardarCantidadEnLista, guardarPrecioEnLista } from './actions'
 
 export type UtensilioLista = { id: string; nombre: string; especificacion: string | null; marca: string | null; ubicacion: string | null
   foto: string | null; costo: number | null; stock: number; contado_at: string | null }
 
-const COLUMNAS = 'md:grid-cols-[minmax(9rem,1.3fr)_minmax(7rem,1fr)_7rem_10rem_8rem_5.5rem]'
+const COLUMNAS = 'md:grid-cols-[minmax(9rem,1.3fr)_minmax(7rem,1fr)_7rem_10.5rem_9rem_5.5rem]'
 
 /**
  * Lista de utensilios del área. Una sola lista para computadora y celular (antes se dibujaba dos veces), y cada
@@ -108,7 +107,7 @@ const Fila = memo(function Fila({ inicial, precioEditable, pedirBaja }: {
       <span className="hidden text-xs md:block">{u.ubicacion ?? '—'}</span>
 
       {/* cantidad: se escribe una vez; luego queda fija (se cambia con «Editar» o con el conteo) */}
-      <span className="flex items-center gap-2 md:justify-end">
+      <span className="flex items-center gap-1.5 md:justify-end">
         {u.contado_at ? (
           <span className="text-right leading-tight">
             <span className="text-[15px] font-bold tabular"><span className="text-xs font-normal text-muted md:hidden">Cantidad </span>{fmtInt(u.stock)}</span>
@@ -116,12 +115,14 @@ const Fila = memo(function Fila({ inicial, precioEditable, pedirBaja }: {
           </span>
         ) : <>
           <input type="number" inputMode="numeric" min="0" step="1" value={cant} onChange={(e) => setCant(e.target.value)}
-                 onKeyDown={(e) => { if (e.key === 'Enter') guardarCantidad() }} placeholder="Cantidad"
-                 aria-label={`Cantidad de ${u.nombre}`} className="field h-9 w-24 text-right" />
-          <button type="button" disabled={guardandoCant || cant.trim() === ''} onClick={guardarCantidad}
-                  className={cn(btnClass('primary', 'sm'), cant.trim() === '' && APAGADO)}>
-            {guardandoCant ? <LoaderCircle className="size-3.5 animate-spin" /> : 'Guardar'}
-          </button>
+                 onKeyDown={(e) => { if (e.key === 'Enter' && cant.trim() !== '') guardarCantidad() }} placeholder="Cantidad"
+                 aria-label={`Cantidad de ${u.nombre}`} className="field h-8 w-24 text-right" />
+          {/* «Guardar» aparece solo cuando se escribió algo (igual que el precio) */}
+          {cant.trim() !== '' && (
+            <button type="button" disabled={guardandoCant} onClick={guardarCantidad} className={btnClass('outline', 'sm')}>
+              {guardandoCant ? <LoaderCircle className="size-3.5 animate-spin" /> : 'Guardar'}
+            </button>
+          )}
         </>}
       </span>
 
@@ -130,7 +131,7 @@ const Fila = memo(function Fila({ inicial, precioEditable, pedirBaja }: {
         {precioEditable ? <>
           <input type="number" inputMode="decimal" step="0.01" min="0" value={precio} onChange={(e) => setPrecio(e.target.value)}
                  onKeyDown={(e) => { if (e.key === 'Enter' && precioCambio) guardarPrecio() }} placeholder="S/"
-                 aria-label={`Precio de ${u.nombre}`} className="field h-8 w-24 text-right" />
+                 aria-label={`Precio de ${u.nombre}`} className="field h-8 w-20 text-right" />
           {precioCambio && (
             <button type="button" disabled={guardandoPrecio} onClick={guardarPrecio} className={btnClass('outline', 'sm')}>
               {guardandoPrecio ? <LoaderCircle className="size-3.5 animate-spin" /> : 'Guardar'}
