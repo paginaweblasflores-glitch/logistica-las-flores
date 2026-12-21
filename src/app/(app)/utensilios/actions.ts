@@ -70,6 +70,14 @@ export async function agregarPersonal(_: ActionResult, fd: FormData): Promise<Ac
     return { message: 'Agregado a la lista.' }
   })
 }
+export async function editarPersonal(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const supabase = await createClient()
+    check(await supabase.rpc('fn_ut_editar_personal', { p_id: txt(fd, 'id'), p_nombre: txt(fd, 'nombre') }))
+    revalidatePath('/utensilios', 'layout')
+    return { message: 'Nombre corregido.' }
+  })
+}
 export async function quitarPersonal(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     const supabase = await createClient()

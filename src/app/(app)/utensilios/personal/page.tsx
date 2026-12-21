@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { sp } from '@/lib/utils'
 import { fmtInt } from '@/lib/format'
 import { PageHeader, Section, EmptyState, FilterBar, FilterField } from '@/components/ui'
-import { AgregarPersonal, QuitarPersonal } from './formularios'
+import { AgregarPersonal, NombrePersonal, QuitarPersonal } from './formularios'
 
 export const metadata = { title: 'Personal' }
 
@@ -30,7 +30,7 @@ export default async function PersonalPage({ searchParams }: { searchParams: Pro
             {lista.map((p, i) => (
               <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
                 <span className="w-7 shrink-0 text-xs text-muted tabular">{i + 1}</span>
-                <span className="min-w-0 flex-1 text-sm font-semibold text-ink-900">{p.nombre}</span>
+                <NombrePersonal id={p.id} nombre={p.nombre} />
                 <QuitarPersonal id={p.id} nombre={p.nombre} />
               </li>
             ))}
