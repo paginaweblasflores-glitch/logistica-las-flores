@@ -1,7 +1,7 @@
-import { BadgeMinus, GlassWater, Package } from 'lucide-react'
+import { BadgeMinus, GlassWater } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { fmtDate, fmtInt, fmtSoles, hoyLima, MESES } from '@/lib/format'
-import { fotoUtensilio, mesAbierto, mesSiguiente, nombreMes } from '@/lib/utensilios'
+import { mesAbierto, mesSiguiente, nombreMes } from '@/lib/utensilios'
 import { sp } from '@/lib/utils'
 import { PageHeader, Section, Table, Th, Td, Badge, EmptyState, FilterBar, FilterField, Note } from '@/components/ui'
 import { ActionForm } from '@/components/action-form'
@@ -112,37 +112,27 @@ export default async function ReporteUtensiliosPage({ searchParams }: { searchPa
         ) : <EmptyState title="Sin descuentos en el mes" />}
       </Section>
 
-      <Section icon={GlassWater} title="Roturas" className="mb-5" bodyClassName="p-0"
+      <Section icon={GlassWater} title="Roturas" bodyClassName="p-0"
         stats={[{ label: 'Roturas', value: fmtInt(roturas.length) }, { label: 'Pérdida', value: fmtSoles(totalRoturas) }]}>
         {roturas.length ? (
           <Table>
-            <thead><tr><Th>Fecha</Th>{!area && <Th>Área</Th>}<Th>Utensilio</Th><Th right>Cant.</Th><Th right>Costo</Th><Th right>Total</Th>
-              <Th>Paga</Th><Th right>Cada uno</Th><Th>Observación</Th>{jefe && abierto && <Th className="no-print" />}</tr></thead>
+            <thead><tr><Th>Fecha</Th>{!area && <Th>Área</Th>}<Th>Utensilio</Th><Th right>Cant.</Th><Th right>Total</Th><Th>Responsables</Th>{jefe && abierto && <Th className="no-print" />}</tr></thead>
             <tbody>
               {roturas.map((r) => {
                 const q = quienes.get(r.id) ?? []
-                const foto = fotoUtensilio(r.foto)
-                return (
+                        return (
                   <tr key={r.id}>
                     <Td className="tabular">{fmtDate(r.fecha)}</Td>
                     {!area && <Td className="text-xs">{r.area.nombre}</Td>}
                     <Td className="font-semibold">{r.utensilio.nombre}</Td>
                     <Td right>{fmtInt(r.cantidad)}</Td>
-                    <Td right>{r.costo === null ? <Badge tone="amber">Sin costo</Badge> : fmtSoles(r.costo)}</Td>
-                    <Td right className="font-semibold">{fmtSoles(r.total)}</Td>
-                    <Td className="max-w-64 text-xs">
-                      {r.reconocida ? <Badge tone="blue">Reconoció</Badge> : q.length > 1 ? <Badge tone="violet">Entre {q.length}</Badge> : null}{' '}
-                      {q.map((x) => x.colaborador).join(', ')}
-                    </Td>
-                    <Td right>{q[0] ? fmtSoles(q[0].monto) : '—'}</Td>
-                    <Td className="max-w-56 text-xs text-muted">
-                      {r.observacion ?? ''}{foto && <> <a href={foto} target="_blank" rel="noreferrer" className="enlace no-print">Ver foto</a></>}
-                    </Td>
+                    <Td right className="font-semibold">{r.costo === null ? <Badge tone="amber">Sin precio</Badge> : fmtSoles(r.total)}</Td>
+                    <Td className="max-w-72 text-xs">{q.map((x) => x.colaborador).join(', ')}</Td>
                     {jefe && abierto && (
                       <Td className="no-print">
                         <ActionForm action={anularRotura}>
                           <input type="hidden" name="id" value={r.id} />
-                          <SubmitButton size="sm" variant="danger" confirm={`¿Anular la rotura de ${r.cantidad} ${r.utensilio.nombre}? El stock vuelve a sumar.`}>Anular</SubmitButton>
+                          <SubmitButton size="sm" variant="danger" confirm={`¿Anular la rotura de ${r.cantidad} ${r.utensilio.nombre}? Se quita el descuento.`}>Anular</SubmitButton>
                         </ActionForm>
                       </Td>
                     )}
@@ -154,24 +144,6 @@ export default async function ReporteUtensiliosPage({ searchParams }: { searchPa
         ) : <EmptyState title="Sin roturas en el mes" />}
       </Section>
 
-      <Section icon={Package} title="Stock actualizado (hoy)" bodyClassName="p-0"
-        stats={[{ label: 'Utensilios', value: fmtInt(stock.length) }, { label: 'Sin contar', value: fmtInt(stock.filter((s) => !s.contado_at).length) }]}>
-        {stock.length ? (
-          <Table>
-            <thead><tr>{!area && <Th>Área</Th>}<Th>Utensilio</Th><Th right>Stock</Th><Th>Último conteo</Th></tr></thead>
-            <tbody>
-              {stock.map((s) => (
-                <tr key={s.id}>
-                  {!area && <Td className="text-xs">{s.area.nombre}</Td>}
-                  <Td><span className="font-semibold">{s.nombre}</span>{s.especificacion && <span className="block text-xs text-muted">{s.especificacion}</span>}</Td>
-                  <Td right className="font-bold">{s.contado_at ? fmtInt(s.stock) : <Badge tone="amber">Sin contar</Badge>}</Td>
-                  <Td className="text-xs text-muted">{s.contado_at ? fmtDate(s.contado_at) : '—'}</Td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        ) : <EmptyState title="Sin utensilios" />}
-      </Section>
     </>
   )
 }
