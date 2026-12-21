@@ -44,7 +44,8 @@ export function ListaUtensilios({ lista, precioEditable }: { lista: UtensilioLis
       </div>
       <ul className="divide-y divide-line">
         {lista.filter((u) => !quitados.has(u.id)).map((u) => (
-          <Fila key={u.id} inicial={u} precioEditable={precioEditable} pedirBaja={pedirBaja} />
+          // la clave lleva los datos: si cambian en el servidor (p. ej. desde «Editar»), la fila toma los nuevos
+          <Fila key={`${u.id}|${u.stock}|${u.contado_at}|${u.costo}|${u.nombre}|${u.especificacion}|${u.marca}|${u.ubicacion}|${u.foto}`} inicial={u} precioEditable={precioEditable} pedirBaja={pedirBaja} />
         ))}
       </ul>
 

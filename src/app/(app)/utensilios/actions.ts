@@ -82,13 +82,14 @@ export async function guardarConteo(_: ActionResult, fd: FormData): Promise<Acti
 }
 
 /*
- * Desde la lista «Mis utensilios», sin volver a armar la página (responde al instante; la fila se actualiza sola).
+ * Desde la lista «Mis utensilios»: la fila se actualiza sola al instante.
  */
 export async function guardarCantidadEnLista(id: string, cantidad: number): Promise<ActionResult> {
   return run(async () => {
     if (!Number.isInteger(cantidad) || cantidad < 0) return { error: 'La cantidad debe ser un número entero (0 o más).' }
     const supabase = await createClient()
     check(await supabase.rpc('fn_ut_poner_cantidad', { p_utensilio: id, p_cantidad: cantidad }))
+    revalidatePath('/utensilios', 'layout')   // las demás pantallas (conteo, reporte) ven el cambio
     return { ok: true }
   })
 }
@@ -97,6 +98,7 @@ export async function guardarPrecioEnLista(id: string, costo: number | null): Pr
     if (costo !== null && !(costo >= 0)) return { error: 'Escriba un precio válido.' }
     const supabase = await createClient()
     check(await supabase.rpc('fn_ut_fijar_costo', { p_utensilio: id, p_costo: costo }))
+    revalidatePath('/utensilios', 'layout')   // las demás pantallas (conteo, reporte) ven el cambio
     return { ok: true }
   })
 }
@@ -104,6 +106,7 @@ export async function darDeBajaEnLista(id: string): Promise<ActionResult> {
   return run(async () => {
     const supabase = await createClient()
     check(await supabase.rpc('fn_ut_dar_de_baja', { p_utensilio: id }))
+    revalidatePath('/utensilios', 'layout')   // las demás pantallas (conteo, reporte) ven el cambio
     return { ok: true }
   })
 }
