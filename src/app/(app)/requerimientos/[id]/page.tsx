@@ -114,7 +114,7 @@ export default async function RequerimientoPage({ params }: {
           ))}
         </>} />
 
-      <Avance estado={r.estado} cotizacion={!!cotVigente || r.estado === 'en_cotizacion'} />
+      <Avance estado={r.estado} cotizacion={!!cotVigente || r.estado === 'en_cotizacion'} area={panelDe(usuario.rol) === 'area'} />
       {vigentes.length > 1 && r.estado !== 'atendido' && (
         <p className="no-print -mt-2 mb-5 text-sm text-muted">Se compra a {vigentes.length} proveedores: <b>{recibidas} de {vigentes.length} compras recibidas</b>. Pasa a Atendido cuando llegan todas.</p>
       )}
@@ -259,15 +259,15 @@ export default async function RequerimientoPage({ params }: {
     : contenido
 }
 
-/** Barra de avance del requerimiento: Solicitado → Aprobado → (Cotización) → Compra → Atendido. */
-function Avance({ estado, cotizacion }: { estado: string; cotizacion: boolean }) {
+/** Barra de avance del requerimiento: Solicitado → Aprobado → (Cotización) → Compra → Atendido.
+ *  Quien solicita (panel de área) solo ve hasta la aprobación: la compra la sigue Logística. */
+function Avance({ estado, cotizacion, area }: { estado: string; cotizacion: boolean; area: boolean }) {
   if (estado === 'rechazado') return <div className="no-print mb-4"><Note tone="warn">Requerimiento <b>rechazado</b>: no se aprobó ningún producto. Solo puede consultarse.</Note></div>
   const pasos = [
     { key: 'solicitado', label: 'Solicitado' },
     { key: 'aprobado', label: 'Aprobado' },
     ...(cotizacion ? [{ key: 'en_cotizacion', label: 'Cotización' }] : []),
-    { key: 'comprado', label: 'Compra' },
-    { key: 'atendido', label: 'Atendido' },
+    ...(area ? [] : [{ key: 'comprado', label: 'Compra' }, { key: 'atendido', label: 'Atendido' }]),
   ]
   const orden = ['solicitado', 'aprobado', 'en_cotizacion', 'comprado', 'atendido', 'cerrado']
   const actual = orden.indexOf(estado)
@@ -275,7 +275,7 @@ function Avance({ estado, cotizacion }: { estado: string; cotizacion: boolean })
     <ol className="no-print mb-5 flex flex-wrap items-center gap-2 text-xs font-semibold">
       {pasos.map((p, i) => {
         const idx = orden.indexOf(p.key)
-        const hecho = idx < actual || estado === 'atendido' || estado === 'cerrado'
+        const hecho = idx < actual || estado === 'atendido' || estado === 'cerrado' || (area && i === pasos.length - 1 && idx === actual)
         const ahora = idx === actual && !hecho
         return (
           <li key={p.key} className="flex items-center gap-2">
