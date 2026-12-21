@@ -14,7 +14,7 @@ import { darDeBajaEnLista, guardarCantidadEnLista, guardarPrecioEnLista } from '
 export type UtensilioLista = { id: string; nombre: string; especificacion: string | null; marca: string | null; ubicacion: string | null
   foto: string | null; costo: number | null; stock: number; contado_at: string | null }
 
-const COLUMNAS = 'md:grid-cols-[minmax(0,1fr)_8rem_10rem_6.5rem_9rem_5.5rem]'
+const COLUMNAS = 'md:grid-cols-[minmax(9rem,1.3fr)_minmax(7rem,1fr)_7rem_10rem_8rem_5.5rem]'
 
 /**
  * Lista de utensilios del área. Una sola lista para computadora y celular (antes se dibujaba dos veces), y cada
@@ -44,7 +44,7 @@ export function ListaUtensilios({ lista, precioEditable }: { lista: UtensilioLis
   return (
     <>
       <div className={`hidden gap-3 border-b border-line bg-sand px-4 py-2 text-xs font-semibold text-muted md:grid ${COLUMNAS}`}>
-        <span>Utensilio</span><span>Ubicación</span><span className="text-right">Cantidad</span><span>Último conteo</span>
+        <span>Utensilio</span><span>Especificación</span><span>Ubicación</span><span className="text-right">Cantidad</span>
         <span className="text-right">Precio</span><span />
       </div>
       <ul className="divide-y divide-line">
@@ -98,17 +98,22 @@ const Fila = memo(function Fila({ inicial, precioEditable, pedirBaja }: {
       <span className="col-span-2 flex min-w-0 items-center gap-3 md:col-span-1">
         <ProductoFoto src={u.foto} alt={u.nombre} size="md" />
         <span className="min-w-0">
-          <span className="block font-semibold text-ink-900">{u.nombre}</span>
-          {(u.especificacion || u.marca) && <span className="block text-xs text-muted">{[u.especificacion, u.marca].filter(Boolean).join(' · ')}</span>}
-          {u.ubicacion && <span className="block text-xs text-muted md:hidden">{u.ubicacion}</span>}
+          <span className="block font-semibold break-words text-ink-900">{u.nombre}</span>
+          {u.marca && <span className="block text-xs text-muted">{u.marca}</span>}
+          {/* celular: especificación y ubicación debajo del nombre */}
+          {(u.especificacion || u.ubicacion) && <span className="block text-xs text-muted md:hidden">{[u.especificacion, u.ubicacion].filter(Boolean).join(' · ')}</span>}
         </span>
       </span>
+      <span className="hidden text-xs break-words text-ink-700 md:block">{u.especificacion ?? '—'}</span>
       <span className="hidden text-xs md:block">{u.ubicacion ?? '—'}</span>
 
       {/* cantidad: se escribe una vez; luego queda fija (se cambia con «Editar» o con el conteo) */}
       <span className="flex items-center gap-2 md:justify-end">
         {u.contado_at ? (
-          <span className="text-[15px] font-bold tabular"><span className="text-xs font-normal text-muted md:hidden">Cantidad </span>{fmtInt(u.stock)}</span>
+          <span className="text-right leading-tight">
+            <span className="text-[15px] font-bold tabular"><span className="text-xs font-normal text-muted md:hidden">Cantidad </span>{fmtInt(u.stock)}</span>
+            <span className="block text-[11px] text-muted tabular" title="Último conteo">{fmtDate(u.contado_at)}</span>
+          </span>
         ) : <>
           <input type="number" inputMode="numeric" min="0" step="1" value={cant} onChange={(e) => setCant(e.target.value)}
                  onKeyDown={(e) => { if (e.key === 'Enter') guardarCantidad() }} placeholder="Cantidad"
@@ -119,7 +124,6 @@ const Fila = memo(function Fila({ inicial, precioEditable, pedirBaja }: {
           </button>
         </>}
       </span>
-      <span className="hidden text-xs text-muted md:block">{u.contado_at ? fmtDate(u.contado_at) : ''}</span>
 
       {/* precio: lo pone Logística; el jefe del área solo lo ve */}
       <span className="flex items-center justify-end gap-1.5">
