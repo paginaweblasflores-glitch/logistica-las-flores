@@ -9,9 +9,9 @@ import { darDeBaja, ponerCantidadPrecio } from './actions'
  * En la misma fila: la cantidad (si aún no la tiene) y el precio (si aún no lo tiene). Ya guardados, quedan fijos:
  * se cambian con «Editar».
  */
-export function CantidadPrecio({ id, nombre, cantidad, precio }: { id: string; nombre: string; cantidad: boolean; precio: boolean }) {
+export function CantidadPrecio({ id, nombre, cantidad, precio, enLinea }: { id: string; nombre: string; cantidad: boolean; precio: boolean; enLinea?: boolean }) {
   return (
-    <ActionForm action={ponerCantidadPrecio} className="flex flex-wrap items-center gap-2">
+    <ActionForm action={ponerCantidadPrecio} className={`flex items-center gap-2 ${enLinea ? 'flex-nowrap justify-end' : 'flex-wrap'}`}>
       <input type="hidden" name="id" value={id} />
       {cantidad && <input name="cantidad" type="number" inputMode="numeric" min="0" step="1" required placeholder="Cantidad"
                           aria-label={`Cantidad de ${nombre}`} className="field h-9 w-24 text-right" />}

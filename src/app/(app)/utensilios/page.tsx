@@ -126,7 +126,7 @@ export default async function UtensiliosPage({ searchParams }: { searchParams: P
                     {!u.contado_at ? (
                       // sin cantidad: cantidad y precio en la misma fila
                       <Td colSpan={jefe ? 3 : 2} className="text-right">
-                        <span className="inline-flex"><CantidadPrecio id={u.id} nombre={u.nombre} cantidad precio={jefe && u.costo === null} /></span>
+                        <CantidadPrecio id={u.id} nombre={u.nombre} cantidad precio={jefe && u.costo === null} enLinea />
                       </Td>
                     ) : <>
                       <Td right className="text-[15px] font-bold">{fmtInt(u.stock)}</Td>
