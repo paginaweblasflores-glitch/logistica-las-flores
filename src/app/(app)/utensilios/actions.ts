@@ -34,33 +34,6 @@ export async function guardarUtensilio(_: ActionResult, fd: FormData): Promise<A
   })
 }
 
-/** Desde la lista: la cantidad (y el precio, si lo sabe) de un utensilio que aún no la tiene; o solo el precio. */
-export async function ponerCantidadPrecio(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  return run(async () => {
-    const id = txt(fd, 'id'), cantidad = leerCantidad(fd), costo = leerCosto(fd)
-    if (cantidad === false) return { error: 'La cantidad debe ser un número entero (0 o más).' }
-    if (costo === false) return { error: 'Escriba un precio válido.' }
-    if (cantidad === null && costo === null) return { error: 'Escriba la cantidad.' }
-    const supabase = await createClient()
-    await Promise.all([
-      cantidad !== null ? supabase.rpc('fn_ut_poner_cantidad', { p_utensilio: id, p_cantidad: cantidad }).then(check) : null,
-      costo !== null ? supabase.rpc('fn_ut_fijar_costo', { p_utensilio: id, p_costo: costo }).then(check) : null,
-    ])
-    revalidatePath('/utensilios')
-    return { message: 'Guardado.' }
-  })
-}
-
-/** Dar de baja: deja de salir en la lista, el conteo y las roturas (su historial queda). */
-export async function darDeBaja(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  return run(async () => {
-    const supabase = await createClient()
-    check(await supabase.rpc('fn_ut_dar_de_baja', { p_utensilio: txt(fd, 'id') }))
-    revalidatePath('/utensilios')
-    return { message: 'Utensilio dado de baja.' }
-  })
-}
-
 /** Personal (lista común de todas las áreas): agregar o quitar. Logística y los jefes de área. */
 export async function agregarPersonal(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
@@ -87,31 +60,51 @@ export async function quitarPersonal(_: ActionResult, fd: FormData): Promise<Act
   })
 }
 
-/** Logística corrige el costo desde la lista (rige desde ahora). */
-export async function fijarCosto(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  return run(async () => {
-    const valor = txt(fd, 'costo')
-    const costo = valor === '' ? null : Number(valor)
-    if (costo !== null && !(costo >= 0)) return { error: 'Escriba un costo válido.' }
-    const supabase = await createClient()
-    check(await supabase.rpc('fn_ut_fijar_costo', { p_utensilio: txt(fd, 'id'), p_costo: costo }))
-    revalidatePath('/utensilios')
-    return { message: 'Costo guardado.' }
-  })
-}
-
-/** Conteo del área: lo contado pasa a ser el stock real; cada faltante va con su motivo (rotura con responsables, u otro). */
-export async function registrarConteo(_: ActionResult, fd: FormData): Promise<ActionResult> {
+/**
+ * Conteo del área (puede durar días): «Guardar avance» solo guarda lo contado; «Conteo terminado» actualiza el stock,
+ * registra las roturas con su descuento y lo deja en el historial.
+ */
+export async function guardarConteo(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
     type Item = { id: string; contado: number; motivo?: string; explicacion?: string; responsables?: string[] }
     let items: Item[]
     try { items = JSON.parse(txt(fd, 'items') || '[]') } catch { return { error: 'No se pudo leer el conteo: recargue la página.' } }
-    if (!items.length) return { error: 'Escriba la cantidad contada de al menos un utensilio.' }
     if (items.some((x) => !Number.isInteger(x.contado) || x.contado < 0)) return { error: 'Las cantidades deben ser números enteros (0 o más).' }
+    const terminar = txt(fd, 'accion') === 'terminar'
+    if (terminar && !items.length) return { error: 'Escriba la cantidad contada de al menos un utensilio.' }
     const supabase = await createClient()
-    check(await supabase.rpc('fn_ut_registrar_conteo', { p_area: txt(fd, 'area'), p_items: items, p_observacion: txt(fd, 'observacion') || null }))
+    const args = { p_area: txt(fd, 'area'), p_items: items, p_observacion: txt(fd, 'observacion') || null }
+    const id = check(await supabase.rpc(terminar ? 'fn_ut_terminar_conteo' : 'fn_ut_guardar_avance', args)) as string
+    if (!terminar) return { message: 'Avance guardado.' }
     revalidatePath('/utensilios', 'layout')
-    redirect(`/utensilios?conteo=${items.length}`)
+    redirect(`/utensilios/historial/${id}`)
+  })
+}
+
+/*
+ * Desde la lista «Mis utensilios», sin volver a armar la página (responde al instante; la fila se actualiza sola).
+ */
+export async function guardarCantidadEnLista(id: string, cantidad: number): Promise<ActionResult> {
+  return run(async () => {
+    if (!Number.isInteger(cantidad) || cantidad < 0) return { error: 'La cantidad debe ser un número entero (0 o más).' }
+    const supabase = await createClient()
+    check(await supabase.rpc('fn_ut_poner_cantidad', { p_utensilio: id, p_cantidad: cantidad }))
+    return { ok: true }
+  })
+}
+export async function guardarPrecioEnLista(id: string, costo: number | null): Promise<ActionResult> {
+  return run(async () => {
+    if (costo !== null && !(costo >= 0)) return { error: 'Escriba un precio válido.' }
+    const supabase = await createClient()
+    check(await supabase.rpc('fn_ut_fijar_costo', { p_utensilio: id, p_costo: costo }))
+    return { ok: true }
+  })
+}
+export async function darDeBajaEnLista(id: string): Promise<ActionResult> {
+  return run(async () => {
+    const supabase = await createClient()
+    check(await supabase.rpc('fn_ut_dar_de_baja', { p_utensilio: id }))
+    return { ok: true }
   })
 }
 

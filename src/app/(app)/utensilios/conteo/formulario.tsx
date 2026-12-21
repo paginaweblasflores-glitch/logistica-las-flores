@@ -9,11 +9,11 @@ import { Combobox } from '@/components/combobox'
 import { Badge } from '@/components/ui'
 import { fmtSoles } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { registrarConteo } from '../actions'
+import { guardarConteo } from '../actions'
 
 type U = { id: string; nombre: string; especificacion: string | null; marca: string | null; ubicacion: string | null
   foto: string | null; stock: number; contado_at: string | null; costo: number | null }
-type Fila = { contado: string; motivo: '' | 'rotura' | 'otro'; explicacion: string; responsables: string[] }
+export type Fila = { contado: string; motivo: '' | 'rotura' | 'otro'; explicacion: string; responsables: string[] }
 
 /** sin tildes ni mayúsculas, para buscar */
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -32,9 +32,12 @@ const explicada = (u: U, f: Fila) => {
  * Conteo del área: precio, stock, lo contado y la diferencia. Si falta algo, se explica: «Rotura» (con el o los
  * responsables: el descuento sale solo) u «Otro motivo» (se escribe). Lo que se deja en blanco no cambia.
  */
-export function FormConteo({ area, lista, personal }: { area: string; lista: U[]; personal: string[] }) {
+export function FormConteo({ area, lista, personal, guardado, observacion }: {
+  area: string; lista: U[]; personal: string[]; guardado: Record<string, Fila>; observacion: string
+}) {
   const [buscar, setBuscar] = useState('')
-  const [filas, setFilas] = useState<Record<string, Fila>>({})
+  // lo ya guardado del conteo en curso (avance de días anteriores)
+  const [filas, setFilas] = useState<Record<string, Fila>>(guardado)
   const b = norm(buscar.trim())
   const fila = (id: string) => filas[id] ?? VACIA
   // estable: así solo se vuelve a dibujar la fila que cambió (no las 181)
@@ -49,7 +52,7 @@ export function FormConteo({ area, lista, personal }: { area: string; lista: U[]
   })
 
   return (
-    <ActionForm action={registrarConteo} className="card">
+    <ActionForm action={guardarConteo} className="card">
       <input type="hidden" name="area" value={area} />
       <input type="hidden" name="items" value={JSON.stringify(items)} />
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
@@ -71,11 +74,12 @@ export function FormConteo({ area, lista, personal }: { area: string; lista: U[]
         ))}
       </ul>
       <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-line bg-white px-4 py-3">
-        <input name="observacion" placeholder="Observación (opcional)" className="field min-w-56 flex-1" />
+        <input name="observacion" defaultValue={observacion} placeholder="Observación (opcional)" className="field min-w-56 flex-1" />
         {pendientes > 0 && <span className="text-sm font-semibold text-brand-700">{pendientes} faltante(s) sin motivo</span>}
-        <SubmitButton listo={() => escritos.length > 0 && pendientes === 0}
-          confirm={`¿Guardar el conteo? Las cantidades escritas (${escritos.length}) pasan a ser el stock real.`}>
-          Guardar conteo
+        <SubmitButton name="accion" value="avance" variant="outline">Guardar avance</SubmitButton>
+        <SubmitButton name="accion" value="terminar" listo={() => escritos.length > 0 && pendientes === 0}
+          confirm={`¿Dar el conteo por terminado? Las cantidades contadas (${escritos.length} de ${lista.length}) pasan a ser el stock real, se registran las roturas y queda en el historial. Lo no contado no cambia.`}>
+          Conteo terminado
         </SubmitButton>
       </div>
     </ActionForm>

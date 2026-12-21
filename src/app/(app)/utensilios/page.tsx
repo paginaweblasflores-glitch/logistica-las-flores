@@ -1,37 +1,17 @@
-import Link from 'next/link'
 import { ClipboardCheck, Plus, RotateCcw, UtensilsCrossed } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
-import { fmtDate, fmtInt, fmtSoles, hoyLima } from '@/lib/format'
+import { fmtInt, hoyLima } from '@/lib/format'
 import { fotoUtensilio, nombreMes } from '@/lib/utensilios'
 import { sp } from '@/lib/utils'
-import { PageHeader, Section, Table, Th, Td, Badge, EmptyState, FilterBar, FilterField, LinkButton, Note } from '@/components/ui'
-import { ProductoFoto } from '@/components/producto-foto'
-import { ActionForm } from '@/components/action-form'
-import { SubmitButton } from '@/components/submit-button'
+import { PageHeader, Section, Badge, EmptyState, FilterBar, FilterField, LinkButton, Note } from '@/components/ui'
 import { areaElegida, ChipsArea } from './datos'
-import { fijarCosto } from './actions'
-import { BotonBaja, CantidadPrecio } from './fila'
+import { ListaUtensilios } from './fila'
 
 export const metadata = { title: 'Utensilios' }
 
 type U = { id: string; nombre: string; especificacion: string | null; marca: string | null; ubicacion: string | null
   foto: string | null; costo: number | null; stock: number; contado_at: string | null }
 type R = { utensilio_id: string; cantidad: number; costo: number | null; utensilio: { nombre: string } }
-
-/** Precio: lo pone Logística (Fernanda) desde la lista; el jefe del área solo lo ve. */
-function celdaPrecio(jefe: boolean) {
-  return function Precio(u: U) {
-    if (jefe) return u.costo !== null ? fmtSoles(u.costo) : '—'
-    return (
-      <ActionForm action={fijarCosto} className="flex items-center justify-end gap-1.5">
-        <input type="hidden" name="id" value={u.id} />
-        <input name="costo" type="number" step="0.01" min="0" defaultValue={u.costo ?? ''} placeholder="S/"
-               aria-label={`Precio de ${u.nombre}`} className="field h-8 w-24 text-right" />
-        <SubmitButton size="sm" variant="outline" soloConCambios>Guardar</SubmitButton>
-      </ActionForm>
-    )
-  }
-}
 
 export default async function UtensiliosPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const params = await searchParams
@@ -61,8 +41,6 @@ export default async function UtensiliosPage({ searchParams }: { searchParams: P
     x.cantidad += r.cantidad
     reponer.set(r.utensilio_id, x)
   }
-  const conteo = Number(params.conteo || 0)
-  const precioCelda = celdaPrecio(jefe)
 
   return (
     <>
@@ -75,7 +53,6 @@ export default async function UtensiliosPage({ searchParams }: { searchParams: P
       />
       {!jefe && <ChipsArea areas={areas} actual={area.id} ruta="/utensilios" />}
 
-      {conteo > 0 && <div className="mb-4"><Note>Conteo guardado.</Note></div>}
       {!jefe && sinCosto > 0 && (
         <div className="mb-4"><Note tone="warn">{sinCosto} utensilio(s) sin precio: sin precio no se descuentan sus roturas.</Note></div>
       )}
@@ -97,74 +74,7 @@ export default async function UtensiliosPage({ searchParams }: { searchParams: P
         stats={[{ label: 'Utensilios', value: fmtInt(lista.length) }, { label: 'Sin cantidad', value: fmtInt(sinContar) }]}>
         {lista.length ? (
           <>
-            {/* computadora: tabla */}
-            <Table className="hidden md:block">
-              <thead><tr><Th>Utensilio</Th><Th>Ubicación</Th><Th right>Cantidad</Th><Th>Último conteo</Th><Th right>Precio</Th><Th /></tr></thead>
-              <tbody>
-                {lista.map((u) => (
-                  <tr key={u.id}>
-                    <Td>
-                      <span className="flex items-center gap-3">
-                        <ProductoFoto src={fotoUtensilio(u.foto)} alt={u.nombre} size="md" />
-                        <span className="min-w-0">
-                          <span className="block font-semibold text-ink-900">{u.nombre}</span>
-                          {(u.especificacion || u.marca) && <span className="block text-xs text-muted">{[u.especificacion, u.marca].filter(Boolean).join(' · ')}</span>}
-                        </span>
-                      </span>
-                    </Td>
-                    <Td className="text-xs">{u.ubicacion ?? '—'}</Td>
-                    {!u.contado_at ? (
-                      // sin cantidad: cantidad y precio en la misma fila
-                      <Td colSpan={2} className="text-right">
-                        <CantidadPrecio id={u.id} nombre={u.nombre} cantidad precio={false} enLinea />
-                      </Td>
-                    ) : <>
-                      <Td right className="text-[15px] font-bold">{fmtInt(u.stock)}</Td>
-                      <Td className="text-xs text-muted">{fmtDate(u.contado_at)}</Td>
-                    </>}
-                    <Td right>{precioCelda(u)}</Td>
-                    <Td right>
-                      <span className="flex items-center justify-end gap-1">
-                        <Link href={`/utensilios/${u.id}`} className="px-2 text-xs font-semibold text-brand-600">Editar</Link>
-                        <BotonBaja id={u.id} nombre={u.nombre} />
-                      </span>
-                    </Td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-            {/* celular: tarjetas */}
-            <ul className="divide-y divide-line md:hidden">
-              {lista.map((u) => (
-                <li key={u.id} className="flex gap-3 px-4 py-3">
-                  <ProductoFoto src={fotoUtensilio(u.foto)} alt={u.nombre} size="md" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="min-w-0">
-                        <span className="block font-semibold text-ink-900">{u.nombre}</span>
-                        {(u.especificacion || u.marca) && <span className="block text-xs text-muted">{[u.especificacion, u.marca].filter(Boolean).join(' · ')}</span>}
-                      </span>
-                      {u.contado_at && (
-                        <span className="shrink-0 text-right">
-                          <span className="block text-lg leading-tight font-bold tabular">{fmtInt(u.stock)}</span>
-                          <span className="block text-xs text-muted tabular">{u.costo !== null ? fmtSoles(u.costo) : 'sin precio'}</span>
-                        </span>
-                      )}
-                    </div>
-                    {!u.contado_at
-                      ? <div className="mt-2"><CantidadPrecio id={u.id} nombre={u.nombre} cantidad precio={!jefe && u.costo === null} /></div>
-                      : !jefe && u.costo === null && <div className="mt-2"><CantidadPrecio id={u.id} nombre={u.nombre} cantidad={false} precio /></div>}
-                    <div className="mt-1 flex items-center justify-between gap-2">
-                      <span className="text-xs text-muted">{u.ubicacion ?? ''}</span>
-                      <span className="flex items-center gap-1">
-                        <Link href={`/utensilios/${u.id}`} className="px-2 py-1.5 text-xs font-semibold text-brand-600">Editar</Link>
-                        <BotonBaja id={u.id} nombre={u.nombre} />
-                      </span>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <ListaUtensilios lista={lista.map((u) => ({ ...u, foto: fotoUtensilio(u.foto) }))} precioEditable={!jefe} />
           </>
         ) : <EmptyState title={q ? 'Ningún utensilio con ese nombre' : 'Sin utensilios'}
                         action={q ? undefined : <LinkButton href={jefe ? '/utensilios/nuevo' : `/utensilios/nuevo?area=${area.id}`}><Plus className="size-4" /> Agregar utensilio</LinkButton>} />}

@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Boxes, ShoppingCart, BarChart3, Settings,
   ArrowLeftRight, ArrowDownToLine, ArrowUpFromLine, ClipboardList, Package, FilePlus2, Building2,
-  UtensilsCrossed, Users, ClipboardCheck, FileBarChart, type LucideIcon,
+  UtensilsCrossed, History, Users, ClipboardCheck, FileBarChart, type LucideIcon,
 } from 'lucide-react'
 import type { Panel } from '@/lib/panel'
 import { ENVIO_STOCK_DIA } from '@/lib/stock-dia'
@@ -46,6 +46,7 @@ export const NAV: NavModule[] = [
     label: 'Utensilios', icon: UtensilsCrossed,
     items: [
       { href: '/utensilios', label: 'Utensilios por área' },
+      { href: '/utensilios/historial', label: 'Historial de conteos' },
       { href: '/utensilios/personal', label: 'Personal' },
       { href: '/utensilios/reporte', label: 'Reporte del mes' },
     ],
@@ -86,6 +87,7 @@ export const NAV_AREA: NavModule[] = [
 export const NAV_UTENSILIOS: NavModule[] = [
   { label: 'Mis utensilios', icon: UtensilsCrossed, href: '/utensilios' },
   { label: 'Conteo', icon: ClipboardCheck, href: '/utensilios/conteo' },
+  { label: 'Historial de conteos', icon: History, href: '/utensilios/historial' },
   { label: 'Personal', icon: Users, href: '/utensilios/personal' },
   { label: 'Reporte del mes', icon: FileBarChart, href: '/utensilios/reporte' },
 ]
