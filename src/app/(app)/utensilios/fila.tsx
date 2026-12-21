@@ -6,8 +6,8 @@ import { SubmitButton } from '@/components/submit-button'
 import { darDeBaja, ponerCantidadPrecio } from './actions'
 
 /**
- * En la misma fila: la cantidad (si aún no la tiene) y el precio (si aún no lo tiene). Ya guardados, quedan fijos:
- * se cambian con «Editar».
+ * En la misma fila: la cantidad (si aún no la tiene) y, solo para Logística, el precio (si aún no lo tiene).
+ * Ya guardada, la cantidad queda fija: se cambia con «Editar».
  */
 export function CantidadPrecio({ id, nombre, cantidad, precio, enLinea }: { id: string; nombre: string; cantidad: boolean; precio: boolean; enLinea?: boolean }) {
   return (

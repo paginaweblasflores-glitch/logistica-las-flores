@@ -21,7 +21,7 @@ export default async function UtensilioPage({ params }: { params: Promise<{ id: 
   return (
     <>
       <PageHeader title={u.nombre} back={{ href: volver, label: `Utensilios · ${areaNombre}` }} />
-      <FichaUtensilio area={u.area_id} volver={volver} datos={{ ...u, foto: fotoUtensilio(u.foto) }} />
+      <FichaUtensilio area={u.area_id} volver={volver} precio={panel !== 'utensilios'} datos={{ ...u, foto: fotoUtensilio(u.foto) }} />
     </>
   )
 }

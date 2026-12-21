@@ -13,7 +13,7 @@ export default async function NuevoUtensilioPage({ searchParams }: { searchParam
   return (
     <>
       <PageHeader title={`Agregar utensilio · ${area.nombre}`} back={{ href: volver, label: 'Utensilios' }} />
-      <FichaUtensilio area={area.id} volver={volver} />
+      <FichaUtensilio area={area.id} volver={volver} precio={!jefe} />
     </>
   )
 }

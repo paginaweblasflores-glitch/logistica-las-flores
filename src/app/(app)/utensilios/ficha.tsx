@@ -11,7 +11,7 @@ type Datos = { id?: string; nombre?: string; especificacion?: string | null; mar
 
 /** Agregar o corregir un utensilio del área: nombre, especificación, marca, ubicación, foto, cantidad y precio.
  *  Cambiar la cantidad queda registrado como corrección (con lo que había antes). */
-export function FichaUtensilio({ area, datos = {}, volver }: { area: string; datos?: Datos; volver: string }) {
+export function FichaUtensilio({ area, datos = {}, volver, precio }: { area: string; datos?: Datos; volver: string; precio: boolean }) {
   const router = useRouter()
   return (
     <ActionForm action={guardarUtensilio} onSuccess={() => router.push(volver)} className="card grid max-w-2xl gap-4 p-5">
@@ -40,11 +40,16 @@ export function FichaUtensilio({ area, datos = {}, volver }: { area: string; dat
           <span className="label">Cantidad</span>
           <input name="cantidad" type="number" inputMode="numeric" min="0" step="1" defaultValue={datos.contado_at ? datos.stock : ''} className="field text-right" />
         </label>
-        <label className="block">
-          <span className="label">Precio S/</span>
-          <input type="hidden" name="costo_antes" value={datos.costo ?? ''} />
-          <input name="costo" type="number" inputMode="decimal" min="0" step="0.01" defaultValue={datos.costo ?? ''} className="field text-right" />
-        </label>
+        {/* el precio lo pone Logística (Fernanda); el jefe del área solo lo ve */}
+        {precio ? (
+          <label className="block">
+            <span className="label">Precio S/</span>
+            <input type="hidden" name="costo_antes" value={datos.costo ?? ''} />
+            <input name="costo" type="number" inputMode="decimal" min="0" step="0.01" defaultValue={datos.costo ?? ''} className="field text-right" />
+          </label>
+        ) : datos.id ? (
+          <div><span className="label">Precio S/</span><p className="flex h-10 items-center justify-end px-3 text-sm font-semibold">{datos.costo != null ? datos.costo.toFixed(2) : '—'}</p></div>
+        ) : null}
       </div>
       <SubirFoto carpeta="catalogo" actual={datos.foto} etiqueta="Foto" />
       <div className="flex justify-end border-t border-line pt-4">

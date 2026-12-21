@@ -18,10 +18,10 @@ type U = { id: string; nombre: string; especificacion: string | null; marca: str
   foto: string | null; costo: number | null; stock: number; contado_at: string | null }
 type R = { utensilio_id: string; cantidad: number; costo: number | null; utensilio: { nombre: string } }
 
-/** Precio: el jefe lo escribe una vez (luego con «Editar»); Logística lo corrige desde la lista. */
+/** Precio: lo pone Logística (Fernanda) desde la lista; el jefe del área solo lo ve. */
 function celdaPrecio(jefe: boolean) {
   return function Precio(u: U) {
-    if (jefe) return u.costo !== null ? fmtSoles(u.costo) : <CantidadPrecio id={u.id} nombre={u.nombre} cantidad={false} precio />
+    if (jefe) return u.costo !== null ? fmtSoles(u.costo) : '—'
     return (
       <ActionForm action={fijarCosto} className="flex items-center justify-end gap-1.5">
         <input type="hidden" name="id" value={u.id} />
@@ -125,14 +125,14 @@ export default async function UtensiliosPage({ searchParams }: { searchParams: P
                     <Td className="text-xs">{u.ubicacion ?? '—'}</Td>
                     {!u.contado_at ? (
                       // sin cantidad: cantidad y precio en la misma fila
-                      <Td colSpan={jefe ? 3 : 2} className="text-right">
-                        <CantidadPrecio id={u.id} nombre={u.nombre} cantidad precio={jefe && u.costo === null} enLinea />
+                      <Td colSpan={2} className="text-right">
+                        <CantidadPrecio id={u.id} nombre={u.nombre} cantidad precio={false} enLinea />
                       </Td>
                     ) : <>
                       <Td right className="text-[15px] font-bold">{fmtInt(u.stock)}</Td>
                       <Td className="text-xs text-muted">{fmtDate(u.contado_at)}</Td>
                     </>}
-                    {(!jefe || u.contado_at) && <Td right>{precioCelda(u)}</Td>}
+                    <Td right>{precioCelda(u)}</Td>
                     <Td right>
                       <span className="flex items-center justify-end gap-1">
                         <Link href={`/utensilios/${u.id}`} className="px-2 text-xs font-semibold text-brand-600">Editar</Link>
@@ -162,8 +162,8 @@ export default async function UtensiliosPage({ searchParams }: { searchParams: P
                       )}
                     </div>
                     {!u.contado_at
-                      ? <div className="mt-2"><CantidadPrecio id={u.id} nombre={u.nombre} cantidad precio={u.costo === null} /></div>
-                      : u.costo === null && <div className="mt-2"><CantidadPrecio id={u.id} nombre={u.nombre} cantidad={false} precio /></div>}
+                      ? <div className="mt-2"><CantidadPrecio id={u.id} nombre={u.nombre} cantidad precio={!jefe && u.costo === null} /></div>
+                      : !jefe && u.costo === null && <div className="mt-2"><CantidadPrecio id={u.id} nombre={u.nombre} cantidad={false} precio /></div>}
                     <div className="mt-1 flex items-center justify-between gap-2">
                       <span className="text-xs text-muted">{u.ubicacion ?? ''}</span>
                       <span className="flex items-center gap-1">
