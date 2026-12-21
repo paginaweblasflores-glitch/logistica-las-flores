@@ -15,7 +15,7 @@ export default async function RoturaPage() {
   const supabase = await createClient()
   const [{ data: us, error }, { data: cs, error: e2 }] = await Promise.all([
     supabase.from('utensilio').select('id, nombre, especificacion, stock, costo, contado_at').eq('area_id', area.id).eq('activo', true).order('nombre'),
-    supabase.from('utensilio_colaborador').select('nombre').eq('area_id', area.id).eq('activo', true).order('nombre'),
+    supabase.from('utensilio_colaborador').select('nombre').eq('activo', true).order('nombre'),
   ])
   if (error || e2) throw error ?? e2
   const contados = (us ?? []).filter((u) => u.contado_at)

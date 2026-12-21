@@ -1,11 +1,10 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, UserCheck, Users, X } from 'lucide-react'
+import { UserCheck, Users, X } from 'lucide-react'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { Combobox } from '@/components/combobox'
-import { btnClass } from '@/components/ui'
 import { fmtSoles } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { registrarRotura } from '../actions'
@@ -29,22 +28,15 @@ function Campos({ utensilios, colaboradores, hoy, minimo }: { utensilios: Ut[]; 
   const [cantidad, setCantidad] = useState('')
   const [reconoce, setReconoce] = useState<'' | 'si' | 'no'>('')
   const [responsable, setResponsable] = useState('')
-  const [lista, setLista] = useState(colaboradores)
   const [marcados, setMarcados] = useState<string[]>([])
-  const [nuevo, setNuevo] = useState('')
+  const opciones = colaboradores.map((n) => ({ id: n, nombre: n }))
 
   const u = utensilios.find((x) => x.id === utensilio)
   const total = u?.costo != null && Number(cantidad) > 0 ? u.costo * Number(cantidad) : null
   const pagan = reconoce === 'si' ? (responsable.trim() ? 1 : 0) : marcados.length
 
-  function agregar() {
-    const n = nuevo.trim().toUpperCase().replace(/\s+/g, ' ')
-    if (!n) return
-    if (!lista.includes(n)) setLista([...lista, n].sort())
-    if (!marcados.includes(n)) setMarcados([...marcados, n])
-    setNuevo('')
-  }
-  const alternar = (n: string) => setMarcados(marcados.includes(n) ? marcados.filter((x) => x !== n) : [...marcados, n])
+  const sumar = (n: string) => { if (n && !marcados.includes(n)) setMarcados([...marcados, n]) }
+  const quitar = (n: string) => setMarcados(marcados.filter((x) => x !== n))
 
   return (
     <div className="grid gap-5">
@@ -84,29 +76,30 @@ function Campos({ utensilios, colaboradores, hoy, minimo }: { utensilios: Ut[]; 
       {reconoce === 'si' && (
         <label className="block max-w-md">
           <span className="label">¿Quién la reconoce? *</span>
-          <Combobox libre name="responsable" required value={responsable} onChange={setResponsable}
-            placeholder="Elija o escriba el nombre" options={lista.map((n) => ({ id: n, nombre: n }))} />
+          <Combobox name="responsable" required value={responsable} onChange={setResponsable}
+            placeholder="Busque el nombre" options={opciones} />
         </label>
       )}
 
       {reconoce === 'no' && (
         <div>
-          <span className="label">Involucrados * <span className="font-normal text-muted">(toque para marcar)</span></span>
+          <span className="label">Involucrados * <span className="font-normal text-muted">(uno o varios)</span></span>
           {marcados.map((n) => <input key={n} type="hidden" name="involucrado" value={n} />)}
-          <div className="flex flex-wrap gap-2">
-            {lista.map((n) => (
-              <button key={n} type="button" onClick={() => alternar(n)}
-                      className={cn('rounded-full border px-3 py-1.5 text-sm font-semibold transition-colors',
-                        marcados.includes(n) ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-white text-ink-700 hover:border-brand-300')}>
-                {n}{marcados.includes(n) && <X className="ml-1 inline size-3.5" />}
-              </button>
-            ))}
+          <div className="max-w-md">
+            {/* cada nombre elegido se suma a la lista de abajo y el buscador queda libre para el siguiente */}
+            <Combobox key={marcados.length} value="" onChange={sumar} placeholder="Busque el nombre"
+              options={opciones.filter((o) => !marcados.includes(o.id))} ariaLabel="Buscar involucrado" />
           </div>
-          <div className="mt-2 flex max-w-md gap-2">
-            <input value={nuevo} onChange={(e) => setNuevo(e.target.value)} placeholder="Agregar otro nombre"
-                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); agregar() } }} className="field" aria-label="Nombre del involucrado" />
-            <button type="button" onClick={agregar} className={btnClass('outline')}><Plus className="size-4" /> Agregar</button>
-          </div>
+          {marcados.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {marcados.map((n) => (
+                <button key={n} type="button" onClick={() => quitar(n)} title="Quitar"
+                        className="rounded-full border border-brand-600 bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white">
+                  {n}<X className="ml-1 inline size-3.5" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

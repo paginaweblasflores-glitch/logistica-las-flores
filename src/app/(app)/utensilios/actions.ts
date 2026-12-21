@@ -61,6 +61,24 @@ export async function darDeBaja(_: ActionResult, fd: FormData): Promise<ActionRe
   })
 }
 
+/** Personal (lista común de todas las áreas): agregar o quitar. Logística y los jefes de área. */
+export async function agregarPersonal(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const supabase = await createClient()
+    check(await supabase.rpc('fn_ut_agregar_personal', { p_nombre: txt(fd, 'nombre') }))
+    revalidatePath('/utensilios', 'layout')
+    return { message: 'Agregado a la lista.' }
+  })
+}
+export async function quitarPersonal(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const supabase = await createClient()
+    check(await supabase.rpc('fn_ut_quitar_personal', { p_id: txt(fd, 'id') }))
+    revalidatePath('/utensilios', 'layout')
+    return { message: 'Quitado de la lista.' }
+  })
+}
+
 /** Logística corrige el costo desde la lista (rige desde ahora). */
 export async function fijarCosto(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
