@@ -31,7 +31,7 @@ const SOLO_LOGISTICA = [
   '/configuracion', '/compras/nueva', '/almacenes', '/utensilios',
 ]
 /** Lo que registra solo el jefe de cada área (Logística consulta y fija costos). */
-const SOLO_AREA_UTENSILIOS = ['/utensilios/rotura', '/utensilios/conteo']
+const SOLO_AREA_UTENSILIOS = ['/utensilios/conteo']
 /** Rutas de registro que solo abre el almacén (Logística solo consulta). */
 const SOLO_ALMACEN = ['/entradas/nueva', '/salidas/nueva', '/traslados/nuevo', '/ingresos/nuevo', '/productos']   // el catálogo es de los almacenes
 

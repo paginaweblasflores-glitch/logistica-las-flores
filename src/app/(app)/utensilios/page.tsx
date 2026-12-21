@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ClipboardCheck, GlassWater, Plus, RotateCcw, UtensilsCrossed } from 'lucide-react'
+import { ClipboardCheck, Plus, RotateCcw, UtensilsCrossed } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { fmtDate, fmtInt, fmtSoles, hoyLima } from '@/lib/format'
 import { fotoUtensilio, nombreMes } from '@/lib/utensilios'
@@ -69,11 +69,10 @@ export default async function UtensiliosPage({ searchParams }: { searchParams: P
       <PageHeader
         title={jefe ? `Utensilios · ${area.nombre}` : 'Utensilios por área'}
         description={jefe
-          ? 'Su lista de utensilios con el stock del último conteo. Cada rotura que registre se descuenta sola.'
+          ? undefined
           : 'El stock real de cada área (del último conteo de su jefe). Usted fija el costo: se usa para los descuentos.'}
         actions={jefe ? <>
-          <LinkButton href="/utensilios/rotura"><GlassWater className="size-4" /> Registrar rotura</LinkButton>
-          <LinkButton href="/utensilios/conteo" variant="outline"><ClipboardCheck className="size-4" /> Hacer conteo</LinkButton>
+          <LinkButton href="/utensilios/conteo"><ClipboardCheck className="size-4" /> Hacer conteo</LinkButton>
           <LinkButton href="/utensilios/nuevo" variant="outline"><Plus className="size-4" /> Agregar utensilio</LinkButton>
         </> : <LinkButton href={`/utensilios/nuevo?area=${area.id}`} variant="outline"><Plus className="size-4" /> Agregar utensilio</LinkButton>}
       />
@@ -83,7 +82,6 @@ export default async function UtensiliosPage({ searchParams }: { searchParams: P
       {jefe && sinContar > 0 && (
         <div className="mb-4"><Note tone="warn">
           {sinContar} utensilio(s) sin cantidad: escríbala en la lista o <Link href="/utensilios/conteo" className="enlace">haga el conteo</Link>.
-          Sin cantidad no se pueden registrar sus roturas.
         </Note></div>
       )}
       {!jefe && sinCosto > 0 && (

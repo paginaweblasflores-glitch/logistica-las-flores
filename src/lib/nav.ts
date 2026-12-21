@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Boxes, ShoppingCart, BarChart3, Settings,
   ArrowLeftRight, ArrowDownToLine, ArrowUpFromLine, ClipboardList, Package, FilePlus2, Building2,
-  UtensilsCrossed, GlassWater, Users, ClipboardCheck, FileBarChart, type LucideIcon,
+  UtensilsCrossed, Users, ClipboardCheck, FileBarChart, type LucideIcon,
 } from 'lucide-react'
 import type { Panel } from '@/lib/panel'
 import { ENVIO_STOCK_DIA } from '@/lib/stock-dia'
@@ -85,7 +85,6 @@ export const NAV_AREA: NavModule[] = [
 /** Menú de cada ÁREA (Salón, Bar, Repostería, Azafate, Cocina): sus utensilios, conteo, roturas y el reporte del mes. */
 export const NAV_UTENSILIOS: NavModule[] = [
   { label: 'Mis utensilios', icon: UtensilsCrossed, href: '/utensilios' },
-  { label: 'Registrar rotura', icon: GlassWater, href: '/utensilios/rotura' },
   { label: 'Conteo', icon: ClipboardCheck, href: '/utensilios/conteo' },
   { label: 'Personal', icon: Users, href: '/utensilios/personal' },
   { label: 'Reporte del mes', icon: FileBarChart, href: '/utensilios/reporte' },
