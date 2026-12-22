@@ -2,16 +2,20 @@
 
 import { useRef, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
-import { cantidadDe, UNIDADES, type DatosArea, type ProductoArea } from '@/lib/pedidos'
+import { cantidadDe, nombreUnidad, UNIDADES, type DatosArea, type ProductoArea } from '@/lib/pedidos'
 import { toNumber } from '@/lib/utils'
 import { ActionForm } from '@/components/action-form'
 import { Borrador, useBorrador } from '@/components/borrador'
 import { Combobox } from '@/components/combobox'
 import { Select } from '@/components/select'
-import { ConfirmarDialogo, SubmitButton } from '@/components/submit-button'
+import { SubmitButton } from '@/components/submit-button'
 import { Section } from '@/components/ui'
-import { crearProducto, pedirLista } from './actions'
-import { avisoProductoNuevo } from './producto-nuevo'
+import { pedirLista } from './actions'
+import { ModalProducto, type AbrirModal } from './catalogo/agregar'
+
+/** Lo único que se elige al pedir: un producto en KG también se puede escribir en gramos (se suman igual) */
+const KILOS_O_GRAMOS = UNIDADES.filter((u) => u.id === 'KG' || u.id === 'G')
+const enKilos = (unidad: string) => unidad === 'KG' || unidad === 'G'
 
 /** Una línea de la lista que todavía no se envía */
 type Nueva = { producto: string; nombre: string; cantidad: string; unidad: string }
@@ -20,27 +24,34 @@ const leer = (json: unknown): Nueva[] => { try { const ls = JSON.parse(String(js
 /** El área busca, agrega y envía (como en el almacén). Lo enviado queda en su Historial. */
 export function PedidoDelArea({ datos, borrador }: { datos: DatosArea; borrador: string }) {
   const [envios, setEnvios] = useState(0)       // cada envío empieza una lista vacía
+  const modal = useRef<AbrirModal>(null)
   return (
     <Section icon={Plus} title="Agregar al pedido">
       <ActionForm key={envios} action={pedirLista} onSuccess={() => setEnvios((n) => n + 1)}>
-        <Borrador clave={borrador}><ListaNueva datos={datos} /></Borrador>
+        <Borrador clave={borrador}><ListaNueva datos={datos} nuevo={(nombre, alCrear) => modal.current?.abrir(nombre, alCrear)} /></Borrador>
       </ActionForm>
+      {/* fuera del formulario: tiene el suyo */}
+      <ModalProducto ref={modal} productos={datos.productos} />
     </Section>
   )
 }
 
 const COLUMNAS = 'md:grid-cols-[2.5rem_minmax(0,1fr)_9rem_10rem_2.5rem]'
 
-function ListaNueva({ datos }: { datos: DatosArea }) {
+function ListaNueva({ datos, nuevo }: { datos: DatosArea; nuevo: AbrirModal['abrir'] }) {
   const guardadas = useBorrador('lineas')
-  const [lineas, setLineas] = useState<Nueva[]>(() => leer(guardadas))
+  const [lineas, setLineas] = useState<Nueva[]>(() => leer(guardadas).map((l) => {
+    // un borrador de antes pudo quedar en otra unidad: vale la del catálogo
+    const unidad = datos.productos.find((p) => p.id === l.producto)?.unidad
+    return unidad && unidad !== l.unidad && !(enKilos(unidad) && enKilos(l.unidad)) ? { ...l, unidad, cantidad: '' } : l
+  }))
   const [vuelta, setVuelta] = useState(0)       // vacía el buscador después de agregar
   const lista = useRef<HTMLUListElement>(null)
 
-  function agregar(p: { id: string; nombre: string; unidad?: string }) {
+  function agregar(p: ProductoArea) {
     setVuelta((n) => n + 1)
     // lo último agregado va arriba, listo para escribir la cantidad
-    setLineas((ls) => (ls.some((l) => l.producto === p.id) ? ls : [{ producto: p.id, nombre: p.nombre, cantidad: '', unidad: p.unidad ?? 'KG' }, ...ls]))
+    setLineas((ls) => (ls.some((l) => l.producto === p.id) ? ls : [{ producto: p.id, nombre: p.nombre, cantidad: '', unidad: p.unidad }, ...ls]))
     setTimeout(() => lista.current?.querySelector<HTMLInputElement>(`[data-cantidad="${p.id}"]`)?.focus(), 0)
   }
   // lo que ya envió al pedido abierto: lo nuevo se suma, así que se avisa para que no pida dos veces lo mismo
@@ -50,7 +61,7 @@ function ListaNueva({ datos }: { datos: DatosArea }) {
   return (
     <div className="space-y-4">
       <input type="hidden" name="lineas" value={JSON.stringify(lineas)} />
-      <BuscarProducto key={vuelta} productos={datos.productos} agregar={agregar} />
+      <BuscarProducto key={vuelta} productos={datos.productos} agregar={agregar} nuevo={nuevo} />
 
       <div className="rounded-xl border border-line">
         <div className={`hidden gap-3 rounded-t-xl border-b border-line bg-sand px-4 py-2 text-xs font-semibold text-muted md:grid ${COLUMNAS}`}>
@@ -66,7 +77,9 @@ function ListaNueva({ datos }: { datos: DatosArea }) {
                 <input data-cantidad={l.producto} type="number" inputMode="decimal" min="0.001" step="any" value={l.cantidad} autoComplete="off"
                        onChange={(e) => cambiar(l.producto, { cantidad: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
                        placeholder="Cantidad" aria-label={`Cantidad de ${l.nombre}`} className="field text-right tabular md:placeholder:text-transparent" />
-                <Select options={UNIDADES} value={l.unidad} onChange={(unidad) => cambiar(l.producto, { unidad })} required ariaLabel={`Unidad de ${l.nombre}`} />
+                {enKilos(l.unidad)
+                  ? <Select options={KILOS_O_GRAMOS} value={l.unidad} onChange={(unidad) => cambiar(l.producto, { unidad })} required ariaLabel={`Unidad de ${l.nombre}`} />
+                  : <span className="px-3 text-sm">{nombreUnidad(l.unidad)}</span>}
                 <button type="button" onClick={() => setLineas((ls) => ls.filter((x) => x.producto !== l.producto))} aria-label={`Quitar ${l.nombre}`}
                         className="grid size-10 place-items-center rounded-lg text-muted hover:bg-brand-50 hover:text-brand-600"><Trash2 className="size-4" /></button>
               </li>
@@ -83,36 +96,15 @@ function ListaNueva({ datos }: { datos: DatosArea }) {
   )
 }
 
-/** Lista de productos de todas las áreas. Agregar uno nuevo pide confirmar: después nadie lo puede cambiar ni borrar. */
-function BuscarProducto({ productos, agregar }: { productos: ProductoArea[]; agregar: (p: { id: string; nombre: string; unidad?: string }) => void }) {
-  const dialogo = useRef<HTMLDialogElement>(null)
-  const responder = useRef<(si: boolean) => void>(() => {})
-  const nuevo = useRef<{ id: string; nombre: string } | null>(null)
-  const [mensaje, setMensaje] = useState('')
-
-  async function crear(nombre: string) {
-    setMensaje(avisoProductoNuevo(productos, nombre))
-    const si = await new Promise<boolean>((r) => {
-      responder.current = r
-      const d = dialogo.current!
-      d.addEventListener('close', () => r(false), { once: true })
-      d.showModal()
-    })
-    if (!si) return { error: '' }
-    const r = await crearProducto(nombre)
-    if (!('error' in r)) nuevo.current = r
-    return r
-  }
-  function elegir(id: string) {
-    const p = productos.find((x) => x.id === id) ?? (nuevo.current?.id === id ? nuevo.current : null)
-    if (p) agregar(p)
-  }
+/** Lista de productos de todas las áreas; lo que no existe se agrega en el modal, con su unidad. */
+function BuscarProducto({ productos, agregar, nuevo }: { productos: ProductoArea[]; agregar: (p: ProductoArea) => void; nuevo: AbrirModal['abrir'] }) {
   return (
     <div>
       <span className="label">Buscar producto</span>
-      <Combobox options={productos} value="" onChange={elegir} alAgregar={crear} ariaLabel="Buscar producto" />
-      <ConfirmarDialogo ref={dialogo} mensaje={mensaje} aceptarTexto="Sí, agregar" onAceptar={() => { responder.current(true); dialogo.current?.close() }} />
+      <Combobox options={productos} value="" ariaLabel="Buscar producto"
+        onChange={(id) => { const p = productos.find((x) => x.id === id); if (p) agregar(p) }}
+        // el modal se encarga: aquí solo se limpia lo escrito
+        alAgregar={async (nombre) => { nuevo(nombre, agregar); return { error: '' } }} />
     </div>
   )
 }
-
