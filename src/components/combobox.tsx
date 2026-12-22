@@ -19,10 +19,11 @@ const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
  * con teclado (↑ ↓ Enter Esc) y una lista corta que se desliza por dentro.
  * - `agregar`: si lo escrito no existe, ofrece «Agregar…»; se guarda en su catálogo y queda elegido
  *   (la base reconoce nombres parecidos y usa el que ya hay).
+ * - `alAgregar`: igual que `agregar`, pero la pantalla guarda lo nuevo (error vacío = se canceló).
  * - `libre`: el valor es el TEXTO (elegido o escrito); el servidor lo registra si es nuevo.
  * - `value` + `onChange`: uso controlado (filtros que cambian la pantalla al momento).
  */
-export function Combobox({ name, options: inicial, defaultValue, value, onChange, placeholder, required, disabled, className, id, agregar, local, libre, autoFocus, ariaLabel }: {
+export function Combobox({ name, options: inicial, defaultValue, value, onChange, placeholder, required, disabled, className, id, agregar, alAgregar, local, libre, autoFocus, ariaLabel }: {
   name?: string
   options: ComboOpcion[]
   defaultValue?: string | null
@@ -35,6 +36,7 @@ export function Combobox({ name, options: inicial, defaultValue, value, onChange
   className?: string
   id?: string
   agregar?: CatalogoAbierto
+  alAgregar?: (nombre: string) => Promise<ComboOpcion | { error: string }>
   /** negocio donde queda lo agregado (áreas, personal) */
   local?: string | null
   libre?: boolean
@@ -93,13 +95,22 @@ export function Combobox({ name, options: inicial, defaultValue, value, onChange
   const lista: (ComboOpcion & { vacio?: boolean })[] = [...(vaciable && !(buscando && t) ? [{ id: '', nombre: placeholder!, vacio: true }] : []), ...filtradas]
   const exacta = opciones.find((o) => norm(o.nombre) === t)
   // «Agregar» solo cuando lo escrito no se parece a nada de la lista (si hay coincidencias, se elige una de ellas)
-  const nueva = (agregar || libre) && buscando && t.length >= 3 && !exacta && !filtradas.length ? texto.trim() : null
+  const nueva = (agregar || alAgregar || libre) && buscando && t.length >= 3 && !exacta && !filtradas.length ? texto.trim() : null
   const total = lista.length + (nueva ? 1 : 0)
 
   function fijar(v: string) { if (value === undefined) setInterno(v); onChange?.(v) }
   function elegir(o: ComboOpcion) { fijar(o.id); setTexto(o.id ? o.nombre : ''); setBuscando(false); setOpen(false); setError('') }
   async function crear(nombre: string) {
     if (libre) { elegir({ id: nombre, nombre }); return }
+    if (alAgregar) {
+      setOpen(false); setGuardando(true); setError('')
+      const r = await alAgregar(nombre)
+      setGuardando(false)
+      if ('error' in r) { setError(r.error); setBuscando(false); setTexto(elegida?.nombre ?? ''); return }
+      setExtras((xs) => (xs.some((x) => x.id === r.id) ? xs : [...xs, r]))
+      elegir(r)
+      return
+    }
     setGuardando(true); setError('')
     const { data, error: e } = await createClient().rpc('fn_catalogo_agregar', { p_tipo: agregar, p_nombre: nombre, p_local: local ?? null })
     setGuardando(false)
@@ -189,7 +200,7 @@ export function Combobox({ name, options: inicial, defaultValue, value, onChange
           )}
           {!lista.length && !nueva && (
             <li className="px-3 py-2 text-sm font-normal normal-case tracking-normal text-muted">
-              {agregar || libre ? 'Escriba al menos 3 letras para agregar' : 'Sin coincidencias'}
+              {agregar || alAgregar || libre ? 'Escriba al menos 3 letras para agregar' : 'Sin coincidencias'}
             </li>
           )}
         </ul>

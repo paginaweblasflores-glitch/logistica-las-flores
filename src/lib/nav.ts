@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Boxes, ShoppingCart, BarChart3, Settings,
   ArrowLeftRight, ArrowDownToLine, ArrowUpFromLine, ClipboardList, Package, FilePlus2, Building2,
-  UtensilsCrossed, History, Users, ClipboardCheck, FileBarChart, CalendarDays, type LucideIcon,
+  UtensilsCrossed, History, Users, ClipboardCheck, FileBarChart, CalendarDays, Carrot, Scale, Split, type LucideIcon,
 } from 'lucide-react'
 import type { Panel } from '@/lib/panel'
 import { ENVIO_STOCK_DIA } from '@/lib/stock-dia'
@@ -52,6 +52,14 @@ export const NAV: NavModule[] = [
       { href: '/utensilios/reporte', label: 'Reporte del mes' },
     ],
   },
+  {
+    // pedidos diarios de las áreas a Compras (mundo aparte del almacén): Logística solo los ve
+    label: 'Verduras y frutas', icon: Carrot,
+    items: [
+      { href: '/pedidos', label: 'Compras por día' },
+      { href: '/pedidos/resumen', label: 'Lo más pedido' },
+    ],
+  },
   { label: 'Reportes', icon: BarChart3, href: '/reportes' },
   { label: 'Configuración', icon: Settings, href: '/configuracion' },
 ]
@@ -86,6 +94,7 @@ export const NAV_AREA: NavModule[] = [
 
 /** Menú de cada ÁREA (Salón, Bar, Repostería, Azafate, Cocina): sus utensilios, conteo, roturas y el reporte del mes. */
 export const NAV_UTENSILIOS: NavModule[] = [
+  { label: 'Pedido de verduras', icon: Carrot, href: '/pedidos' },
   { label: 'Mis utensilios', icon: UtensilsCrossed, href: '/utensilios' },
   { label: 'Conteo', icon: ClipboardCheck, href: '/utensilios/conteo' },
   { label: 'Historial de conteos', icon: History, href: '/utensilios/historial' },
@@ -93,14 +102,24 @@ export const NAV_UTENSILIOS: NavModule[] = [
   { label: 'Reporte del mes', icon: FileBarChart, href: '/utensilios/reporte' },
 ]
 
-/** Menú de CONTABILIDAD: por ahora solo los proveedores. */
+/** Menú de CONTABILIDAD: los proveedores y el total de verduras de cada día. */
 export const NAV_CONTABILIDAD: NavModule[] = [
   { label: 'Proveedores', icon: Building2, href: '/proveedores' },
+  { label: 'Verduras y frutas', icon: Carrot, href: '/pedidos' },
+]
+
+/** Pedidos de verduras y frutas: Comedor (solo pide), Compras (lista sumada) y Producción (pesa y reparte). */
+const NAV_PEDIDOS: NavModule[] = [{ label: 'Pedido de verduras', icon: Carrot, href: '/pedidos' }]
+const NAV_COMPRAS: NavModule[] = [{ label: 'Lista de compras', icon: ShoppingCart, href: '/pedidos' }]
+const NAV_PRODUCCION: NavModule[] = [
+  { label: 'Verificar peso', icon: Scale, href: '/pedidos' },
+  { label: 'Repartir', icon: Split, href: '/pedidos/repartir' },
 ]
 
 export const navDe = (panel: Panel) =>
   panel === 'almacen' ? NAV_ALMACEN : panel === 'area' ? NAV_AREA : panel === 'contabilidad' ? NAV_CONTABILIDAD
-    : panel === 'utensilios' ? NAV_UTENSILIOS : NAV
+    : panel === 'utensilios' ? NAV_UTENSILIOS : panel === 'pedidos' ? NAV_PEDIDOS : panel === 'compras' ? NAV_COMPRAS
+    : panel === 'produccion' ? NAV_PRODUCCION : NAV
 
 /** ¿La ruta actual corresponde a este enlace? (incluye sus fichas de detalle: /compras/123) */
 export function rutaActiva(pathname: string, href: string) {

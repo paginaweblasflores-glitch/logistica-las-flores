@@ -37,11 +37,6 @@ async function Formulario({ searchParams }: { searchParams: Promise<{ next?: str
   const usuarios = ordenLogin(((data ?? []) as { username: string }[]).map((u) => u.username))
   return (
     <>
-      {error === 'otro-sistema' && (
-        <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          Este usuario trabaja en el sistema de conteos y producción, no en Logística.
-        </p>
-      )}
       {error === 'perfil' && (
         <p className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           Su cuenta no tiene un perfil asignado en el sistema. Solicite el acceso al administrador.
@@ -69,11 +64,11 @@ function FormularioEsqueleto() {
 
 /**
  * Orden de la lista de usuarios (pedido del usuario, 2026-12-09): Logística, los almacenes, «Requerimientos» y las
- * 5 áreas de utensilios. No se muestran Producción (otro sistema) ni el nombre anterior «Contadora».
+ * áreas, y Compras y Producción (pedidos de verduras). No se muestra el nombre anterior «Contadora».
  */
 const ORDEN = ['Logística', 'Logística Las Flores', 'Almacén Las Flores', 'Almacén Umaru', 'Requerimientos', 'Jefe de Area', 'Jefe Contable Las Flores',
-  'Salón', 'Bar', 'Repostería', 'Azafate', 'Cocina']
-const OCULTOS = /^(contadora|producci[oó]n)/i
+  'Salón', 'Bar', 'Repostería', 'Azafate', 'Cocina', 'Comedor', 'Compras', 'Producción Las Flores']
+const OCULTOS = /^contadora/i
 function ordenLogin(usuarios: string[]) {
   const puesto = (u: string) => { const i = ORDEN.indexOf(u); return i >= 0 ? i : ORDEN.length }   // otros: al final
   return usuarios.filter((u) => !OCULTOS.test(u)).sort((a, b) => puesto(a) - puesto(b) || a.localeCompare(b, 'es'))

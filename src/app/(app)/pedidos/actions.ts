@@ -1,0 +1,49 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { createClient } from '@/lib/supabase/server'
+import { run, check, type ActionResult } from '@/lib/actions'
+import { toNumber } from '@/lib/utils'
+
+const txt = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim()
+
+/** Llama a una función del pedido; la base valida quién puede hacerlo. */
+const llamar = (fn: string, args: Record<string, unknown>, message?: string, recargar = false) => run(async () => {
+  check(await (await createClient()).rpc(fn, args))
+  if (recargar) revalidatePath('/pedidos')
+  return { ok: true, message }
+})
+
+// ── Áreas ──
+export async function pedir(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return llamar('fn_pd_pedir', { p_producto: txt(fd, 'producto') || null, p_cantidad: toNumber(fd.get('cantidad')), p_unidad: txt(fd, 'unidad') }, 'Agregado a su pedido.', true)
+}
+export async function cambiarCantidad(linea: string, cantidad: number, unidad: string): Promise<ActionResult> {
+  return llamar('fn_pd_cambiar', { p_linea: linea, p_cantidad: cantidad, p_unidad: unidad }, undefined, true)
+}
+export async function quitarDelPedido(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return llamar('fn_pd_cambiar', { p_linea: txt(fd, 'linea'), p_cantidad: null, p_unidad: null }, 'Quitado de su pedido.', true)
+}
+/** Producto nuevo para todas las áreas (si ya existía con otro plural o tilde, devuelve ese). */
+export async function crearProducto(nombre: string): Promise<{ id: string; nombre: string } | { error: string }> {
+  let nuevo: { id: string; nombre: string } | null = null
+  const r = await run(async () => { nuevo = check(await (await createClient()).rpc('fn_pd_producto', { p_nombre: nombre })) as { id: string; nombre: string } })
+  return nuevo ?? { error: r?.error ?? 'No se pudo agregar.' }
+}
+
+// ── Compras ──
+export async function cerrarPedido(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return llamar('fn_pd_cerrar', { p_pedido: txt(fd, 'pedido'), p_fecha: txt(fd, 'fecha') || null }, 'Pedido cerrado. Lo nuevo pasa al siguiente.', true)
+}
+type DeItem = { pedido: string; producto: string; unidad: string }
+export async function guardarPrecio(i: DeItem, precio: number | null, precioUnidad: string, observacion: string): Promise<ActionResult> {
+  return llamar('fn_pd_precio', { p_pedido: i.pedido, p_producto: i.producto, p_unidad: i.unidad, p_precio: precio, p_precio_unidad: precioUnidad, p_observacion: observacion })
+}
+
+// ── Producción ──
+export async function guardarIngreso(i: DeItem, cantidad: number, unidad: string): Promise<ActionResult> {
+  return llamar('fn_pd_ingreso', { p_pedido: i.pedido, p_producto: i.producto, p_unidad: i.unidad, p_ingreso: cantidad, p_ingreso_unidad: unidad })
+}
+export async function darConformidad(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return llamar('fn_pd_conforme', { p_pedido: txt(fd, 'pedido') }, 'Conformidad registrada.', true)
+}

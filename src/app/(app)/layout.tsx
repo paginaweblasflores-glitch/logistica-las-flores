@@ -5,7 +5,7 @@ import { Cargando } from '@/components/cargando'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { getAmbito, getUsuario, getAlmacenActivo } from '@/lib/session'
-import { panelDe, rutaPermitida, inicioDe, esDeOtroSistema, subtituloDe } from '@/lib/panel'
+import { panelDe, rutaPermitida, inicioDe, subtituloDe } from '@/lib/panel'
 import { etiquetaNegocio } from '@/lib/empresa'
 import { createClient } from '@/lib/supabase/server'
 import { hoyLima } from '@/lib/format'
@@ -44,7 +44,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 async function BarraLateral() {
   const [usuario, ambito, almacenSel] = await Promise.all([getUsuario(), getAmbito(), getAlmacenActivo()])
   const panel = panelDe(usuario.rol)
-  const avisos = panel === 'area' || panel === 'contabilidad' || panel === 'utensilios' ? null : await getAvisos(panel === 'logistica' ? 'requerimientos' : 'stock', almacenSel.id)
+  const avisos = panel !== 'logistica' && panel !== 'almacen' ? null : await getAvisos(panel === 'logistica' ? 'requerimientos' : 'stock', almacenSel.id)
   return (
     <Sidebar
       panel={panel}
@@ -63,14 +63,12 @@ async function BarraLateral() {
 }
 
 /**
- * Antes de mostrar la pantalla: el usuario es de este sistema y su panel puede abrirla
+ * Antes de mostrar la pantalla: el panel del usuario puede abrirla
  * (p. ej. el almacén no entra a Cotizaciones; Logística no registra salidas).
  * La sesión se lee una sola vez por solicitud (cache de React): la pantalla la reutiliza sin otra consulta.
  */
 async function Guardia({ children }: { children: React.ReactNode }) {
   const [usuario, cabeceras] = await Promise.all([getUsuario(), headers()])
-  // usuarios de otro sistema (Producción → conteos) no entran a Logística
-  if (esDeOtroSistema(usuario.rol)) redirect('/auth/salir?error=otro-sistema')
   const panel = panelDe(usuario.rol)
   if (!rutaPermitida(panel, cabeceras.get('x-pathname'))) redirect(inicioDe(panel))
   return (

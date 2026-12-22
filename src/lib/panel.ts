@@ -10,25 +10,28 @@
  *  - utensilios: un usuario por área (Salón, Bar, Repostería, Azafate, Cocina). Solo los utensilios de su área:
  *    conteo (stock real), roturas con sus involucrados y el reporte del mes. Logística ve todas las áreas y fija
  *    los costos. Es un mundo aparte del almacén: tablas propias (utensilio_*), nada de productos ni stock.
+ *  - pedidos de verduras y frutas (/pedidos, mundo aparte del almacén): los usuarios de utensilios piden para su área;
+ *    «pedidos» (Comedor) solo pide; «compras» ve la lista sumada y pone precios; «produccion» (Roly y matadero) pesa,
+ *    reparte y da su conformidad; contabilidad ve el total del día y Logística, la tabla completa con sus gráficos.
  * Conteos del almacén, descuentos de conteo, Producción (carnes) y bebidas viven en otro sistema (conteo-las-flores).
  */
-export type Panel = 'logistica' | 'almacen' | 'area' | 'contabilidad' | 'utensilios'
+export type Panel = 'logistica' | 'almacen' | 'area' | 'contabilidad' | 'utensilios' | 'pedidos' | 'compras' | 'produccion'
 
 export const panelDe = (rol: string): Panel =>
   rol === 'almacen' ? 'almacen' : rol === 'jefe_area' ? 'area' : rol === 'contabilidad' ? 'contabilidad'
-    : rol === 'utensilios' ? 'utensilios' : 'logistica'
+    : rol === 'utensilios' ? 'utensilios' : rol === 'pedidos_area' ? 'pedidos' : rol === 'compras_verduras' ? 'compras'
+    : rol === 'produccion' ? 'produccion' : 'logistica'
 
-/** Roles de OTROS sistemas (p. ej. Producción → sistema de conteos): no entran a Logística. */
-export const ROLES_OTRO_SISTEMA = ['produccion']
-export const esDeOtroSistema = (rol: string) => ROLES_OTRO_SISTEMA.includes(rol)
+/** Paneles que solo trabajan con los pedidos de verduras. */
+const soloPedidos = (panel: Panel) => panel === 'pedidos' || panel === 'compras' || panel === 'produccion'
 
 /** Pantalla de inicio de cada panel. */
-export const inicioDe = (panel: Panel) => (panel === 'area' ? '/requerimientos' : panel === 'utensilios' ? '/utensilios' : panel === 'contabilidad' ? '/proveedores' : '/')
+export const inicioDe = (panel: Panel) => (panel === 'area' ? '/requerimientos' : panel === 'utensilios' ? '/utensilios' : panel === 'contabilidad' ? '/proveedores' : soloPedidos(panel) ? '/pedidos' : '/')
 
 /** Rutas que solo abre Logística. */
 const SOLO_LOGISTICA = [
   '/cotizaciones', '/proveedores', '/precios', '/transporte',
-  '/configuracion', '/compras/nueva', '/almacenes', '/utensilios', '/calendario',
+  '/configuracion', '/compras/nueva', '/almacenes', '/utensilios', '/calendario', '/pedidos',
 ]
 /** Lo que registra solo el jefe de cada área (Logística consulta y fija costos). */
 const SOLO_AREA_UTENSILIOS = ['/utensilios/conteo']
@@ -37,13 +40,14 @@ const SOLO_ALMACEN = ['/entradas/nueva', '/salidas/nueva', '/traslados/nuevo', '
 
 const coincide = (path: string, base: string) => path === base || path.startsWith(base + '/')
 
-/** Contabilidad: solo consulta los proveedores. */
-const esDeContabilidad = (path: string) => coincide(path, '/proveedores') && !coincide(path, '/proveedores/nuevo')
+/** Contabilidad: solo consulta los proveedores y el total de verduras de cada día. */
+const esDeContabilidad = (path: string) => path === '/pedidos' || coincide(path, '/proveedores') && !coincide(path, '/proveedores/nuevo')
 
 export function rutaPermitida(panel: Panel, path: string | null) {
   if (!path) return true
   if (path === '/cuenta') return true   // «Mi cuenta» (instalar la app): todos los paneles
-  if (panel === 'utensilios') return coincide(path, '/utensilios')
+  if (soloPedidos(panel)) return path === '/pedidos' || (panel === 'produccion' && path === '/pedidos/repartir')
+  if (panel === 'utensilios') return coincide(path, '/utensilios') || path === '/pedidos'
   if (panel === 'area') return coincide(path, '/requerimientos')
   if (panel === 'contabilidad') return esDeContabilidad(path)
   if (panel === 'almacen') return !SOLO_LOGISTICA.some((b) => coincide(path, b))
@@ -53,4 +57,5 @@ export function rutaPermitida(panel: Panel, path: string | null) {
 /** Lo que dice debajo de «Las Flores» en la barra lateral. */
 export const subtituloDe = (panel: Panel, negocio?: string | null) =>
   panel === 'almacen' ? `Almacén ${negocio === 'UM' ? 'Umaru' : 'Las Flores'}` : panel === 'area' ? 'Requerimientos'
-    : panel === 'contabilidad' ? 'Contabilidad' : panel === 'utensilios' ? 'Utensilios y roturas' : 'Logística'
+    : panel === 'contabilidad' ? 'Contabilidad' : panel === 'utensilios' ? 'Utensilios y roturas'
+    : panel === 'pedidos' ? 'Pedidos' : panel === 'compras' ? 'Compras' : panel === 'produccion' ? 'Producción' : 'Logística'
