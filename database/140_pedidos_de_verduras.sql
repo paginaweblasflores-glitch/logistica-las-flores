@@ -301,8 +301,9 @@ end $$;
 
 -- ── Productos: lista de las áreas (22/12/2026) y del cuaderno de Producción ───
 -- S = Azafate (C. moderna) · C = Cocina (C. principal) · B = Bar (Barra) · R = Repostería
-create temp table t_pd (nombre text, unidad text, areas text);
-insert into t_pd values
+-- (en un solo bloque, sin tabla temporal: el editor de Supabase no la conserva entre un paso y otro)
+do $$ declare t record; v_id uuid; begin
+  for t in select * from (values
   ('FRESA', 'KG', 'RBS'), ('AGUAYMANTO', 'KG', 'R'), ('UVA', 'KG', 'R'),
   ('CHAMPIÑÓN', 'Pack', 'S'), ('ESPÁRRAGO', 'Pack', 'S'), ('HUEVO DE CODORNIZ', 'KG', 'S'), ('CAMOTE MORADO', 'KG', 'SC'), ('CAMOTE AMARILLO', 'KG', 'C'),
   ('APIO', 'Unidad', 'SC'), ('PLÁTANO VILLACO', 'Unidad', 'S'), ('CULANTRO SISA', 'Atado', 'SC'), ('CULANTRO HOJA', 'Atado', 'C'), ('CHOCLO', 'Saco', 'S'),
@@ -315,14 +316,16 @@ insert into t_pd values
   ('PAPA PERUANA', 'KG', 'C'), ('DURAZNO', 'Caja', 'B'), ('MANGO', 'KG', 'SB'), ('ARÁNDANO', 'KG', 'B'),
   ('SETA', 'Pack', 'S'), ('TUMBO', 'KG', 'SB'), ('PIMENTÓN', 'Unidad', 'SC'), ('ROCOTO', 'KG', 'S'), ('NARANJA', 'Unidad', 'SC'), ('KIÓN', 'KG', 'S'), ('ALBAHACA', 'Atado', 'S'),
   ('MANÍ ENTERO', 'KG', 'C'), ('HOJUELA DE QUINUA', 'KG', 'CB'), ('MIEL', 'Pote', 'C'), ('GRANADILLA', 'KG', 'CB'), ('MIXTURA', 'KG', 'C'), ('ARROCILLO', 'KG', 'C'),
-  ('SACHACULANTRO', 'Soles', 'CB'), ('AGUAJE', 'Bolsa', 'CB'), ('MAÍZ MORADO', 'Saco', 'C'), ('COCONA', 'KG', 'C'), ('MEMBRILLO', 'KG', 'C');
-insert into public.pd_producto (nombre, clave, unidad, creado_por) select nombre, public.fn_pd_clave(nombre), unidad, null from t_pd on conflict (clave) do nothing;
-insert into public.pd_habitual (area_id, producto_id, unidad)
-select a.id, p.id, t.unidad from t_pd t join public.pd_producto p on p.clave = public.fn_pd_clave(t.nombre)
-  join (values ('S', 'Azafate'), ('C', 'Cocina'), ('B', 'Bar'), ('R', 'Repostería')) k(letra, area) on position(k.letra in t.areas) > 0
-  join public.pd_area a on a.nombre = k.area
-on conflict do nothing;
-drop table t_pd;
+  ('SACHACULANTRO', 'Soles', 'CB'), ('AGUAJE', 'Bolsa', 'CB'), ('MAÍZ MORADO', 'Saco', 'C'), ('COCONA', 'KG', 'C'), ('MEMBRILLO', 'KG', 'C')) x(nombre, unidad, areas)
+  loop
+    insert into public.pd_producto (nombre, clave, unidad, creado_por) values (t.nombre, public.fn_pd_clave(t.nombre), t.unidad, null) on conflict (clave) do nothing;
+    select id into v_id from public.pd_producto where clave = public.fn_pd_clave(t.nombre);
+    insert into public.pd_habitual (area_id, producto_id, unidad)
+    select a.id, v_id, t.unidad from public.pd_area a
+      join (values ('S', 'Azafate'), ('C', 'Cocina'), ('B', 'Bar'), ('R', 'Repostería')) k(letra, area) on k.area = a.nombre and position(k.letra in t.areas) > 0
+    on conflict do nothing;
+  end loop;
+end $$;
 notify pgrst, 'reload schema';
 
 -- Resultado: 6 áreas con su usuario (Comedor lo recibe con la 140b) y sus productos habituales; 64 productos en total
