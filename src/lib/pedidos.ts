@@ -6,23 +6,23 @@ import { fmtDate, fmtQty } from '@/lib/format'
 
 /** Unidades en que se pide (los gramos se guardan en kilos para poder sumarse) */
 const NOMBRES: Record<string, [singular: string, plural: string]> = {
-  KG: ['KG', 'KG'], G: ['Gramos', 'gramos'], Unidad: ['Unidad', 'unidades'], Atado: ['Atado', 'atados'], Pack: ['Pack', 'packs'], Saco: ['Saco', 'sacos'],
-  Caja: ['Caja', 'cajas'], Pote: ['Pote', 'potes'], Bolsa: ['Bolsa', 'bolsas'], Soles: ['Soles', 'soles'],
+  KG: ['KG', 'KG'], G: ['GRAMOS', 'GRAMOS'], Unidad: ['UNIDAD', 'UNIDADES'], Atado: ['ATADO', 'ATADOS'], Pack: ['PACK', 'PACKS'], Saco: ['SACO', 'SACOS'],
+  Caja: ['CAJA', 'CAJAS'], Pote: ['POTE', 'POTES'], Bolsa: ['BOLSA', 'BOLSAS'], Soles: ['SOLES', 'SOLES'],
 }
 export const UNIDADES = Object.entries(NOMBRES).map(([id, [nombre]]) => ({ id, nombre }))
 /** El precio nunca es «por gramo» ni «por sol» */
 export const UNIDADES_PRECIO = UNIDADES.filter((u) => u.id !== 'G' && u.id !== 'Soles')
-export const nombreUnidad = (u: string) => NOMBRES[u]?.[0].toLowerCase().replace('kg', 'KG') ?? u
+export const nombreUnidad = (u: string) => NOMBRES[u]?.[0] ?? u
 
 /** Cómo se escribe una cantidad guardada: 0.5 KG → 500 en gramos */
 export const comoSeEscribe = (cantidad: number, unidad: string) =>
   unidad === 'KG' && cantidad > 0 && cantidad < 1 ? { valor: Math.round(cantidad * 1000), unidad: 'G' } : { valor: cantidad, unidad }
 
-/** «4.5 KG», «500 g», «2 atados», «S/ 2» */
+/** «4.5 KG», «500 GRAMOS», «2 ATADOS», «S/ 2» */
 export function cantidadDe(cantidad: number, unidad: string) {
   if (unidad === 'Soles') return `S/ ${fmtQty(cantidad)}`
   const e = comoSeEscribe(cantidad, unidad)
-  if (e.unidad === 'G') return `${fmtQty(e.valor)} g`
+  if (e.unidad === 'G') return `${fmtQty(e.valor)} ${NOMBRES.G[1]}`
   return `${fmtQty(cantidad)} ${cantidad === 1 ? nombreUnidad(unidad) : NOMBRES[unidad]?.[1] ?? unidad}`
 }
 
