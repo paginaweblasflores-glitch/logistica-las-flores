@@ -45,7 +45,7 @@ async function DelArea() {
   return (
     <>
       <ActualizarAlVolver />
-      <PageHeader title={`Pedido de verduras · ${datos.area}`} />
+      <PageHeader title={`Pedido · ${datos.area}`} />
       <PedidoDelArea datos={datos} borrador={borrador} />
     </>
   )

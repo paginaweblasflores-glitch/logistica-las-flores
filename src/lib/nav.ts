@@ -94,7 +94,7 @@ export const NAV_AREA: NavModule[] = [
 
 /** Verduras y frutas de las áreas que piden (las de utensilios y Comedor). */
 const PEDIDO_VERDURAS: NavModule = {
-  label: 'Pedido de verduras', icon: Carrot,
+  label: 'Pedidos', icon: Carrot,
   items: [
     { href: '/pedidos', label: 'Pedido' },
     { href: '/pedidos/catalogo', label: 'Catálogo' },
