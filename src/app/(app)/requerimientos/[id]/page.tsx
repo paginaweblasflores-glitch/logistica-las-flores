@@ -94,10 +94,10 @@ export default async function RequerimientoPage({ params }: {
       <PageHeader title={`Requerimiento ${r.numero}`} back={{ href: '/requerimientos?origen=area', label: 'Requerimientos' }}
         actions={<>
           <EstadoBadge estado={r.estado} />
-          {/* antes de aprobar: la hoja para las firmas (Fernanda la lleva a la reunión); ya comprado: con el detalle de la compra */}
-          {/* Logística: la hoja tal cual (Imprimir / PDF) y la imagen para quien compra (fotos grandes y cantidades) */}
+          {/* Imprimir: Logística y también el área que lo envió, en cualquier estado (ya comprado, sale con el detalle de la compra) */}
+          {/* solo Logística: la imagen para quien compra (fotos grandes y cantidades) */}
           {gestiona && <ImagenArea numero={r.numero} area={r.area_nombre ?? '—'} empresa={empresa?.razon_social || loc?.nombre || ''} ruc={empresa?.ruc ?? '—'} logo={LOGO[loc?.codigo ?? 'LF'] ?? LOGO.LF} bienes={paraComprar} />}
-          {gestiona || comprado ? <PrintButton label="Imprimir / PDF" /> : null}
+          <PrintButton label="Imprimir / PDF" />
           {/* Cada paso habilita solo el siguiente; lo anterior queda de solo lectura */}
           {gestiona && r.estado === 'aprobado' && !compraVigente && !cotVigente && <>
             <ActionForm action={cotizarRequerimiento}><input type="hidden" name="id" value={id} />
