@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Boxes, ShoppingCart, BarChart3, Settings,
   ArrowLeftRight, ArrowDownToLine, ArrowUpFromLine, ClipboardList, Package, FilePlus2, Building2,
-  UtensilsCrossed, History, Users, ClipboardCheck, FileBarChart, CalendarDays, Carrot, Scale, Split, type LucideIcon,
+  UtensilsCrossed, FileBarChart, CalendarDays, Carrot, Scale, Split, type LucideIcon,
 } from 'lucide-react'
 import type { Panel } from '@/lib/panel'
 import { ENVIO_STOCK_DIA } from '@/lib/stock-dia'
@@ -95,10 +95,15 @@ export const NAV_AREA: NavModule[] = [
 /** Menú de cada ÁREA (Salón, Bar, Repostería, Azafate, Cocina): sus utensilios, conteo, roturas y el reporte del mes. */
 export const NAV_UTENSILIOS: NavModule[] = [
   { label: 'Pedido de verduras', icon: Carrot, href: '/pedidos' },
-  { label: 'Mis utensilios', icon: UtensilsCrossed, href: '/utensilios' },
-  { label: 'Conteo', icon: ClipboardCheck, href: '/utensilios/conteo' },
-  { label: 'Historial de conteos', icon: History, href: '/utensilios/historial' },
-  { label: 'Personal', icon: Users, href: '/utensilios/personal' },
+  {
+    label: 'Utensilios', icon: UtensilsCrossed,
+    items: [
+      { href: '/utensilios', label: 'Mis utensilios' },
+      { href: '/utensilios/conteo', label: 'Conteo' },
+      { href: '/utensilios/historial', label: 'Historial de conteos' },
+      { href: '/utensilios/personal', label: 'Personal' },
+    ],
+  },
   { label: 'Reporte del mes', icon: FileBarChart, href: '/utensilios/reporte' },
 ]
 
