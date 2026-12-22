@@ -111,7 +111,7 @@ async function getAvisos(tipo: Avisos['tipo'], almacenId: string | null = null):
       .select('id, numero, created_at, solicitante, consolidado_id, local:local_id(codigo, nombre), almacen:almacen_id(nombre), requerimiento_detalle(enviado_at, cantidad_aprobada, cantidad_solicitada)')
       .eq('origen', 'almacen').eq('estado', 'aprobado').gte('created_at', new Date(Date.now() - 14 * 86_400_000).toISOString())
       .order('created_at', { ascending: false }).limit(60),
-    supabase.from('calendario_actividad').select('id, fecha, tipo, titulo, detalle').lte('avisar_desde', hoy).gte('fecha', hoy).order('fecha').limit(40),
+    supabase.from('calendario_actividad').select('id, fecha, tipo:calendario_tipo(nombre, color), titulo, detalle').lte('avisar_desde', hoy).gte('fecha', hoy).order('fecha').limit(40),
   ])
   const ahora = Date.now()
   const PRIORIDAD: Record<string, number> = { urgente: 0, alta: 1, normal: 2, baja: 3 }
@@ -139,6 +139,6 @@ async function getAvisos(tipo: Avisos['tipo'], almacenId: string | null = null):
   const espera = (x: AvisoRequerimiento) => x.estado === 'solicitado' || x.estado === 'por_enviar'
   items.sort((a, b) => Number(!espera(a)) - Number(!espera(b))
     || Number(b.atrasado) - Number(a.atrasado) || (PRIORIDAD[a.prioridad] ?? 2) - (PRIORIDAD[b.prioridad] ?? 2) || b.horas - a.horas)
-  const deAgenda = ((agenda ?? []) as Omit<AvisoAgenda, 'dias'>[]).map((a) => ({ ...a, dias: Math.round((Date.parse(a.fecha) - Date.parse(hoy)) / 86_400_000) }))
+  const deAgenda = ((agenda ?? []) as unknown as Omit<AvisoAgenda, 'dias'>[]).map((a) => ({ ...a, dias: Math.round((Date.parse(a.fecha) - Date.parse(hoy)) / 86_400_000) }))
   return { tipo, total: (count ?? 0) + nuevos.length, items: items.slice(0, 40), agenda: deAgenda }
 }

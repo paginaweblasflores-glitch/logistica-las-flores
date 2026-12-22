@@ -5,7 +5,7 @@ import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { Bell, ChevronRight, ClipboardCheck, PackageCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { fmtDate } from '@/lib/format'
-import { TIPOS_ACTIVIDAD, type TipoActividad } from '@/lib/calendario'
+import { colorDe, type TipoActividad } from '@/lib/calendario'
 import { ProductoFoto } from '@/components/producto-foto'
 import { useCerrarFuera } from '@/lib/use-cerrar-fuera'
 
@@ -124,7 +124,7 @@ export function Campana({ avisos }: { avisos: Avisos }) {
                 {agenda.map((a) => (
                   <li key={a.id}>
                     <Link href={`/calendario?mes=${a.fecha.slice(0, 7)}&dia=${a.fecha}`} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-canvas">
-                      <span className={cn('size-2.5 shrink-0 rounded-full', TIPOS_ACTIVIDAD[a.tipo].punto)} />
+                      <span className={cn('size-2.5 shrink-0 rounded-full', colorDe(a.tipo.color).punto)} />
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-medium">{a.titulo}</span>
                         <span className="block text-xs text-muted">{fmtDate(a.fecha)}{a.detalle ? ` · ${a.detalle}` : ''}</span>
