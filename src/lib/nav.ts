@@ -92,9 +92,19 @@ export const NAV_AREA: NavModule[] = [
   { label: 'Requerimientos enviados', icon: ClipboardList, href: '/requerimientos' },
 ]
 
+/** Verduras y frutas de las áreas que piden (las de utensilios y Comedor). */
+const PEDIDO_VERDURAS: NavModule = {
+  label: 'Pedido de verduras', icon: Carrot,
+  items: [
+    { href: '/pedidos', label: 'Pedido' },
+    { href: '/pedidos/catalogo', label: 'Catálogo' },
+    { href: '/pedidos/historial', label: 'Historial' },
+  ],
+}
+
 /** Menú de cada ÁREA (Salón, Bar, Repostería, Azafate, Cocina): sus utensilios, conteo, roturas y el reporte del mes. */
 export const NAV_UTENSILIOS: NavModule[] = [
-  { label: 'Pedido de verduras', icon: Carrot, href: '/pedidos' },
+  PEDIDO_VERDURAS,
   {
     label: 'Utensilios', icon: UtensilsCrossed,
     items: [
@@ -114,7 +124,7 @@ export const NAV_CONTABILIDAD: NavModule[] = [
 ]
 
 /** Pedidos de verduras y frutas: Comedor (solo pide), Compras (lista sumada) y Producción (pesa y reparte). */
-const NAV_PEDIDOS: NavModule[] = [{ label: 'Pedido de verduras', icon: Carrot, href: '/pedidos' }]
+const NAV_PEDIDOS: NavModule[] = [PEDIDO_VERDURAS]
 const NAV_COMPRAS: NavModule[] = [{ label: 'Lista de compras', icon: ShoppingCart, href: '/pedidos' }]
 const NAV_PRODUCCION: NavModule[] = [
   { label: 'Verificar peso', icon: Scale, href: '/pedidos' },
@@ -128,7 +138,7 @@ export const navDe = (panel: Panel) =>
 
 /** ¿La ruta actual corresponde a este enlace? (incluye sus fichas de detalle: /compras/123) */
 export function rutaActiva(pathname: string, href: string) {
-  if (href === '/' || href === '/inventario' || href === '/almacenes' || href === '/utensilios') return pathname === href
+  if (href === '/' || href === '/inventario' || href === '/almacenes' || href === '/utensilios' || href === '/pedidos') return pathname === href
   return pathname === href || pathname.startsWith(href + '/')
 }
 

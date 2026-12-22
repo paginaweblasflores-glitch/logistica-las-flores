@@ -1,4 +1,4 @@
-import { Calculator, ClipboardList, Table2 } from 'lucide-react'
+import { Calculator, Table2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { claveBorrador, getPanel } from '@/lib/session'
 import { fmtDate, fmtInt, fmtSoles, hoyLima } from '@/lib/format'
@@ -10,7 +10,7 @@ import { PeriodoSelector } from '@/components/periodo-selector'
 import { PrintButton } from '@/components/print-button'
 import { ReportExport } from '@/components/report-export'
 import { Badge, EmptyState, PageHeader, Section, Table, Td, Th } from '@/components/ui'
-import { PedidoActual, PedidoDelArea } from './area'
+import { PedidoDelArea } from './area'
 import { ListaDeCompras, Llego } from './compras'
 import { ChipsPedido, EstadoPedidoBadge, pedidoElegido } from './datos'
 import { VerificarPeso } from './verificar'
@@ -20,7 +20,7 @@ export const metadata = { title: 'Verduras y frutas' }
 /** Una dirección para todos: cada panel ve su parte del pedido (la base entrega a cada uno solo lo que le toca). */
 export default async function PedidosPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const [params, panel] = await Promise.all([searchParams, getPanel()])
-  if (panel === 'utensilios' || panel === 'pedidos') return <DelArea p={sp(params, 'p')} />
+  if (panel === 'utensilios' || panel === 'pedidos') return <DelArea />
   if (panel === 'contabilidad') return <Totales params={params} />
   const datos = await pedidoElegido(sp(params, 'p'))
   const hoy = hoyLima()
@@ -38,31 +38,10 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
   )
 }
 
-/** Con `?p=` el detalle de un pedido del área («abierto» = el actual); sin él, agregar productos y la lista de sus pedidos. */
-async function DelArea({ p }: { p: string | undefined }) {
+async function DelArea() {
   const [{ data, error }, borrador] = await Promise.all([(await createClient()).rpc('fn_pd_area'), claveBorrador('verduras')])
   if (error) throw error
   const datos = data as DatosArea
-  const volver = { href: '/pedidos', label: 'Pedido de verduras' }
-  const anterior = datos.anteriores.find((a) => a.id === p)
-  if (p === 'abierto') {
-    return <><ActualizarAlVolver /><PageHeader title={`Pedido actual · ${datos.area}`} back={volver} /><PedidoActual lineas={datos.lineas} /></>
-  }
-  if (anterior) {
-    return (
-      <>
-        <PageHeader title={`Pedido del ${fmtDate(anterior.fecha)} · ${datos.area}`} back={volver} />
-        <Section icon={ClipboardList} title="Productos" stats={[{ label: 'Productos', value: fmtInt(anterior.lineas.length) }]} bodyClassName="p-0">
-          <Table>
-            <thead><tr><Th>Producto</Th><Th right>Cantidad</Th></tr></thead>
-            <tbody>{anterior.lineas.map((l) => (
-              <tr key={`${l.nombre}|${l.unidad}`}><Td className="font-semibold">{l.nombre}</Td><Td right className="whitespace-nowrap">{cantidadDe(l.cantidad, l.unidad)}</Td></tr>
-            ))}</tbody>
-          </Table>
-        </Section>
-      </>
-    )
-  }
   return (
     <>
       <ActualizarAlVolver />

@@ -21,17 +21,23 @@ export async function pedirLista(_: ActionResult, fd: FormData): Promise<ActionR
   try { lineas = JSON.parse(txt(fd, 'lineas') || '[]') } catch { /* sin lista válida: la base responde que falta agregar productos */ }
   return llamar('fn_pd_pedir_lista', { p_lineas: lineas.map((l) => ({ producto: l.producto, cantidad: toNumber(l.cantidad), unidad: l.unidad })) }, 'Pedido enviado a Compras.', true)
 }
-export async function cambiarCantidad(linea: string, cantidad: number, unidad: string): Promise<ActionResult> {
-  return llamar('fn_pd_cambiar', { p_linea: linea, p_cantidad: cantidad, p_unidad: unidad }, undefined, true)
-}
-export async function quitarDelPedido(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  return llamar('fn_pd_cambiar', { p_linea: txt(fd, 'linea'), p_cantidad: null, p_unidad: null }, 'Quitado de su pedido.', true)
-}
-/** Producto nuevo para todas las áreas (si ya existía con otro plural o tilde, devuelve ese). */
-export async function crearProducto(nombre: string): Promise<{ id: string; nombre: string } | { error: string }> {
-  let nuevo: { id: string; nombre: string } | null = null
-  const r = await run(async () => { nuevo = check(await (await createClient()).rpc('fn_pd_producto', { p_nombre: nombre })) as { id: string; nombre: string } })
+type Creado = { id: string; nombre: string; unidad: string; nuevo: boolean }
+const crear = async (nombre: string, unidad?: string) =>
+  check(await (await createClient()).rpc('fn_pd_producto', { p_nombre: nombre, ...(unidad ? { p_unidad: unidad } : {}) })) as Creado
+/** Producto nuevo para todas las áreas, desde el buscador (si ya existía con otro plural o tilde, devuelve ese). */
+export async function crearProducto(nombre: string): Promise<Creado | { error: string }> {
+  let nuevo: Creado | null = null
+  const r = await run(async () => { nuevo = await crear(nombre) })
   return nuevo ?? { error: r?.error ?? 'No se pudo agregar.' }
+}
+/** Producto nuevo desde el Catálogo. */
+export async function agregarProducto(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const p = await crear(txt(fd, 'nombre'), txt(fd, 'unidad'))
+    if (!p.nuevo) return { error: `Ya está en el catálogo como «${p.nombre}».` }
+    revalidatePath('/pedidos', 'layout')
+    return { ok: true, message: `«${p.nombre}» agregado para todas las áreas.` }
+  })
 }
 
 // ── Compras ──

@@ -39,6 +39,9 @@ const SOLO_AREA_UTENSILIOS = ['/utensilios/conteo']
 const SOLO_ALMACEN = ['/entradas/nueva', '/salidas/nueva', '/traslados/nuevo', '/ingresos/nuevo', '/productos']   // el catálogo es de los almacenes
 
 const coincide = (path: string, base: string) => path === base || path.startsWith(base + '/')
+/** El catálogo y el historial de verduras son de las áreas que piden. */
+const PEDIDOS_DE_AREA = ['/pedidos/catalogo', '/pedidos/historial']
+const esPedidoDeArea = (path: string) => path === '/pedidos' || PEDIDOS_DE_AREA.some((b) => coincide(path, b))
 
 /** Contabilidad: solo consulta los proveedores y el total de verduras de cada día. */
 const esDeContabilidad = (path: string) => path === '/pedidos' || coincide(path, '/proveedores') && !coincide(path, '/proveedores/nuevo')
@@ -46,12 +49,13 @@ const esDeContabilidad = (path: string) => path === '/pedidos' || coincide(path,
 export function rutaPermitida(panel: Panel, path: string | null) {
   if (!path) return true
   if (path === '/cuenta') return true   // «Mi cuenta» (instalar la app): todos los paneles
+  if (panel === 'pedidos') return esPedidoDeArea(path)
   if (soloPedidos(panel)) return path === '/pedidos' || (panel === 'produccion' && path === '/pedidos/repartir')
-  if (panel === 'utensilios') return coincide(path, '/utensilios') || path === '/pedidos'
+  if (panel === 'utensilios') return coincide(path, '/utensilios') || esPedidoDeArea(path)
   if (panel === 'area') return coincide(path, '/requerimientos')
   if (panel === 'contabilidad') return esDeContabilidad(path)
   if (panel === 'almacen') return !SOLO_LOGISTICA.some((b) => coincide(path, b))
-  return !SOLO_ALMACEN.some((b) => coincide(path, b)) && !SOLO_AREA_UTENSILIOS.some((b) => coincide(path, b))
+  return ![...SOLO_ALMACEN, ...PEDIDOS_DE_AREA].some((b) => coincide(path, b)) && !SOLO_AREA_UTENSILIOS.some((b) => coincide(path, b))
 }
 
 /** Lo que dice debajo de «Las Flores» en la barra lateral. */
