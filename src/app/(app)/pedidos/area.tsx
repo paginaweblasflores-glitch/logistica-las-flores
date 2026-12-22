@@ -65,7 +65,7 @@ function ListaNueva({ datos }: { datos: DatosArea }) {
                   {enviado(l.producto) && <span className="block text-xs text-amber-700">Ya pidió {enviado(l.producto)}: esto se suma</span>}</span>
                 <input data-cantidad={l.producto} type="number" inputMode="decimal" min="0.001" step="any" value={l.cantidad} autoComplete="off"
                        onChange={(e) => cambiar(l.producto, { cantidad: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }}
-                       placeholder="Cantidad" aria-label={`Cantidad de ${l.nombre}`} className="field text-right tabular" />
+                       placeholder="Cantidad" aria-label={`Cantidad de ${l.nombre}`} className="field text-right tabular md:placeholder:text-transparent" />
                 <Select options={UNIDADES} value={l.unidad} onChange={(unidad) => cambiar(l.producto, { unidad })} required ariaLabel={`Unidad de ${l.nombre}`} />
                 <button type="button" onClick={() => setLineas((ls) => ls.filter((x) => x.producto !== l.producto))} aria-label={`Quitar ${l.nombre}`}
                         className="grid size-10 place-items-center rounded-lg text-muted hover:bg-brand-50 hover:text-brand-600"><Trash2 className="size-4" /></button>
