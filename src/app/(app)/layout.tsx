@@ -8,7 +8,8 @@ import { getAmbito, getUsuario, getAlmacenActivo } from '@/lib/session'
 import { panelDe, rutaPermitida, inicioDe, esDeOtroSistema, subtituloDe } from '@/lib/panel'
 import { etiquetaNegocio } from '@/lib/empresa'
 import { createClient } from '@/lib/supabase/server'
-import type { AlertaStock, AvisoRequerimiento, AvisoVence, Avisos } from '@/components/shell/campana'
+import { hoyLima } from '@/lib/format'
+import type { AlertaStock, AvisoAgenda, AvisoRequerimiento, AvisoVence, Avisos } from '@/components/shell/campana'
 
 /**
  * Al cambiar de pantalla NO se muestra un esqueleto: la pantalla anterior se queda hasta que la nueva llega
@@ -81,7 +82,7 @@ async function Guardia({ children }: { children: React.ReactNode }) {
 
 /**
  * Campanita de cada panel:
- *  · Logística → requerimientos por aprobar (aprobado, sale de la campanita)
+ *  · Logística → requerimientos por aprobar (aprobado, sale de la campanita) y lo que toca en su calendario
  *  · Almacenes → productos de su almacén que llegaron al stock mínimo (primero los agotados)
  */
 async function getAvisos(tipo: Avisos['tipo'], almacenId: string | null = null): Promise<Avisos> {
@@ -100,7 +101,9 @@ async function getAvisos(tipo: Avisos['tipo'], almacenId: string | null = null):
     return { tipo, total: (count ?? 0) + vencen.length, items: (data ?? []) as AlertaStock[], vencen }
   }
   // de las áreas: por aprobar · del almacén: los nuevos que aún tienen productos por enviar al proveedor (su RL del día)
-  const [{ data, count }, { data: alm }] = await Promise.all([
+  // del calendario: desde los días de aviso de cada actividad hasta su día
+  const hoy = hoyLima()
+  const [{ data, count }, { data: alm }, { data: agenda }] = await Promise.all([
     supabase.from('v_requerimiento_resumen')
       .select('id, numero, local_codigo, area_nombre, solicitante, prioridad, estado, items, created_at, aprobado_at', { count: 'exact' })
       .eq('estado', 'solicitado').limit(60),
@@ -108,6 +111,7 @@ async function getAvisos(tipo: Avisos['tipo'], almacenId: string | null = null):
       .select('id, numero, created_at, solicitante, consolidado_id, local:local_id(codigo, nombre), almacen:almacen_id(nombre), requerimiento_detalle(enviado_at, cantidad_aprobada, cantidad_solicitada)')
       .eq('origen', 'almacen').eq('estado', 'aprobado').gte('created_at', new Date(Date.now() - 14 * 86_400_000).toISOString())
       .order('created_at', { ascending: false }).limit(60),
+    supabase.from('calendario_actividad').select('id, fecha, tipo, titulo, detalle').lte('avisar_desde', hoy).gte('fecha', hoy).order('fecha').limit(40),
   ])
   const ahora = Date.now()
   const PRIORIDAD: Record<string, number> = { urgente: 0, alta: 1, normal: 2, baja: 3 }
@@ -135,5 +139,6 @@ async function getAvisos(tipo: Avisos['tipo'], almacenId: string | null = null):
   const espera = (x: AvisoRequerimiento) => x.estado === 'solicitado' || x.estado === 'por_enviar'
   items.sort((a, b) => Number(!espera(a)) - Number(!espera(b))
     || Number(b.atrasado) - Number(a.atrasado) || (PRIORIDAD[a.prioridad] ?? 2) - (PRIORIDAD[b.prioridad] ?? 2) || b.horas - a.horas)
-  return { tipo, total: (count ?? 0) + nuevos.length, items: items.slice(0, 40) }
+  const deAgenda = ((agenda ?? []) as Omit<AvisoAgenda, 'dias'>[]).map((a) => ({ ...a, dias: Math.round((Date.parse(a.fecha) - Date.parse(hoy)) / 86_400_000) }))
+  return { tipo, total: (count ?? 0) + nuevos.length, items: items.slice(0, 40), agenda: deAgenda }
 }

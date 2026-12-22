@@ -28,7 +28,7 @@ export const inicioDe = (panel: Panel) => (panel === 'area' ? '/requerimientos' 
 /** Rutas que solo abre Logística. */
 const SOLO_LOGISTICA = [
   '/cotizaciones', '/proveedores', '/precios', '/transporte',
-  '/configuracion', '/compras/nueva', '/almacenes', '/utensilios',
+  '/configuracion', '/compras/nueva', '/almacenes', '/utensilios', '/calendario',
 ]
 /** Lo que registra solo el jefe de cada área (Logística consulta y fija costos). */
 const SOLO_AREA_UTENSILIOS = ['/utensilios/conteo']

@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Boxes, ShoppingCart, BarChart3, Settings,
   ArrowLeftRight, ArrowDownToLine, ArrowUpFromLine, ClipboardList, Package, FilePlus2, Building2,
-  UtensilsCrossed, History, Users, ClipboardCheck, FileBarChart, type LucideIcon,
+  UtensilsCrossed, History, Users, ClipboardCheck, FileBarChart, CalendarDays, type LucideIcon,
 } from 'lucide-react'
 import type { Panel } from '@/lib/panel'
 import { ENVIO_STOCK_DIA } from '@/lib/stock-dia'
@@ -17,6 +17,7 @@ export type NavModule = { label: string; icon: LucideIcon; href?: string; items?
 
 export const NAV: NavModule[] = [
   { label: 'Panel principal', icon: LayoutDashboard, href: '/' },
+  { label: 'Calendario', icon: CalendarDays, href: '/calendario' },
   {
     label: 'Compras', icon: ShoppingCart,
     // en el orden del flujo: requerimiento → cotización → orden de compra; luego las consultas de apoyo
