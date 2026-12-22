@@ -15,8 +15,11 @@ const llamar = (fn: string, args: Record<string, unknown>, message?: string, rec
 })
 
 // ── Áreas ──
-export async function pedir(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  return llamar('fn_pd_pedir', { p_producto: txt(fd, 'producto') || null, p_cantidad: toNumber(fd.get('cantidad')), p_unidad: txt(fd, 'unidad') }, 'Agregado a su pedido.', true)
+/** La lista completa del área: entran todos los productos o ninguno. */
+export async function pedirLista(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  let lineas: { producto: string; cantidad: string; unidad: string }[] = []
+  try { lineas = JSON.parse(txt(fd, 'lineas') || '[]') } catch { /* sin lista válida: la base responde que falta agregar productos */ }
+  return llamar('fn_pd_pedir_lista', { p_lineas: lineas.map((l) => ({ producto: l.producto, cantidad: toNumber(l.cantidad), unidad: l.unidad })) }, 'Pedido enviado a Compras.', true)
 }
 export async function cambiarCantidad(linea: string, cantidad: number, unidad: string): Promise<ActionResult> {
   return llamar('fn_pd_cambiar', { p_linea: linea, p_cantidad: cantidad, p_unidad: unidad }, undefined, true)

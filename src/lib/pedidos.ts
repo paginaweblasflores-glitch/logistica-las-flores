@@ -27,7 +27,7 @@ export function cantidadDe(cantidad: number, unidad: string) {
 }
 
 export type LineaArea = { id: string; producto_id: string; nombre: string; cantidad: number; unidad: string }
-export type ProductoArea = { id: string; nombre: string; unidad: string; mio: boolean }
+export type ProductoArea = { id: string; nombre: string; unidad: string }
 export type DatosArea = { area: string; productos: ProductoArea[]; lineas: LineaArea[]; anteriores: { id: string; fecha: string; lineas: Omit<LineaArea, 'id' | 'producto_id'>[] }[] }
 
 export type EstadoPedido = 'abierto' | 'cerrado' | 'conforme'
