@@ -18,7 +18,7 @@ export function TablaHistorial({ pedidos }: { pedidos: PedidoHistorial[] }) {
           <Td className="py-3"><Link href={`/pedidos/historial/${p.id}`} onClick={(e) => e.stopPropagation()} className="enlace whitespace-nowrap">N° {p.numero}</Link></Td>
           <Td className="whitespace-nowrap tabular">{fmtDate(p.enviado, true)}{p.fecha && <span className="block text-xs text-muted">Compra {fmtDate(p.fecha)}</span>}</Td>
           <Td right>{fmtInt(p.productos)}</Td>
-          <Td>{p.abierto ? <Badge tone="amber">Abierto</Badge> : <Badge tone="green">Cerrado</Badge>}</Td>
+          <Td>{p.abierto ? <Badge tone="amber">Pedido</Badge> : <Badge tone="green">Cerrado</Badge>}</Td>
         </tr>
       ))}</tbody>
     </Table>
