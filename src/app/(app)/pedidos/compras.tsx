@@ -1,55 +1,82 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { LoaderCircle, ShoppingBasket } from 'lucide-react'
+import { LoaderCircle, Printer, ShoppingBasket } from 'lucide-react'
 import { toast } from 'sonner'
-import { cantidadDe, claveItem, nombrePedido, nombreUnidad, otraUnidad, sinPrecio, sumaTotal, UNIDADES_PRECIO, type DatosPedido, type ItemPedido } from '@/lib/pedidos'
-import { fmtInt, fmtSoles } from '@/lib/format'
+import { cantidadDe, claveItem, nombreUnidad, otraUnidad, sinPrecio, sumaTotal, UNIDADES_PRECIO, type DatosPedido, type ItemPedido } from '@/lib/pedidos'
+import { fmtDate, fmtInt, fmtSoles } from '@/lib/format'
 import { cn, toNumber } from '@/lib/utils'
 import { ActionForm } from '@/components/action-form'
 import { Select } from '@/components/select'
 import { SubmitButton } from '@/components/submit-button'
-import { EmptyState, Section, btnClass } from '@/components/ui'
+import { EmptyState, Section, Table, Td, Th, btnClass } from '@/components/ui'
 import { cerrarPedido, guardarPrecio } from './actions'
 import { useItems } from './use-items'
 
 const COLUMNAS = 'lg:grid-cols-[minmax(9rem,1.4fr)_6rem_6rem_14.5rem_6.5rem_minmax(8rem,1fr)_5.5rem]'
 
-/** Compras: la lista ya sumada de todas las áreas. Al cerrar el pedido se ponen los precios. */
-export function ListaDeCompras({ datos, hoy }: { datos: DatosPedido; hoy: string }) {
-  const { pedido } = datos
-  const [items, cambiar] = useItems(datos.items)
-  const abierto = pedido.estado === 'abierto'
-  const faltan = sinPrecio(items)
+/** El pedido abierto, ya sumado de todas las áreas. Al cerrarlo se abre la hoja para imprimir. */
+export function ListaDeCompras({ datos: { pedido, items }, hoy }: { datos: DatosPedido; hoy: string }) {
   return (
-    <Section icon={ShoppingBasket} title={nombrePedido(pedido)} bodyClassName="p-0"
-      stats={abierto ? [{ label: 'Productos', value: fmtInt(items.length) }]
-        : [...(faltan ? [{ label: 'Sin precio', value: fmtInt(faltan) }] : []), { label: 'Total', value: fmtSoles(sumaTotal(items)) }]}>
-      {!items.length ? <EmptyState title="Todavía nadie ha pedido nada" /> : abierto ? (
+    <Section icon={ShoppingBasket} title={`Pedido N° ${pedido.numero}`} bodyClassName="p-0" stats={[{ label: 'Productos', value: fmtInt(items.length) }]}>
+      {!items.length ? <EmptyState title="Todavía nadie ha pedido nada" /> : (
         <>
-          <ul className="divide-y divide-line">
-            {items.map((i) => (
-              <li key={claveItem(i)} className="flex items-baseline justify-between gap-3 px-5 py-3">
-                <span className="font-semibold">{i.nombre}</span><b className="text-base whitespace-nowrap tabular">{cantidadDe(i.pedido, i.unidad)}</b>
-              </li>
-            ))}
-          </ul>
+          <Table>
+            <thead><tr><Th className="w-14">Ítem</Th><Th>Producto</Th><Th right>Cantidad</Th></tr></thead>
+            <tbody>{items.map((i, n) => (
+              <tr key={claveItem(i)}><Td className="text-muted tabular">{n + 1}</Td><Td className="font-semibold">{i.nombre}</Td>
+                <Td right className="text-base font-bold whitespace-nowrap">{cantidadDe(i.pedido, i.unidad)}</Td></tr>
+            ))}</tbody>
+          </Table>
           <ActionForm action={cerrarPedido} className="flex flex-wrap items-end justify-end gap-3 rounded-b-[var(--radius-card)] border-t border-line bg-sand px-5 py-4">
             <input type="hidden" name="pedido" value={pedido.id} />
             <label className="block"><span className="label">Día de la compra</span><input type="date" name="fecha" defaultValue={hoy} required className="field w-44" /></label>
-            <SubmitButton confirm={'¿Cerrar el pedido?\nLas áreas ya no podrán cambiarlo: lo que pidan después pasa al siguiente.'}>Cerrar pedido</SubmitButton>
+            <SubmitButton confirm={'¿Cerrar el pedido e imprimirlo?\nLas áreas ya no podrán cambiarlo: lo que pidan después pasa al siguiente.'}><Printer className="size-4" /> Cerrar e imprimir</SubmitButton>
           </ActionForm>
-        </>
-      ) : (
-        <>
-          <div className={`hidden gap-3 border-b border-line bg-sand px-4 py-2 text-xs font-semibold text-muted lg:grid ${COLUMNAS}`}>
-            <span>Producto</span><span className="text-right">Pedido</span><span className="text-right">Llegó</span><span>Precio</span>
-            <span className="text-right">Total</span><span>Observación</span><span />
-          </div>
-          <ul className="divide-y divide-line">{items.map((i) => <Fila key={claveItem(i)} i={i} pedido={pedido.id} cambiar={cambiar} />)}</ul>
         </>
       )}
     </Section>
+  )
+}
+
+/** Una compra cerrada: precio y observación de cada producto. */
+export function PreciosDeCompra({ datos }: { datos: DatosPedido }) {
+  const [items, cambiar] = useItems(datos.items)
+  const faltan = sinPrecio(items)
+  return (
+    <Section icon={ShoppingBasket} title="Productos" bodyClassName="p-0"
+      stats={[...(faltan ? [{ label: 'Sin precio', value: fmtInt(faltan) }] : []), { label: 'Total', value: fmtSoles(sumaTotal(items)) }]}>
+      <div className={`hidden gap-3 border-b border-line bg-sand px-4 py-2 text-xs font-semibold text-muted lg:grid ${COLUMNAS}`}>
+        <span>Producto</span><span className="text-right">Pedido</span><span className="text-right">Llegó</span><span>Precio</span>
+        <span className="text-right">Total</span><span>Observación</span><span />
+      </div>
+      <ul className="divide-y divide-line">{items.map((i) => <Fila key={claveItem(i)} i={i} pedido={datos.pedido.id} cambiar={cambiar} />)}</ul>
+    </Section>
+  )
+}
+
+/** La hoja para el mercado: letra grande y espacio para anotar a mano. */
+export function HojaDeCompra({ datos: { pedido, items } }: { datos: DatosPedido }) {
+  const celda = 'border border-ink-900 p-2!'
+  return (
+    <section className="documento print-area hidden print:block">
+      <header className="mb-3 flex items-end justify-between border-b-2 border-ink-900 pb-2">
+        <div><p className="text-xl font-bold">LISTA DE COMPRAS N° {pedido.numero}</p><p>Día de la compra: <b>{fmtDate(pedido.fecha)}</b></p></div>
+        <p>Productos: <b>{items.length}</b></p>
+      </header>
+      <table className="w-full border-collapse text-[15px]!">
+        <thead><tr className="text-left">
+          <th className={`${celda} w-9`} aria-label="Comprado" /><th className={celda}>Producto</th><th className={`${celda} w-32 text-right`}>Cantidad</th>
+          <th className={`${celda} w-28`}>Precio</th><th className={`${celda} w-44`}>Observación</th>
+        </tr></thead>
+        <tbody>{items.map((i) => (
+          <tr key={claveItem(i)}>
+            <td className={celda}><span className="block size-4 border-2 border-ink-900" /></td><td className={`${celda} font-semibold`}>{i.nombre}</td>
+            <td className={`${celda} text-right font-bold whitespace-nowrap`}>{cantidadDe(i.pedido, i.unidad)}</td><td className={celda} /><td className={celda} />
+          </tr>
+        ))}</tbody>
+      </table>
+    </section>
   )
 }
 

@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { run, check, type ActionResult } from '@/lib/actions'
 import { toNumber } from '@/lib/utils'
@@ -33,7 +34,13 @@ export async function agregarProducto(_: ActionResult, fd: FormData): Promise<Ac
 
 // ── Compras ──
 export async function cerrarPedido(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  return llamar('fn_pd_cerrar', { p_pedido: txt(fd, 'pedido'), p_fecha: txt(fd, 'fecha') || null }, 'Pedido cerrado. Lo nuevo pasa al siguiente.', true)
+  const pedido = txt(fd, 'pedido')
+  return run(async () => {
+    check(await (await createClient()).rpc('fn_pd_cerrar', { p_pedido: pedido, p_fecha: txt(fd, 'fecha') || null }))
+    revalidatePath('/pedidos', 'layout')
+    // la compra ya cerrada, con su hoja lista para imprimir
+    redirect(`/pedidos/compras/${pedido}?imprimir=1`)
+  })
 }
 type DeItem = { pedido: string; producto: string; unidad: string }
 export async function guardarPrecio(i: DeItem, precio: number | null, precioUnidad: string, observacion: string): Promise<ActionResult> {

@@ -50,7 +50,7 @@ export function totalDe(i: Pick<ItemPedido, 'ingreso' | 'ingreso_unidad' | 'prec
   return i.precio !== null && i.precio_unidad === i.ingreso_unidad ? Math.round(i.ingreso * i.precio * 100 + 1e-6) / 100 : null
 }
 export const sumaTotal = (items: ItemPedido[]) => items.reduce((s, i) => s + (i.total ?? 0), 0)
-/** Llegó pero todavía no tiene total: falta el precio o está en otra unidad */
-export const sinPrecio = (items: ItemPedido[]) => items.filter((i) => i.ingreso !== null && i.total === null).length
+/** Falta el precio, o llegó en otra unidad y no se puede multiplicar (igual que en fn_pd_compras) */
+export const sinPrecio = (items: ItemPedido[]) => items.filter((i) => i.total === null && (i.ingreso_unidad ?? i.unidad) !== 'Soles' && (i.precio === null || i.ingreso !== null)).length
 /** El precio se puso en una unidad y llegó en otra (1 saco → 74 KG) */
 export const otraUnidad = (i: ItemPedido) => !!i.ingreso && i.precio !== null && i.ingreso_unidad !== 'Soles' && i.precio_unidad !== i.ingreso_unidad

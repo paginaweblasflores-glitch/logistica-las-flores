@@ -22,18 +22,29 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
   const [params, panel] = await Promise.all([searchParams, getPanel()])
   if (panel === 'utensilios' || panel === 'pedidos') return <DelArea />
   if (panel === 'contabilidad') return <Totales params={params} />
+  if (panel === 'compras') return <PorComprar />
   const datos = await pedidoElegido(sp(params, 'p'))
-  const hoy = hoyLima()
   return (
     <>
       <ActualizarAlVolver />
-      <PageHeader title={panel === 'compras' ? 'Lista de compras' : panel === 'produccion' ? 'Verificar peso' : 'Verduras y frutas'}
+      <PageHeader title={panel === 'produccion' ? 'Verificar peso' : 'Verduras y frutas'}
         description={<EstadoPedidoBadge pedido={datos.pedido} />}
         actions={panel === 'logistica' && datos.items.length > 0 ? <><Excel datos={datos} /><PrintButton /></> : undefined} />
       <ChipsPedido pedidos={datos.pedidos} actual={datos.pedido.id} ruta="/pedidos" />
       {/* la clave es el pedido: al cambiar de día no queda nada escrito del anterior */}
-      {panel === 'compras' ? <ListaDeCompras key={datos.pedido.id} datos={datos} hoy={hoy} />
-        : panel === 'produccion' ? <VerificarPeso key={datos.pedido.id} datos={datos} /> : <TablaCompleta datos={datos} />}
+      {panel === 'produccion' ? <VerificarPeso key={datos.pedido.id} datos={datos} /> : <TablaCompleta datos={datos} />}
+    </>
+  )
+}
+
+/** Compras: lo que hay que comprar ahora. Las compras cerradas están en su Historial. */
+async function PorComprar() {
+  const datos = await pedidoElegido(undefined)
+  return (
+    <>
+      <ActualizarAlVolver />
+      <PageHeader title="Lista de compras" description={<EstadoPedidoBadge pedido={datos.pedido} />} />
+      <ListaDeCompras key={datos.pedido.id} datos={datos} hoy={hoyLima()} />
     </>
   )
 }
