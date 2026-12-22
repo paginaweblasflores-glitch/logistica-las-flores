@@ -1,9 +1,10 @@
-import { Package, Plus } from 'lucide-react'
+import { Package } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { nombreUnidad, type ProductoArea } from '@/lib/pedidos'
 import { fmtInt } from '@/lib/format'
 import { sp } from '@/lib/utils'
-import { EmptyState, FilterBar, FilterField, LinkButton, PageHeader, Section, Table, Td, Th } from '@/components/ui'
+import { EmptyState, FilterBar, FilterField, PageHeader, Section, Table, Td, Th } from '@/components/ui'
+import { AgregarProducto } from './agregar'
 
 export const metadata = { title: 'Catálogo de verduras' }
 
@@ -15,11 +16,11 @@ export default async function CatalogoVerdurasPage({ searchParams }: { searchPar
   const q = sp(params, 'q')
   const { data, error } = await supabase.rpc('fn_pd_catalogo')
   if (error) throw error
-  const productos = ((data ?? []) as ProductoArea[]).filter((p) => norm(p.nombre).includes(norm(q)))
+  const todos = (data ?? []) as ProductoArea[]
+  const productos = todos.filter((p) => norm(p.nombre).includes(norm(q)))
   return (
     <>
-      <PageHeader title="Catálogo de verduras y frutas"
-        actions={<LinkButton href="/pedidos/catalogo/nuevo"><Plus className="size-4" /> Agregar producto</LinkButton>} />
+      <PageHeader title="Catálogo de verduras y frutas" actions={<AgregarProducto productos={todos} />} />
       <FilterBar>
         <FilterField label="Buscar producto" className="min-w-56 flex-1 sm:max-w-sm"><input name="q" defaultValue={q} className="field" /></FilterField>
       </FilterBar>
