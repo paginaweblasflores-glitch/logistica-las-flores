@@ -20,7 +20,7 @@ export function fmtDate(v: string | Date | null | undefined, withTime = false) {
     day: '2-digit', month: '2-digit', year: 'numeric',
     ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}),
     timeZone: 'America/Lima',
-  })
+  }).replace(/[\u00a0\u202f]/g, ' ')   // «p. m.»: el servidor y el navegador usan espacios distintos
 }
 
 export const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
