@@ -6,6 +6,7 @@ import { cantidadDe, claveItem, codigoCompra, sinPrecio, type DatosPedido, type 
 import { fmtDate, fmtInt } from '@/lib/format'
 import { toNumber } from '@/lib/utils'
 import { ActionForm } from '@/components/action-form'
+import { Borrador, useBorrador } from '@/components/borrador'
 import { PrintButton } from '@/components/print-button'
 import { SubmitButton } from '@/components/submit-button'
 import { Badge, EmptyState, PageHeader, Section, Table, Td, Th } from '@/components/ui'
@@ -41,7 +42,7 @@ export function ListaDeCompras({ datos: { pedido, items }, hoy }: { datos: Datos
 export const EstadoCompra = ({ faltan }: { faltan: number }) => (faltan ? <Badge tone="amber">Falta precio</Badge> : <Badge tone="green">Completado</Badge>)
 
 /** Una compra cerrada: lo que se pagó por cada producto (por todo lo pedido, no por kilo) y su observación. */
-export function PreciosDeCompra({ datos }: { datos: DatosPedido }) {
+export function PreciosDeCompra({ datos, borrador }: { datos: DatosPedido; borrador: string }) {
   const { pedido } = datos
   const { items } = datos
   const [guardados, setGuardados] = useState(0)
@@ -51,15 +52,14 @@ export function PreciosDeCompra({ datos }: { datos: DatosPedido }) {
       <PageHeader title={`Compra ${codigoCompra(pedido.numero)} · ${fmtDate(pedido.fecha)}`} description={<EstadoCompra faltan={faltan} />}
         back={{ href: '/pedidos/compras', label: 'Registrar precios' }} actions={<PrintButton />} />
       <Section icon={ShoppingBasket} title="Productos" bodyClassName="p-0"
-        stats={[{ label: 'Productos', value: fmtInt(items.length) }, ...(faltan ? [{ label: 'Sin precio', value: fmtInt(faltan) }] : [])]}>
+        stats={[{ label: 'Productos', value: fmtInt(items.length) }]}>
         <div className={`hidden gap-3 border-b border-line bg-sand px-4 py-2 text-xs font-semibold text-muted lg:grid ${COLUMNAS}`}>
           <span>Producto</span><span className="text-right">Pedido</span><span className="text-right">Precio pagado</span><span>Observación</span>
         </div>
         {/* al guardar se vuelve a montar con lo que quedó en la base */}
         <ActionForm key={guardados} action={guardarPrecios} onSuccess={() => setGuardados((n) => n + 1)}>
           <input type="hidden" name="pedido" value={pedido.id} />
-          <CamposPrecio items={items} />
-          <div className="flex justify-end rounded-b-[var(--radius-card)] border-t border-line bg-sand px-5 py-4"><SubmitButton soloConCambios>Guardar cambios</SubmitButton></div>
+          <Borrador clave={borrador}><CamposPrecio items={items} /></Borrador>
         </ActionForm>
       </Section>
     </>
@@ -94,18 +94,29 @@ export function HojaDeCompra({ datos: { pedido, items }, hoy }: { datos: DatosPe
 type Escrito = { precio: string; observacion: string }
 const guardadoDe = (i: ItemPedido): Escrito => ({ precio: i.precio === null ? '' : String(i.precio), observacion: i.observacion ?? '' })
 
-/** Una fila por producto; al servidor solo van las que cambiaron. */
+type Cambio = { producto: string; unidad: string; precio: number | null; observacion: string }
+/** Lo escrito antes de salir de la pantalla (a otra aplicación, a otro módulo) */
+function recuperar(texto?: string): Record<string, Escrito> {
+  try {
+    return Object.fromEntries((JSON.parse(texto || '[]') as Cambio[]).map((c) => [`${c.producto}|${c.unidad}`, { precio: c.precio === null ? '' : String(c.precio), observacion: c.observacion }]))
+  } catch { return {} }
+}
+
+/** Una fila por producto; se guarda todo junto cuando ninguno queda sin precio. Al servidor solo van las filas que cambiaron. */
 function CamposPrecio({ items }: { items: ItemPedido[] }) {
-  const [escrito, setEscrito] = useState<Record<string, Partial<Escrito>>>({})
+  const guardadas = useBorrador('precios')
+  const [escrito, setEscrito] = useState<Record<string, Partial<Escrito>>>(() => recuperar(guardadas))
   const valor = (i: ItemPedido) => ({ ...guardadoDe(i), ...escrito[claveItem(i)] })
   const escribir = (i: ItemPedido, d: Partial<Escrito>) => setEscrito((x) => ({ ...x, [claveItem(i)]: { ...x[claveItem(i)], ...d } }))
-  const cambios = items.flatMap((i) => {
+  const faltan = items.filter((i) => i.ingreso !== 0 && toNumber(valor(i).precio) === null).length
+  const cambios = items.flatMap((i): Cambio[] => {
     const v = valor(i), precio = toNumber(v.precio), observacion = v.observacion.trim()
     return precio === i.precio && observacion === (i.observacion ?? '') ? [] : [{ producto: i.producto_id, unidad: i.unidad, precio, observacion }]
   })
   return (
     <>
       <input type="hidden" name="precios" value={JSON.stringify(cambios)} />
+      <input type="hidden" name="faltan" value={faltan} />
       <ul className="divide-y divide-line">{items.map((i) => (
         <li key={claveItem(i)} className={`grid grid-cols-[1fr_8rem] items-center gap-x-3 gap-y-2 px-4 py-3 ${COLUMNAS}`}>
           <span className="font-semibold break-words">{i.nombre}<span className="block text-sm font-normal text-muted tabular lg:hidden">{cantidadDe(i.pedido, i.unidad)}</span></span>
@@ -118,6 +129,10 @@ function CamposPrecio({ items }: { items: ItemPedido[] }) {
                    aria-label={`Observación de ${i.nombre}`} className="field" /></label>
         </li>
       ))}</ul>
+      <div className="flex flex-wrap items-center justify-end gap-3 rounded-b-[var(--radius-card)] border-t border-line bg-sand px-5 py-4">
+        {faltan > 0 && <span className="text-sm text-muted">Falta el precio de {fmtInt(faltan)} producto(s)</span>}
+        <SubmitButton listo={(d) => d.get('faltan') === '0' && d.get('precios') !== '[]'}>Guardar</SubmitButton>
+      </div>
     </>
   )
 }
