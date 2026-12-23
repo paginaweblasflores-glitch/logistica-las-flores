@@ -81,15 +81,15 @@ export function HojaVenta({ datos: d, mes, inicial, hoy, ayer }: { datos: DatosV
       estado={<><span>{cambio ? 'Cambios sin guardar' : d.dias[dia] ? 'Guardado' : 'Todavía sin llenar'}</span>{faltan.length > 0 && <span className="ml-auto text-[#c00000]">Falta llenar: <b>{faltan.map((f) => Number(f.slice(8))).join(', ')}</b></span>}</>}>
       <div className="grid items-start gap-3 p-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <table ref={tabla} className="w-full table-fixed border-separate border-spacing-0 border-t border-l border-[#b5b5b5] text-[13.5px] uppercase">
-          <colgroup><col className="w-10" /><col /><col className="w-20" /><col className="w-20" /><col className="w-20" /></colgroup>
-          <thead><tr><th className={cn(CABEZA, 'bg-[#e0e0e0] text-[#555]')}>N.º</th>{cab('Producto')}{cab('Hoja 1')}{cab('Hoja 2')}{cab('Total')}</tr></thead>
+          <colgroup><col className="w-10" /><col /><col className="w-21" /><col className="w-21" /><col className="w-16" /></colgroup>
+          <thead><tr><th className={cn(CABEZA, 'bg-[#e0e0e0] text-[#555]')}>N.º</th>{cab('Producto')}{cab('Oficina 1')}{cab('Oficina 2')}{cab('Total')}</tr></thead>
           <tbody>
             {d.platos.map((p, i) => (
               <tr key={p.id} className="focus-within:bg-[#eaf5ee]">
                 <td className={cn(NUMERO_FILA, FILA)}>{i + 1}</td><td className={cn(CELDA, FILA, 'font-semibold')}>{p.nombre}</td>
                 {([0, 1] as const).map((h) => (
                   <td key={h} className={cn(CELDA, FILA, 'bg-[#fffdf3] !px-0 focus-within:bg-white focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-[#1a7f43]')}>
-                    <input data-celda={`${i}-${h}`} aria-label={`${p.nombre}, hoja ${h + 1}`} type="text" inputMode="decimal" autoComplete="off" value={v[p.id][h]} disabled={ocupado}
+                    <input data-celda={`${i}-${h}`} aria-label={`${p.nombre}, oficina ${h + 1}`} type="text" inputMode="decimal" autoComplete="off" value={v[p.id][h]} disabled={ocupado}
                       onFocus={(e) => e.target.select()} onChange={(e) => poner(p.id, h, e.target.value.replace(/[^\d.,]/g, ''))} onKeyDown={(e) => teclado(e, i, h)}
                       className="block h-[29px] w-full bg-transparent px-2 text-right text-[15px] tabular outline-none" />
                   </td>
@@ -102,7 +102,7 @@ export function HojaVenta({ datos: d, mes, inicial, hoy, ayer }: { datos: DatosV
             {[total(0), total(1), red2(total(0) + total(1))].map((x, i) => <td key={i} className={cn(CELDA, 'text-right tabular')}>{fmtQty(x)}</td>)}</tr></tfoot>
         </table>
         <table className="w-full border-separate border-spacing-0 border-t border-l border-[#b5b5b5] text-[13.5px] uppercase">
-          <thead><tr>{cab('Kardex', 'bg-ink-900 text-white')}{['Había', 'Ingresó', 'Vendido', 'Otras salidas', 'Queda'].map((t) => <th key={t} className={cn(CABEZA, 'bg-ink-900 text-white')}>{t}</th>)}</tr></thead>
+          <thead><tr>{cab('Así queda el kardex', 'bg-ink-900 text-white')}{['Había', 'Ingresó', 'Vendido', 'Otras salidas', 'Queda'].map((t) => <th key={t} className={cn(CABEZA, 'bg-ink-900 text-white')}>{t}</th>)}</tr></thead>
           <tbody>
             {saldos.map((s) => (
               <tr key={s.id}>
