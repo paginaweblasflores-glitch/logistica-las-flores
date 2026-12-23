@@ -20,7 +20,7 @@ const sumar = (fs: FilaCuaderno[], k: 'sacos' | 'cantidad' | 'total') => red2(fs
 
 /** El cuaderno de papa o el de carnes, con su cuenta del mes: producto × kilos × precio. */
 export function HojaCuaderno({ cuaderno, datos: d, mes, hoy }: { cuaderno: Cuaderno; datos: DatosCuaderno; mes: string; hoy: string }) {
-  const papa = cuaderno === 'papa', titulo = papa ? 'Papa' : 'Compra de carnes'
+  const papa = cuaderno === 'papa', titulo = papa ? 'Compras de papa' : 'Compra de carnes'
   const [hoja, setHoja] = useState<'registro' | 'cuenta'>('registro')
   const [sel, setSel] = useState<string | null>(null)
   const filas = d.filas.filter((f) => f.cuaderno === cuaderno), elegida = filas.find((f) => f.id === sel)

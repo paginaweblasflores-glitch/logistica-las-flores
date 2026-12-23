@@ -141,7 +141,7 @@ const NAV_PRODUCCION: NavModule[] = [
       { href: '/produccion/carnes', label: 'Compra de carnes' },
     ],
   },
-  { label: 'Papa', icon: NotebookPen, href: '/produccion/papa' },
+  { label: 'Compras de papa', icon: NotebookPen, href: '/produccion/papa' },
   { label: 'Reportes', icon: BarChart3, href: '/produccion/reportes' },
 ]
 
