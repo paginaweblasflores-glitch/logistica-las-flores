@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils'
  * fila verde abajo para registrar, doble clic para corregir y pestañas al pie.
  */
 export const CELDA = 'h-8 border-r border-b border-[#d4d4d4] px-2'
-export const CABEZA = 'sticky top-0 z-10 h-9 border-r border-b border-[#b5b5b5] px-2 text-[12px] font-bold whitespace-nowrap uppercase'
+export const CABEZA = 'sticky top-0 z-10 h-9 border-r border-b border-[#b5b5b5] px-2 text-[12px] text-center font-bold whitespace-nowrap uppercase'
 export const NUMERO_FILA = 'h-8 border-r border-b border-[#d4d4d4] bg-[#f0f0f0] px-1 text-center text-[11.5px] text-[#666]'
 
 /* ── Marco: título, hoja con su propio desplazamiento, barra de estado y pestañas ── */
@@ -194,7 +194,7 @@ export function TablaHoja({ clave, cols, filas, inicio, color, vacia, conserva, 
         <thead>
           <tr>
             <th className={cn(CABEZA, 'bg-[#e0e0e0] text-[#555]')}>N.º</th>
-            {cols.map((c) => <th key={c.k} style={{ background: color.fondo, color: color.texto }} className={cn(CABEZA, c.tipo === 'numero' || c.tipo === 'calculo' ? 'text-right' : 'text-left')}>{c.t}</th>)}
+            {cols.map((c) => <th key={c.k} style={{ background: color.fondo, color: color.texto }} className={CABEZA}>{c.t}</th>)}
             <th style={{ background: color.fondo }} className={CABEZA} />
           </tr>
         </thead>

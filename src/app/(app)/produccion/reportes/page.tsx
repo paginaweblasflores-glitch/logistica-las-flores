@@ -22,7 +22,8 @@ export default async function ReporteProduccionPage({ searchParams }: { searchPa
     <>
       <PageHeader title="Reportes" description={reporte.titulo} actions={<DescargasReporte reporte={reporte} usuario={usuario.nombre} />} />
       <PeriodoReporte key={`${rango.modo}${rango.desde}${rango.hasta}`} rango={rango} hoy={hoy} />
-      <VistaReporte reporte={reporte} />
+      {/* títulos de columna centrados y en mayúscula, como en las hojas de Producción */}
+      <div className="[&_th]:!text-center [&_th]:uppercase"><VistaReporte reporte={reporte} /></div>
     </>
   )
 }

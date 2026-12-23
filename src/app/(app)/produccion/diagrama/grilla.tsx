@@ -49,13 +49,13 @@ export function GrillaDiagrama({ mes, funciones, marcas, hoy }: {
       <table className="w-full border-collapse text-xs">
         <thead>
           <tr>
-            <th className="th sticky left-0 z-10 min-w-72 bg-canvas">Funciones</th>
+            <th className="th sticky left-0 z-10 min-w-72 bg-canvas text-center">Funciones</th>
             {dias.map((d) => {
               const dow = new Date(y, mm - 1, d).getDay()
               return <th key={d} className={cn('th w-8 px-0 text-center', dow === 0 && 'text-brand-600', fecha(d) === hoy && 'bg-brand-50')}>
                 <span className="block text-[10px] font-normal">{DIAS[dow]}</span>{d}</th>
             })}
-            <th className="th text-right">Cumplido</th>
+            <th className="th text-center">Cumplido</th>
           </tr>
         </thead>
         <tbody>

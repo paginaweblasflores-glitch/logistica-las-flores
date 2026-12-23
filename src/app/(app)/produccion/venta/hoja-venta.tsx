@@ -67,7 +67,7 @@ export function HojaVenta({ datos: d, mes, inicial, hoy, ayer }: { datos: DatosV
     if (e.key === 'ArrowUp' && i > 0) { e.preventDefault(); enfocar(i - 1, h) }
   }
   const poner = (id: string, h: 0 | 1, x: string) => setEscrito({ ...v, [id]: h === 0 ? [x, v[id][1]] : [v[id][0], x] })
-  const cab = (t: string, der = true, fondo = 'bg-[#1a7f43] text-white') => <th className={cn(CABEZA, fondo, der ? 'text-right' : 'text-left')}>{t}</th>
+  const cab = (t: string, fondo = 'bg-[#1a7f43] text-white') => <th className={cn(CABEZA, fondo)}>{t}</th>
 
   return (
     <MarcoHoja titulo="Venta del día" izquierda={<><MesHoja mes={mes} hoy={hoy} ruta="/produccion/venta" />
@@ -82,7 +82,7 @@ export function HojaVenta({ datos: d, mes, inicial, hoy, ayer }: { datos: DatosV
       <div className="grid items-start gap-3 p-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <table ref={tabla} className="w-full table-fixed border-separate border-spacing-0 border-t border-l border-[#b5b5b5] text-[13.5px] uppercase">
           <colgroup><col className="w-10" /><col /><col className="w-20" /><col className="w-20" /><col className="w-20" /></colgroup>
-          <thead><tr><th className={cn(CABEZA, 'bg-[#e0e0e0] text-[#555]')}>N.º</th>{cab('Producto', false)}{cab('Hoja 1')}{cab('Hoja 2')}{cab('Total')}</tr></thead>
+          <thead><tr><th className={cn(CABEZA, 'bg-[#e0e0e0] text-[#555]')}>N.º</th>{cab('Producto')}{cab('Hoja 1')}{cab('Hoja 2')}{cab('Total')}</tr></thead>
           <tbody>
             {d.platos.map((p, i) => (
               <tr key={p.id} className="focus-within:bg-[#eaf5ee]">
@@ -102,7 +102,7 @@ export function HojaVenta({ datos: d, mes, inicial, hoy, ayer }: { datos: DatosV
             {[total(0), total(1), red2(total(0) + total(1))].map((x, i) => <td key={i} className={cn(CELDA, 'text-right tabular')}>{fmtQty(x)}</td>)}</tr></tfoot>
         </table>
         <table className="w-full border-separate border-spacing-0 border-t border-l border-[#b5b5b5] text-[13.5px] uppercase">
-          <thead><tr>{cab('Kardex', false, 'bg-ink-900 text-white')}{['Había', 'Ingresó', 'Vendido', 'Otras salidas', 'Queda'].map((t) => <th key={t} className={cn(CABEZA, 'bg-ink-900 text-right text-white')}>{t}</th>)}</tr></thead>
+          <thead><tr>{cab('Kardex', 'bg-ink-900 text-white')}{['Había', 'Ingresó', 'Vendido', 'Otras salidas', 'Queda'].map((t) => <th key={t} className={cn(CABEZA, 'bg-ink-900 text-white')}>{t}</th>)}</tr></thead>
           <tbody>
             {saldos.map((s) => (
               <tr key={s.id}>

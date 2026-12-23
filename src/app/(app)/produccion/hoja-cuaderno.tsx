@@ -65,7 +65,7 @@ function Registro({ cuaderno, datos: d, filas, mes, hoy, sel, setSel }: { cuader
   const lista: FilaHoja[] = filas.map((f) => ({
     id: f.id, fija: f.kardex ? 'El lomo se registra en el Kardex de carnes; aquí aparece solo.' : undefined,
     valores: { dia: f.dia, producto: f.producto, sacos: t(f.sacos), cantidad: t(f.cantidad), precio: t(f.precio), observacion: t(f.observacion) },
-    ver: { unidad: f.unidad, total: f.total === null ? '' : <b>{fmtSoles(f.total)}</b>, ...(f.precio !== null ? { precio: fmtSoles(f.precio) } : {}), ...(f.kardex ? { observacion: <span className="text-muted">Del kardex de carnes</span> } : {}) },
+    ver: { unidad: <span className="block text-center">{f.unidad}</span>, total: f.total === null ? '' : <b>{fmtSoles(f.total)}</b>, ...(f.precio !== null ? { precio: fmtSoles(f.precio) } : {}), ...(f.kardex ? { observacion: <span className="text-muted">Del kardex de carnes</span> } : {}) },
   }))
   const dias = diasDelMes(mes), vacia: Valores = { dia: hoy < dias.at(-1)! ? hoy : dias.at(-1)! }
   const confirmarNuevo = (nombre: string) => new Promise<boolean>((seguir) => { setNuevo({ nombre, seguir }); setTimeout(() => dialogo.current?.showModal(), 0) })
@@ -78,7 +78,7 @@ function Registro({ cuaderno, datos: d, filas, mes, hoy, sel, setSel }: { cuader
     <>
       <TablaHoja clave={`${mes}${cuaderno}`} cols={cols} filas={lista} hoy={hoy} color={{ fondo: COLOR[cuaderno], texto: '#fff' }} seleccion={sel} onSeleccion={setSel} vacia={vacia} conserva={['dia']}
         calcular={(v) => ({ total: num(v.cantidad) && num(v.precio) ? fmtSoles(red2(num(v.cantidad) * num(v.precio))) : ultimoPrecio(v.producto) && !v.precio ? <span className="text-[11.5px] font-normal text-muted normal-case">último: {fmtSoles(ultimoPrecio(v.producto))}</span> : '',
-          unidad: v.producto ? productos.find((p) => p.nombre === v.producto)?.unidad ?? 'KG' : '' })}
+          unidad: <span className="block text-center">{v.producto ? productos.find((p) => p.nombre === v.producto)?.unidad ?? 'KG' : ''}</span> })}
         guardar={guardar} />
       <ConfirmarDialogo ref={dialogo} mensaje={`«${nuevo?.nombre ?? ''}» no está en la lista. ¿Agregarlo como producto nuevo?`} aceptarTexto="Sí, agregar"
         onAceptar={() => { nuevo?.seguir(true); dialogo.current?.close() }} onCerrar={() => nuevo?.seguir(false)} />
@@ -98,10 +98,10 @@ function resumen(d: DatosCuaderno, cuaderno: Cuaderno): Linea[] {
 
 /** Como la última hoja de su cuaderno. El precio de las carnes se escribe aquí una vez y vale para todo el mes. */
 function Cuenta({ papa, filas, total, mes }: { papa: boolean; filas: Linea[]; total: number; mes: string }) {
-  const cab = (x: string, der = true) => <th style={{ background: COLOR[papa ? 'papa' : 'carne'] }} className={cn(CABEZA, 'text-white', der ? 'text-right' : 'text-left')}>{x}</th>
+  const cab = (x: string) => <th style={{ background: COLOR[papa ? 'papa' : 'carne'] }} className={cn(CABEZA, 'text-white')}>{x}</th>
   return (
     <table className="w-full max-w-4xl border-separate border-spacing-0 text-[13.5px] uppercase">
-      <thead><tr><th className={cn(CABEZA, 'w-11 bg-[#e0e0e0] text-[#555]')}>N.º</th>{cab('Producto', false)}{papa && cab('Sacos')}{cab(papa ? 'Kilos' : 'Kilos / und.')}{cab('Precio')}{cab('Total')}</tr></thead>
+      <thead><tr><th className={cn(CABEZA, 'w-11 bg-[#e0e0e0] text-[#555]')}>N.º</th>{cab('Producto')}{papa && cab('Sacos')}{cab(papa ? 'Kilos' : 'Kilos / und.')}{cab('Precio')}{cab('Total')}</tr></thead>
       <tbody>
         {filas.map((f, i) => (
           <tr key={f.id}>

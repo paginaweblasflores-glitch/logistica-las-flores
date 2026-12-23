@@ -115,10 +115,10 @@ function resumen(d: DatosKardex) {
 
 function Totalizado({ datos }: { datos: DatosKardex }) {
   const { usados, filas } = resumen(datos)
-  const cab = (x: string, der = true) => <th key={x} className={cn(CABEZA, 'bg-ink-900 text-white', der ? 'text-right' : 'text-left')}>{x}</th>
+  const cab = (x: string) => <th key={x} className={cn(CABEZA, 'bg-ink-900 text-white')}>{x}</th>
   return (
     <table className="w-full border-separate border-spacing-0 text-[13px] uppercase">
-      <thead><tr><th className={cn(CABEZA, 'bg-[#e0e0e0] text-[#555]')}>N.º</th>{cab('Carne', false)}{cab('Anterior')}{cab('Ingresa')}{usados.map((u) => cab(u.nombre))}{cab('Saldo')}{cab('Último conteo', false)}</tr></thead>
+      <thead><tr><th className={cn(CABEZA, 'bg-[#e0e0e0] text-[#555]')}>N.º</th>{cab('Carne')}{cab('Anterior')}{cab('Ingresa')}{usados.map((u) => cab(u.nombre))}{cab('Saldo')}{cab('Último conteo')}</tr></thead>
       <tbody>
         {filas.map((f, i) => {
           const c = f.ultimo && cuadre(Number(f.ultimo.conteo) - f.ultimo.saldo)
