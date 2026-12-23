@@ -32,23 +32,35 @@ const COLUMNAS: { titulo: string; valor: (p: FilaProveedor) => string; filtro?: 
   { titulo: 'Medio de pedido', valor: (p) => p.forma_pedido ?? '' },
 ]
 
-/** `encabezado`: qué se dibuja en cada título (los filtros de la contadora); sin él, el título simple. */
+/**
+ * N°, Fecha y Empresa quedan fijas al correr la tabla a la derecha (como «inmovilizar» en Excel) y ahí se oscurecen un poco.
+ * Cada una empieza donde termina la anterior, un pixel antes para que no se vea nada entre ellas. En el celular no se fijan: ocuparían toda la pantalla.
+ */
+const FIJAS = ['md:left-0 md:w-12 md:min-w-12', 'md:left-[47px] md:w-25 md:min-w-25', 'md:left-[146px] md:w-56 md:min-w-56 md:group-data-corrida/tabla:shadow-[6px_0_8px_-6px_rgb(0_0_0/0.18)]']
+const fijaTd = (k: number) => FIJAS[k] && cn('md:sticky md:z-[5] md:bg-white md:transition-colors md:group-hover/fila:bg-canvas md:group-data-corrida/tabla:bg-sand', FIJAS[k])
+const fijaTh = (k: number) => FIJAS[k] && cn('md:z-20 md:transition-colors md:group-data-corrida/tabla:bg-line', FIJAS[k])
+
+/** `encabezado`: qué se dibuja en cada título (los filtros de la contadora); sin él, la tabla simple de Logística. */
 export function TablaProveedores({ filas, desde = 0, encabezado }: { filas: FilaProveedor[]; desde?: number; encabezado?: (columna: number) => React.ReactNode }) {
-  // con filtros, la tabla se desplaza por dentro y los encabezados quedan siempre a la vista
-  const fijo = encabezado && 'sticky top-0 z-10'
+  const [corrida, setCorrida] = useState(false)
+  // con filtros, la tabla se desplaza por dentro: los encabezados y las primeras columnas quedan siempre a la vista
+  const th = (k: number) => encabezado && cn('sticky top-0 z-10', fijaTh(k))
+  const td = (k: number) => encabezado && fijaTd(k)
   return (
-    <Table className={encabezado && 'max-h-[calc(100dvh-13rem)] min-h-80 print:max-h-none'}>
-      <thead><tr><Th className={fijo}>N°</Th>{COLUMNAS.map((c, k) => <Th key={c.titulo} className={fijo}>{encabezado?.(k) ?? c.titulo}</Th>)}</tr></thead>
-      <tbody>
-        {filas.map((p, i) => (
-          <tr key={p.id} className="align-top hover:bg-canvas/60">
-            <Td className="text-xs text-muted tabular">{desde + i + 1}</Td>
-            {COLUMNAS.map((c) => <Td key={c.titulo} className={cn('text-xs', c.className)}>{(c.celda ? c.celda(p) : c.valor(p)) || '—'}</Td>)}
-          </tr>
-        ))}
-        {!filas.length && <tr><Td colSpan={COLUMNAS.length + 1}><EmptyState title="Sin proveedores con ese filtro" /></Td></tr>}
-      </tbody>
-    </Table>
+    <div className="group/tabla" data-corrida={corrida || undefined} onScrollCapture={(e) => setCorrida((e.target as HTMLElement).scrollLeft > 0)}>
+      <Table className={encabezado && 'max-h-[calc(100dvh-13rem)] min-h-80 print:max-h-none'}>
+        <thead><tr><Th className={th(0)}>N°</Th>{COLUMNAS.map((c, k) => <Th key={c.titulo} className={th(k + 1)}>{encabezado?.(k) ?? c.titulo}</Th>)}</tr></thead>
+        <tbody>
+          {filas.map((p, i) => (
+            <tr key={p.id} className="group/fila align-top hover:bg-canvas/60">
+              <Td className={cn('text-xs text-muted tabular', td(0))}>{desde + i + 1}</Td>
+              {COLUMNAS.map((c, k) => <Td key={c.titulo} className={cn('text-xs', c.className, td(k + 1))}>{(c.celda ? c.celda(p) : c.valor(p)) || '—'}</Td>)}
+            </tr>
+          ))}
+          {!filas.length && <tr><Td colSpan={COLUMNAS.length + 1}><EmptyState title="Sin proveedores con ese filtro" /></Td></tr>}
+        </tbody>
+      </Table>
+    </div>
   )
 }
 
