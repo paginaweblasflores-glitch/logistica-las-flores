@@ -51,15 +51,17 @@ export function UrlPagination({ total, prefijo = '' }: { total: number; prefijo?
 }
 
 /* ───────────── Tabla con paginación local (datos ya cargados) ───────────── */
-export function PagedTable({ head, children, empty, foot, className }: {
+export function PagedTable({ head, children, empty, foot, className, inicial = TAMANO_DEFECTO }: {
   head: React.ReactNode
   children: React.ReactNode
   empty?: React.ReactNode
   foot?: React.ReactNode
   className?: string
+  /** filas por página al abrir */
+  inicial?: number
 }) {
   const filas = Children.toArray(children)
-  const [size, setSize] = useState<number>(TAMANO_DEFECTO)
+  const [size, setSize] = useState<number>(inicial)
   const [pagina, setPage] = useState(1)
   const pages = Math.max(1, Math.ceil(filas.length / size))
   const page = Math.min(pagina, pages)   // si la lista se achica, se queda en la última página que existe
