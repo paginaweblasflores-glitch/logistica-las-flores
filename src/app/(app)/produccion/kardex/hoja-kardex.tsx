@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { AnularConMotivo } from '@/components/anular-con-motivo'
-import { enMayuscula, MarcoHoja, MesHoja, NUMERO_FILA, CABEZA, CELDA, TablaHoja, pasaFiltros, type ColHoja, type FilaHoja, type FiltrosHoja, type Valores } from '@/components/hoja'
+import { AvisoFilas, enMayuscula, MarcoHoja, MesHoja, NUMERO_FILA, CABEZA, CELDA, TablaHoja, pasaFiltros, useFiltrosHoja, type ColHoja, type FilaHoja, type FiltrosHoja, type Valores } from '@/components/hoja'
 import { ReportExport, type Hoja } from '@/components/report-export'
 import { APAGADO } from '@/components/submit-button'
 import { btnClass } from '@/components/ui'
@@ -13,7 +13,6 @@ import { anularMovimiento, guardarMovimiento } from '../actions'
 
 const COLORES = ['#c8102e', '#b0770a', '#7a5bb5', '#a14a76', '#3a6ea5', '#0f8a8a', '#4c8c12', '#c2570c', '#6b5b3e', '#44546a']
 const TOTAL = 'totalizado'
-const SIN_FILTROS: FiltrosHoja = {}
 const INGRESA = 'INGRESA', CONTEO = 'CONTEO'
 const t = (v: number | string | null) => (v === null ? '' : String(v))
 const saldoVisto = (n: number) => <b className={cn(n < 0 && 'text-[#c00000]')}>{fmtQty(n)}</b>
@@ -27,9 +26,7 @@ export function HojaKardex({ datos: d, mes, hoy }: { datos: DatosKardex; mes: st
   const carne = d.carnes.find((c) => c.id === hoja)
   const filas = useMemo(() => d.filas.filter((f) => f.producto_id === hoja), [d.filas, hoja])
   // los filtros de cada carne en cada mes, como las hojas de su Excel
-  const [filtrosDe, setFiltrosDe] = useState<Record<string, FiltrosHoja>>({})
-  const filtros = filtrosDe[mes + hoja] ?? SIN_FILTROS, hayFiltros = Object.keys(filtros).length > 0
-  const filtrar = (f: FiltrosHoja) => setFiltrosDe((x) => ({ ...x, [mes + hoja]: f }))
+  const [filtros, filtrar] = useFiltrosHoja(mes + hoja)
   const cols = useMemo(() => (carne ? columnas(carne, d) : []), [carne, d])
   const lista = useMemo(() => filasDeHoja(filas, nombreDe), [filas, nombreDe])
   const visibles = filas.filter((_, i) => pasaFiltros(cols, lista[i], filtros))
@@ -49,8 +46,7 @@ export function HojaKardex({ datos: d, mes, hoy }: { datos: DatosKardex; mes: st
       pestanas={[...d.carnes.map((c, i) => ({ id: c.id, nombre: c.nombre, color: COLORES[i % COLORES.length] })), { id: TOTAL, nombre: 'TOTALIZADO', color: '#1c1917' }]}
       activa={hoja} onPestana={(id) => { setHoja(id); setSel(null) }}
       estado={carne ? <>
-        {hayFiltros ? <span className="flex items-center gap-3">Se ven {visibles.length} de {filas.length} filas <button type="button" onClick={() => filtrar({})} className={btnClass('outline', 'sm')}>Quitar filtros</button></span>
-          : <span>Para corregir una fila: doble clic</span>}
+        <AvisoFilas filtros={filtros} onFiltros={filtrar} ven={visibles.length} de={filas.length} />
         <span className="ml-auto">Ingresó: <b>{fmtQty(suma(visibles, 'ingreso'))}</b></span><span>Salió: <b>{fmtQty(suma(visibles, 'salida'))}</b></span>
         <span className="text-[15px]">Saldo: {saldoVisto(ultima?.saldo ?? carne.inicial)} {carne.porcion}</span>
       </> : undefined}>

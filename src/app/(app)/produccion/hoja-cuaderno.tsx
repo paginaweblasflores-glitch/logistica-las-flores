@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { ActionResult } from '@/lib/actions'
 import { AnularConMotivo } from '@/components/anular-con-motivo'
-import { CABEZA, CELDA, enMayuscula, MarcoHoja, MesHoja, NUMERO_FILA, TablaHoja, type ColHoja, type FilaHoja, type Valores } from '@/components/hoja'
+import { AvisoFilas, CABEZA, CELDA, enMayuscula, MarcoHoja, MesHoja, NUMERO_FILA, TablaHoja, useFiltrosHoja, type ColHoja, type FilaHoja, type FiltrosHoja, type Valores } from '@/components/hoja'
 import { ReportExport } from '@/components/report-export'
 import { APAGADO, ConfirmarDialogo } from '@/components/submit-button'
 import { btnClass } from '@/components/ui'
@@ -23,7 +23,9 @@ export function HojaCuaderno({ cuaderno, datos: d, mes, hoy }: { cuaderno: Cuade
   const papa = cuaderno === 'papa', titulo = papa ? 'Compras de papa' : 'Compra de carnes'
   const [hoja, setHoja] = useState<'registro' | 'cuenta'>('registro')
   const [sel, setSel] = useState<string | null>(null)
-  const filas = d.filas.filter((f) => f.cuaderno === cuaderno), elegida = filas.find((f) => f.id === sel)
+  const [filtros, filtrar] = useFiltrosHoja(mes)
+  const filas = d.filas.filter((f) => f.cuaderno === cuaderno), visibles = filas.filter((f) => !filtros.producto || filtros.producto.has(f.producto))
+  const elegida = visibles.find((f) => f.id === sel)   // no se anula una fila que el filtro esconde
   const cuenta = resumen(d, cuaderno), total = red2(cuenta.reduce((s, x) => s + x.total, 0)), faltan = cuenta.filter((x) => x.sinPrecio).length
   const [y, m] = mes.split('-').map(Number)
 
@@ -41,14 +43,14 @@ export function HojaCuaderno({ cuaderno, datos: d, mes, hoy }: { cuaderno: Cuade
       pestanas={[{ id: 'registro', nombre: papa ? 'PAPA' : 'CARNES', color: COLOR[cuaderno] }, { id: 'cuenta', nombre: 'CUENTA DEL MES', color: '#1c1917' }]}
       activa={hoja} onPestana={(id) => { setHoja(id as typeof hoja); setSel(null) }}
       estado={hoja === 'cuenta' ? <>{faltan > 0 && <span className="text-[#c00000]">Falta el precio de {faltan === 1 ? '1 producto' : `${faltan} productos`}</span>}<span className="ml-auto text-[15px]">Total del mes: <b>{fmtSoles(total)}</b></span></>
-        : <><span>Para corregir una fila: doble clic</span>{papa && <span className="ml-auto">Sacos: <b>{fmtQty(sumar(filas, 'sacos'))}</b></span>}
-            <span className={cn(!papa && 'ml-auto')}>Kilos: <b>{fmtQty(sumar(filas.filter((f) => f.unidad === 'KG'), 'cantidad'))}</b></span>{papa && <span className="text-[15px]">Total: <b>{fmtSoles(sumar(filas, 'total'))}</b></span>}</>}>
-      {hoja === 'cuenta' ? <Cuenta papa={papa} filas={cuenta} total={total} mes={mes} /> : <Registro cuaderno={cuaderno} datos={d} filas={filas} mes={mes} hoy={hoy} sel={sel} setSel={setSel} />}
+        : <><AvisoFilas filtros={filtros} onFiltros={filtrar} ven={visibles.length} de={filas.length} />{papa && <span className="ml-auto">Sacos: <b>{fmtQty(sumar(visibles, 'sacos'))}</b></span>}
+            <span className={cn(!papa && 'ml-auto')}>Kilos: <b>{fmtQty(sumar(visibles.filter((f) => f.unidad === 'KG'), 'cantidad'))}</b></span>{papa && <span className="text-[15px]">Total: <b>{fmtSoles(sumar(visibles, 'total'))}</b></span>}</>}>
+      {hoja === 'cuenta' ? <Cuenta papa={papa} filas={cuenta} total={total} mes={mes} /> : <Registro cuaderno={cuaderno} datos={d} filas={filas} mes={mes} hoy={hoy} sel={sel} setSel={setSel} filtros={filtros} onFiltros={filtrar} />}
     </MarcoHoja>
   )
 }
 
-function Registro({ cuaderno, datos: d, filas, mes, hoy, sel, setSel }: { cuaderno: Cuaderno; datos: DatosCuaderno; filas: FilaCuaderno[]; mes: string; hoy: string; sel: string | null; setSel: (id: string | null) => void }) {
+function Registro({ cuaderno, datos: d, filas, mes, hoy, sel, setSel, filtros, onFiltros }: { cuaderno: Cuaderno; datos: DatosCuaderno; filas: FilaCuaderno[]; mes: string; hoy: string; sel: string | null; setSel: (id: string | null) => void; filtros: FiltrosHoja; onFiltros: (f: FiltrosHoja) => void }) {
   const papa = cuaderno === 'papa'
   const productos = d.productos.filter((p) => p.cuaderno === cuaderno && !p.kardex)
   const dialogo = useRef<HTMLDialogElement>(null)
@@ -56,7 +58,7 @@ function Registro({ cuaderno, datos: d, filas, mes, hoy, sel, setSel }: { cuader
   const ultimoPrecio = (nombre: string) => productos.find((p) => p.nombre === nombre)?.precio
   const cols: ColHoja[] = [
     { k: 'dia', t: 'Fecha', ancho: 128, tipo: 'fecha' },
-    { k: 'producto', t: 'Producto', ancho: 230, tipo: 'lista', opciones: productos.map((p) => p.nombre), libre: true },
+    { k: 'producto', t: 'Producto', ancho: 230, tipo: 'lista', filtro: papa ? undefined : 'valor', opciones: productos.map((p) => p.nombre), libre: true },
     ...(papa ? [{ k: 'sacos', t: 'Sacos', ancho: 80, tipo: 'numero' as const }] : []),
     { k: 'cantidad', t: papa ? 'Kilos' : 'Cantidad', ancho: 96, tipo: 'numero' },
     ...(papa ? [{ k: 'precio', t: 'Precio x kg', ancho: 100, tipo: 'numero' as const }, { k: 'total', t: 'Total', ancho: 110, tipo: 'calculo' as const }] : [{ k: 'unidad', t: 'Unidad', ancho: 80, tipo: 'calculo' as const }]),
@@ -76,7 +78,7 @@ function Registro({ cuaderno, datos: d, filas, mes, hoy, sel, setSel }: { cuader
   }
   return (
     <>
-      <TablaHoja clave={`${mes}${cuaderno}`} cols={cols} filas={lista} hoy={hoy} color={{ fondo: COLOR[cuaderno], texto: '#fff' }} seleccion={sel} onSeleccion={setSel} vacia={vacia} conserva={['dia']}
+      <TablaHoja clave={`${mes}${cuaderno}`} cols={cols} filas={lista} hoy={hoy} color={{ fondo: COLOR[cuaderno], texto: '#fff' }} seleccion={sel} onSeleccion={setSel} vacia={vacia} conserva={['dia']} filtros={filtros} onFiltros={onFiltros}
         calcular={(v) => ({ total: num(v.cantidad) && num(v.precio) ? fmtSoles(red2(num(v.cantidad) * num(v.precio))) : ultimoPrecio(v.producto) && !v.precio ? <span className="text-[11.5px] font-normal text-muted normal-case">último: {fmtSoles(ultimoPrecio(v.producto))}</span> : '',
           unidad: <span className="block text-center">{v.producto ? productos.find((p) => p.nombre === v.producto)?.unidad ?? 'KG' : ''}</span> })}
         guardar={guardar} />

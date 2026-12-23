@@ -91,6 +91,17 @@ const texto = (c: ColHoja, f: FilaHoja) => {
 }
 export const pasaFiltros = (cols: ColHoja[], f: FilaHoja, filtros: FiltrosHoja, salvo?: string) =>
   cols.every((c) => c.k === salvo || !filtros[c.k] || filtros[c.k].has(texto(c, f)))
+const SIN_FILTROS: FiltrosHoja = {}
+/** Los filtros de cada hoja (`clave`: qué hoja y qué mes): cada una recuerda los suyos. */
+export function useFiltrosHoja(clave: string) {
+  const [todos, setTodos] = useState<Record<string, FiltrosHoja>>({})
+  return [todos[clave] ?? SIN_FILTROS, (f: FiltrosHoja) => setTodos((x) => ({ ...x, [clave]: f }))] as const
+}
+/** A la izquierda de la barra de estado: cuántas filas deja ver el filtro, o cómo se corrige. */
+export function AvisoFilas({ filtros, onFiltros, ven, de }: { filtros: FiltrosHoja; onFiltros: (f: FiltrosHoja) => void; ven: number; de: number }) {
+  if (!Object.keys(filtros).length) return <span>Para corregir una fila: doble clic</span>
+  return <span className="flex items-center gap-3">Se ven {ven} de {de} filas <button type="button" onClick={() => onFiltros({})} className={btnClass('outline', 'sm')}>Quitar filtros</button></span>
+}
 /** Como en Excel: cada lista ofrece lo que queda con los filtros de las demás; las vacías, al final. */
 function valoresDe(cols: ColHoja[], filas: FilaHoja[], filtros: FiltrosHoja, c: ColHoja) {
   const vistos = [...new Set(filas.filter((f) => pasaFiltros(cols, f, filtros, c.k)).map((f) => texto(c, f)))]
