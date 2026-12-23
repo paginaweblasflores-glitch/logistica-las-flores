@@ -78,25 +78,24 @@ export type ColHoja = {
   opciones?: string[]; libre?: boolean
   /** ¿se puede escribir con lo que ya se eligió en la fila? */
   activa?: (v: Valores) => boolean
+  /** filtro en el encabezado: por cada valor, o solo si la celda está llena o vacía */
+  filtro?: 'valor' | 'lleno'
 }
-export type FilaHoja = { id: string; valores: Valores; ver?: Record<string, ReactNode>; /** por qué no se corrige aquí */ fija?: string; color?: string
-  /** lo que se lee en la celda, si no es el valor (para filtrar) */
-  leido?: Valores }
+export type FilaHoja = { id: string; valores: Valores; ver?: Record<string, ReactNode>; /** por qué no se corrige aquí */ fija?: string; color?: string }
 
 /* Filtros de Excel en los encabezados: por columna, los textos que se ven. */
 export type FiltrosHoja = Record<string, Set<string>>
 const texto = (c: ColHoja, f: FilaHoja) => {
-  const v = f.leido?.[c.k] ?? f.valores[c.k]
-  return !v ? '' : c.tipo === 'fecha' ? fmtDate(v) : c.tipo === 'numero' || c.tipo === 'calculo' ? fmtQty(v) : v
+  const v = f.valores[c.k]
+  return !v ? '' : c.filtro === 'lleno' ? `Con ${c.t}`.toUpperCase() : c.tipo === 'fecha' ? fmtDate(v) : v
 }
 export const pasaFiltros = (cols: ColHoja[], f: FilaHoja, filtros: FiltrosHoja, salvo?: string) =>
   cols.every((c) => c.k === salvo || !filtros[c.k] || filtros[c.k].has(texto(c, f)))
 /** Como en Excel: cada lista ofrece lo que queda con los filtros de las demás; las vacías, al final. */
 function valoresDe(cols: ColHoja[], filas: FilaHoja[], filtros: FiltrosHoja, c: ColHoja) {
   const vistos = [...new Set(filas.filter((f) => pasaFiltros(cols, f, filtros, c.k)).map((f) => texto(c, f)))]
-  const numero = (x: string) => Number(x.replace(/,/g, ''))
   // las fechas ya vienen en orden
-  return vistos.sort((a, b) => Number(!a) - Number(!b) || (c.tipo === 'fecha' ? 0 : c.tipo === 'numero' || c.tipo === 'calculo' ? numero(a) - numero(b) : a.localeCompare(b, 'es')))
+  return vistos.sort((a, b) => Number(!a) - Number(!b) || (c.tipo === 'fecha' ? 0 : a.localeCompare(b, 'es')))
 }
 
 export function TablaHoja({ clave, cols, filas, inicio, color, vacia, conserva, calcular, guardar, hoy, seleccion, onSeleccion, filtros = {}, onFiltros }: {
@@ -114,7 +113,7 @@ export function TablaHoja({ clave, cols, filas, inicio, color, vacia, conserva, 
   guardar: (id: string | null, v: Valores) => Promise<ActionResult>
   hoy: string
   seleccion: string | null; onSeleccion: (id: string | null) => void
-  /** con `onFiltros`, cada encabezado lleva su filtro */
+  /** los de las columnas con `filtro` */
   filtros?: FiltrosHoja; onFiltros?: (f: FiltrosHoja) => void
 }) {
   const [nuevas, setNuevas] = useState<Record<string, Valores>>({})
@@ -224,8 +223,8 @@ export function TablaHoja({ clave, cols, filas, inicio, color, vacia, conserva, 
         <thead>
           <tr>
             <th className={cn(CABEZA, 'bg-[#e0e0e0] text-[#555]')}>N.º</th>
-            {cols.map((c) => <th key={c.k} style={{ background: color.fondo, color: color.texto }} className={cn(CABEZA, onFiltros && 'px-0')}>
-              {onFiltros ? <FiltroColumna sobreColor titulo={c.t} valores={() => valoresDe(cols, filas, filtros, c)} marcados={filtros[c.k] ?? null} onChange={(m) => filtrar(c.k, m)} /> : c.t}</th>)}
+            {cols.map((c) => <th key={c.k} style={{ background: color.fondo, color: color.texto }} className={cn(CABEZA, c.filtro && 'px-0')}>
+              {c.filtro ? <FiltroColumna sobreColor titulo={c.t} valores={() => valoresDe(cols, filas, filtros, c)} marcados={filtros[c.k] ?? null} onChange={(m) => filtrar(c.k, m)} /> : c.t}</th>)}
             <th style={{ background: color.fondo }} className={CABEZA} />
           </tr>
         </thead>

@@ -66,16 +66,16 @@ const entra = (v: Valores) => v.concepto === INGRESA, cuenta = (v: Valores) => v
 function columnas(carne: CarneKardex, d: DatosKardex): ColHoja[] {
   const porUnidad = carne.unidad === 'UND'
   return [
-    { k: 'dia', t: 'Fecha', ancho: 120, tipo: 'fecha' },
-    { k: 'concepto', t: 'Concepto', ancho: 124, tipo: 'lista', opciones: [INGRESA, ...d.conceptos.map((c) => c.nombre), CONTEO] },
-    ...(porUnidad ? [{ k: 'proveedor', t: 'Proveedor', ancho: 150, tipo: 'lista' as const, opciones: d.proveedores, libre: true, activa: entra }, { k: 'guia', t: 'Guía', ancho: 64, tipo: 'texto' as const, activa: entra }]
-      : [{ k: 'kilos', t: 'Peso (kg)', ancho: 90, tipo: 'numero' as const, activa: entra }]),
-    ...(carne.hueso_grasa ? [{ k: 'hueso', t: 'Hueso', ancho: 70, tipo: 'numero' as const, activa: entra }, { k: 'grasa', t: 'Grasa', ancho: 70, tipo: 'numero' as const, activa: entra }] : []),
-    ...(carne.merma ? [{ k: 'merma', t: 'Merma', ancho: 74, tipo: 'numero' as const, activa: entra }] : []),
-    { k: 'ingreso', t: 'Ingreso', ancho: 82, tipo: 'numero', activa: entra },
-    { k: 'egreso', t: 'Egreso', ancho: 80, tipo: 'numero', activa: (v) => !!v.concepto && !entra(v) && !cuenta(v) },
+    { k: 'dia', t: 'Fecha', ancho: 120, tipo: 'fecha', filtro: 'valor' },
+    { k: 'concepto', t: 'Concepto', ancho: 124, tipo: 'lista', filtro: 'valor', opciones: [INGRESA, ...d.conceptos.map((c) => c.nombre), CONTEO] },
+    ...(porUnidad ? [{ k: 'proveedor', t: 'Proveedor', ancho: 150, tipo: 'lista' as const, filtro: 'valor' as const, opciones: d.proveedores, libre: true, activa: entra }, { k: 'guia', t: 'Guía', ancho: 64, tipo: 'texto' as const, filtro: 'lleno' as const, activa: entra }]
+      : [{ k: 'kilos', t: 'Peso (kg)', ancho: 76, tipo: 'numero' as const, activa: entra }]),
+    ...(carne.hueso_grasa ? [{ k: 'hueso', t: 'Hueso', ancho: 62, tipo: 'numero' as const, activa: entra }, { k: 'grasa', t: 'Grasa', ancho: 62, tipo: 'numero' as const, activa: entra }] : []),
+    ...(carne.merma ? [{ k: 'merma', t: 'Merma', ancho: 64, tipo: 'numero' as const, activa: entra }] : []),
+    { k: 'ingreso', t: 'Ingreso', ancho: 74, tipo: 'numero', activa: entra },
+    { k: 'egreso', t: 'Egreso', ancho: 74, tipo: 'numero', activa: (v) => !!v.concepto && !entra(v) && !cuenta(v) },
     { k: 'saldo', t: 'Saldo', ancho: 78, tipo: 'calculo' },
-    { k: 'conteo', t: 'Conteo', ancho: 80, tipo: 'numero', activa: cuenta },
+    { k: 'conteo', t: 'Conteo', ancho: 68, tipo: 'numero', activa: cuenta },
     { k: 'observacion', t: 'Observación', ancho: 150, tipo: 'texto' },
   ]
 }
@@ -86,8 +86,7 @@ function filasDeHoja(filas: FilaKardex[], nombreDe: Map<string, string>): FilaHo
       id: f.id, color: c ? (c.bien ? '#eef6e8' : '#fdeaea') : f.tipo === 'ingreso' ? '#f3f8fd' : undefined,
       fija: f.auto ? 'Esta venta viene de la hojita: corríjala en «Venta del día».' : undefined,
       valores: { dia: f.dia, concepto: nombreDe.get(f.concepto) ?? '', proveedor: t(f.proveedor), guia: t(f.guia), kilos: t(f.kilos), hueso: t(f.hueso), grasa: t(f.grasa), merma: t(f.merma),
-        ingreso: f.tipo === 'ingreso' ? t(f.cantidad) : '', egreso: f.tipo === 'salida' ? t(f.cantidad) : '', saldo: t(f.saldo), conteo: t(f.conteo), observacion: t(f.observacion) },
-      leido: f.auto ? { observacion: 'HOJITA DEL DÍA' } : c ? { observacion: c.texto } : undefined,
+        ingreso: f.tipo === 'ingreso' ? t(f.cantidad) : '', egreso: f.tipo === 'salida' ? t(f.cantidad) : '', conteo: t(f.conteo), observacion: t(f.observacion) },
       ver: { saldo: saldoVisto(f.saldo), ...(f.auto ? { observacion: <span className="text-muted">Hojita del día</span> } : {}),
         ...(c ? { observacion: <><b className={c.bien ? 'text-leaf-600' : 'text-[#c00000]'}>{c.texto}</b>{f.observacion && ` · ${f.observacion}`}</> } : {}) },
     }
