@@ -1,18 +1,19 @@
-import { Calculator, Scale, Table2 } from 'lucide-react'
+import { Scale, Table2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { claveBorrador, getPanel } from '@/lib/session'
-import { fmtDate, fmtInt, fmtSoles, hoyLima } from '@/lib/format'
+import { fmtSoles, hoyLima } from '@/lib/format'
 import { resolverPeriodo } from '@/lib/periodo'
-import { cantidadDe, claveItem, nombrePedido, sumaTotal, type DatosArea, type DatosPedido } from '@/lib/pedidos'
+import { codigoCompra, estadoLibro, type CompraLibro, type DatosArea } from '@/lib/pedidos'
 import { sp } from '@/lib/utils'
 import { ActualizarAlVolver } from '@/components/actualizar-al-volver'
 import { PeriodoSelector } from '@/components/periodo-selector'
 import { PrintButton } from '@/components/print-button'
 import { ReportExport } from '@/components/report-export'
-import { Badge, EmptyState, PageHeader, Section, Table, Td, Th } from '@/components/ui'
+import { EmptyState, PageHeader, Section } from '@/components/ui'
 import { PedidoDelArea } from './area'
-import { HojaDeCompra, ListaDeCompras, Llego } from './compras'
-import { ChipsPedido, EstadoPedidoBadge, pedidoElegido } from './datos'
+import { HojaDeCompra, ListaDeCompras } from './compras'
+import { EstadoPedidoBadge, leerPedido } from './datos'
+import { TablaLibro } from './detalle/tabla'
 import { PantallaCompras } from './lista-compras'
 
 export const metadata = { title: 'Verduras y frutas' }
@@ -21,24 +22,14 @@ export const metadata = { title: 'Verduras y frutas' }
 export default async function PedidosPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const [params, panel] = await Promise.all([searchParams, getPanel()])
   if (panel === 'utensilios' || panel === 'pedidos') return <DelArea />
-  if (panel === 'contabilidad') return <Totales params={params} />
   if (panel === 'compras') return <PorComprar />
   if (panel === 'produccion') return <PantallaCompras titulo="Recepción" icono={Scale} ruta="/pedidos/verificar" params={params} />
-  const datos = await pedidoElegido(sp(params, 'p'))
-  return (
-    <>
-      <ActualizarAlVolver />
-      <PageHeader title="Verduras y frutas" description={<EstadoPedidoBadge pedido={datos.pedido} />}
-        actions={datos.items.length > 0 ? <><Excel datos={datos} /><PrintButton /></> : undefined} />
-      <ChipsPedido pedidos={datos.pedidos} actual={datos.pedido.id} ruta="/pedidos" />
-      <TablaCompleta datos={datos} />
-    </>
-  )
+  return <Libro params={params} />
 }
 
 /** Compras: lo que hay que comprar ahora. Las cerradas pasan a «Registrar precios». */
 async function PorComprar() {
-  const datos = await pedidoElegido(undefined)
+  const datos = (await leerPedido())!      // siempre hay un pedido abierto
   const hoy = hoyLima()
   return (
     <>
@@ -63,61 +54,21 @@ async function DelArea() {
   )
 }
 
-/** Contabilidad: solo el total de cada día. */
-async function Totales({ params }: { params: Record<string, string> }) {
+/** Contabilidad (las conformes con todos sus precios) y Logística (todas, y el pedido abierto): una fila por compra. */
+async function Libro({ params }: { params: Record<string, string> }) {
   const periodo = resolverPeriodo({ periodo: sp(params, 'periodo') || undefined, desde: sp(params, 'desde'), hasta: sp(params, 'hasta') })
-  const { data, error } = await (await createClient()).rpc('fn_pd_totales', { p_desde: periodo.desde, p_hasta: periodo.hasta })
+  const { data, error } = await (await createClient()).rpc('fn_pd_libro', { p_desde: periodo.desde, p_hasta: periodo.hasta })
   if (error) throw error
-  const dias = (data ?? []) as { fecha: string; total: number; terminado: boolean }[]
+  const compras = data as CompraLibro[]
   return (
     <>
-      <PageHeader title="Verduras y frutas" />
+      <ActualizarAlVolver />
+      <PageHeader title="Verduras y frutas" actions={compras.length ? <ReportExport archivo={`Compras_verduras_${periodo.desde}_${periodo.hasta}`} hojas={[{ nombre: 'Compras', filas: compras.map((c) => ({
+        'N°': codigoCompra(c.numero), 'Día de compra': c.fecha, Estado: estadoLibro(c).nombre, Productos: c.productos, 'Total (S/)': c.total })) }]} /> : undefined} />
       <div className="mb-4"><PeriodoSelector actual={periodo.key} desde={periodo.desde} hasta={periodo.hasta} base="/pedidos" /></div>
-      <Section icon={Calculator} title="Total por día" stats={[{ label: 'Total', value: fmtSoles(dias.reduce((s, d) => s + Number(d.total), 0)) }]} bodyClassName="p-0">
-        {dias.length ? (
-          <Table>
-            <thead><tr><Th>Día</Th><Th>Estado</Th><Th right>Total</Th></tr></thead>
-            <tbody>{dias.map((d) => (
-              <tr key={d.fecha}><Td className="tabular">{fmtDate(d.fecha)}</Td><Td>{d.terminado ? <Badge tone="green">Conforme</Badge> : <Badge tone="amber">En proceso</Badge>}</Td>
-                <Td right className="font-bold">{fmtSoles(d.total)}</Td></tr>
-            ))}</tbody>
-          </Table>
-        ) : <EmptyState title="Sin compras en estas fechas" />}
+      <Section icon={Table2} title="Compras" stats={[{ label: 'Total', value: fmtSoles(compras.reduce((s, c) => s + (c.total ?? 0), 0)) }]} bodyClassName="p-0">
+        {compras.length ? <TablaLibro compras={compras} /> : <EmptyState title="Sin compras en estas fechas" />}
       </Section>
     </>
-  )
-}
-
-const porAreas = (i: DatosPedido['items'][number]) => i.areas.map((a) => `${a.area} ${cantidadDe(a.cantidad, i.unidad)}`).join(' · ')
-
-/** Logística: todas las columnas del cuaderno. */
-function TablaCompleta({ datos }: { datos: DatosPedido }) {
-  return (
-    <Section icon={Table2} title={nombrePedido(datos.pedido)} bodyClassName="p-0"
-      stats={[{ label: 'Productos', value: fmtInt(datos.items.length) }, { label: 'Total', value: fmtSoles(sumaTotal(datos.items)) }]}>
-      {datos.items.length ? (
-        <Table>
-          <thead><tr><Th>Producto</Th><Th>Áreas</Th><Th right>Requerida</Th><Th right>Ingreso</Th><Th right>Precio</Th><Th>Observaciones</Th></tr></thead>
-          <tbody>{datos.items.map((i) => (
-            <tr key={claveItem(i)}>
-              <Td className="font-semibold">{i.nombre}</Td>
-              <Td className="min-w-44 text-xs">{porAreas(i)}</Td>
-              <Td right className="whitespace-nowrap">{cantidadDe(i.pedido, i.unidad)}</Td>
-              <Td right className="whitespace-nowrap"><Llego i={i} /></Td>
-              <Td right className="font-bold whitespace-nowrap">{fmtSoles(i.total)}</Td>
-              <Td className="text-xs">{i.observacion}</Td>
-            </tr>
-          ))}</tbody>
-        </Table>
-      ) : <EmptyState title="Todavía nadie ha pedido nada" />}
-    </Section>
-  )
-}
-
-function Excel({ datos }: { datos: DatosPedido }) {
-  return (
-    <ReportExport archivo={`Verduras_${datos.pedido.fecha ?? 'pedido_abierto'}`} hojas={[{ nombre: 'Compra', filas: datos.items.map((i) => ({
-      Producto: i.nombre, 'Áreas': porAreas(i), 'Cantidad requerida': i.pedido, Unidad: i.unidad, 'Cantidad de ingreso': i.ingreso, 'Unidad de ingreso': i.ingreso_unidad,
-      'Precio (S/)': i.total, Observaciones: i.observacion })) }]} />
   )
 }

@@ -117,7 +117,7 @@ export const NAV_UTENSILIOS: NavModule[] = [
   { label: 'Reporte del mes', icon: FileBarChart, href: '/utensilios/reporte' },
 ]
 
-/** Menú de CONTABILIDAD: los proveedores y el total de verduras de cada día. */
+/** Menú de CONTABILIDAD: los proveedores y las compras de verduras. */
 export const NAV_CONTABILIDAD: NavModule[] = [
   { label: 'Proveedores', icon: Building2, href: '/proveedores' },
   { label: 'Verduras y frutas', icon: Carrot, href: '/pedidos' },
@@ -140,7 +140,7 @@ export const navDe = (panel: Panel) =>
 
 /** ¿La ruta actual corresponde a este enlace? (incluye sus fichas de detalle: /compras/123) */
 export function rutaActiva(pathname: string, href: string) {
-  if (href === '/pedidos' && /^\/pedidos\/(verificar|repartir)\//.test(pathname)) return true   // el detalle de «Recepción»
+  if (href === '/pedidos' && /^\/pedidos\/(verificar|repartir|detalle)\//.test(pathname)) return true   // el detalle de la primera pantalla
   if (href === '/' || href === '/inventario' || href === '/almacenes' || href === '/utensilios' || href === '/pedidos') return pathname === href
   return pathname === href || pathname.startsWith(href + '/')
 }

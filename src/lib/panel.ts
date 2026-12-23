@@ -47,8 +47,8 @@ const PEDIDOS_DE_COMPRAS = '/pedidos/compras'
 const PEDIDOS_DE_PRODUCCION = ['/pedidos/verificar', '/pedidos/repartir']
 const esPedidoDeArea = (path: string) => path === '/pedidos' || PEDIDOS_DE_AREA.some((b) => coincide(path, b))
 
-/** Contabilidad: solo consulta los proveedores y el total de verduras de cada día. */
-const esDeContabilidad = (path: string) => path === '/pedidos' || coincide(path, '/proveedores') && !coincide(path, '/proveedores/nuevo')
+/** Contabilidad: solo consulta los proveedores y las compras de verduras ya conformes. */
+const esDeContabilidad = (path: string) => path === '/pedidos' || coincide(path, '/pedidos/detalle') || coincide(path, '/proveedores') && !coincide(path, '/proveedores/nuevo')
 
 export function rutaPermitida(panel: Panel, path: string | null) {
   if (!path) return true

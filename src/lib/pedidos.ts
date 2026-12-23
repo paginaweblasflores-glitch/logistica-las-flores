@@ -2,7 +2,7 @@
  * Pedidos de verduras y frutas (migración 140): las áreas piden, Compras ve la lista sumada y pone precios, Producción
  * pesa el total que llegó, lo reparte y da su conformidad. Mundo aparte del almacén: tablas pd_*, solo por funciones fn_pd_*.
  */
-import { fmtDate, fmtQty } from '@/lib/format'
+import { fmtQty } from '@/lib/format'
 
 /** Unidades en que se pide (los gramos se guardan en kilos para poder sumarse) */
 const NOMBRES: Record<string, [singular: string, plural: string]> = {
@@ -37,14 +37,19 @@ export type ItemPedido = {
   ingreso: number | null; ingreso_unidad: string | null; precio: number | null; observacion: string | null; total: number | null
   areas: { area: string; cantidad: number }[]
 }
-export type DatosPedido = { pedido: PedidoResumen & { conforme_at: string | null }; pedidos: PedidoResumen[]; items: ItemPedido[] }
+export type DatosPedido = { pedido: PedidoResumen & { conforme_at: string | null }; items: ItemPedido[] }
 
 export const claveItem = (i: ItemPedido) => `${i.producto_id}|${i.unidad}`
 /** Compra de verduras: «CV-0001» */
 export const codigoCompra = (numero: number) => `CV-${String(numero).padStart(4, '0')}`
-export const nombrePedido = (p: PedidoResumen) => (p.estado === 'abierto' ? 'Pedido abierto' : `Compra del ${fmtDate(p.fecha)}`)
 
 /** Lo pagado por el producto, igual que pd_item.total en la base (si no llegó, no lleva precio) */
 export const totalDe = (i: Pick<ItemPedido, 'ingreso' | 'precio'>) => i.precio ?? (i.ingreso === 0 ? 0 : null)
 export const sumaTotal = (items: ItemPedido[]) => items.reduce((s, i) => s + (i.total ?? 0), 0)
 export const sinPrecio = (items: ItemPedido[]) => items.filter((i) => i.total === null).length
+
+/** Una compra en la tabla de Contabilidad y Logística (fn_pd_libro) */
+export type CompraLibro = { id: string; numero: number; fecha: string | null; estado: EstadoPedido; productos: number; sin_precio: number; total: number | null }
+export const estadoLibro = (c: Pick<CompraLibro, 'estado' | 'sin_precio'>): { nombre: string; tono: 'amber' | 'blue' | 'green' } =>
+  c.estado === 'abierto' ? { nombre: 'Pedido abierto', tono: 'amber' } : c.sin_precio ? { nombre: 'Falta precio', tono: 'amber' }
+    : c.estado === 'cerrado' ? { nombre: 'Falta conformidad', tono: 'blue' } : { nombre: 'Conforme', tono: 'green' }
