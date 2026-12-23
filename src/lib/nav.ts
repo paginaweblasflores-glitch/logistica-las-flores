@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Boxes, ShoppingCart, BarChart3, Settings,
   ArrowLeftRight, ArrowDownToLine, ArrowUpFromLine, ClipboardList, Package, FilePlus2, Building2,
-  UtensilsCrossed, FileBarChart, CalendarDays, Carrot, ReceiptText, Scale, type LucideIcon,
+  UtensilsCrossed, FileBarChart, CalendarDays, Carrot, ReceiptText, Scale, Beef, NotebookPen, CalendarCheck, type LucideIcon,
 } from 'lucide-react'
 import type { Panel } from '@/lib/panel'
 import { ENVIO_STOCK_DIA } from '@/lib/stock-dia'
@@ -124,14 +124,25 @@ export const NAV_CONTABILIDAD: NavModule[] = [
   { label: 'Compras diarias', icon: Carrot, href: '/pedidos' },
 ]
 
-/** Pedidos de verduras y frutas: Comedor (solo pide), Compras (lista sumada) y Producción (pesa y reparte). */
+/** Pedidos de verduras y frutas: Comedor (solo pide), Compras (lista sumada) y Producción (pesa y reparte; además, carnes, papa y su reporte). */
 const NAV_PEDIDOS: NavModule[] = [PEDIDO_VERDURAS]
 const NAV_COMPRAS: NavModule[] = [
   { label: 'Lista de compras', icon: ShoppingCart, href: '/pedidos' },
   { label: 'Registrar precios', icon: ReceiptText, href: '/pedidos/compras' },
 ]
 const NAV_PRODUCCION: NavModule[] = [
-  { label: 'Recepción', icon: Scale, href: '/pedidos' },
+  { label: 'Recepción de verduras', icon: Scale, href: '/pedidos' },
+  {
+    // la hojita de cada mañana descuenta sola el kardex; ahí se registra lo que ingresa, las otras salidas y el conteo
+    label: 'Carnes', icon: Beef,
+    items: [
+      { href: '/produccion/venta', label: 'Venta del día' },
+      { href: '/produccion/kardex', label: 'Kardex de carnes' },
+    ],
+  },
+  { label: 'Papa y carnes', icon: NotebookPen, href: '/produccion/cuaderno' },
+  { label: 'Diagrama', icon: CalendarCheck, href: '/produccion/diagrama' },
+  { label: 'Reportes', icon: BarChart3, href: '/produccion/reportes' },
 ]
 
 export const navDe = (panel: Panel) =>

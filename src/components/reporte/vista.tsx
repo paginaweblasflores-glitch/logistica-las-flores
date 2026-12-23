@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { CalendarRange, ChevronRight, CircleAlert, ClipboardCheck, ClipboardList, Hourglass, Layers, PackageSearch, PackageX, ShoppingBasket, Store, TimerOff, TrendingDown, TrendingUp, Users, Warehouse, type LucideIcon } from 'lucide-react'
+import { Beef, CalendarDays, CalendarRange, ChevronRight, CircleAlert, ClipboardCheck, ClipboardList, Hourglass, Layers, NotebookPen, Percent, Soup, PackageSearch, PackageX, ShoppingBasket, Store, TimerOff, TrendingDown, TrendingUp, Users, Warehouse, type LucideIcon } from 'lucide-react'
 import { Section, Stat } from '@/components/ui'
 import { BarList, Bars } from '@/components/charts'
 import { PALETTE } from '@/lib/palette'
@@ -8,7 +8,8 @@ import type { Bloque, Reporte } from '@/lib/reporte'
 import { TablaReporte } from './tabla'
 
 const ICONO: Record<string, LucideIcon> = { almacenes: Warehouse, serie: CalendarRange, categorias: Layers, areas: Users, proveedores: Store, productos: ShoppingBasket, precios: TrendingUp, consumidos: PackageSearch,
-  perdidas: TrendingDown, acabarse: Hourglass, quietos: PackageX, vencer: TimerOff, requerimientos: ClipboardList, tipos: ClipboardCheck, corregir: CircleAlert }
+  perdidas: TrendingDown, acabarse: Hourglass, quietos: PackageX, vencer: TimerOff, requerimientos: ClipboardList, tipos: ClipboardCheck, corregir: CircleAlert,
+  kardex: Beef, ventas: TrendingUp, platos: Soup, motivos: TrendingDown, salidas: ClipboardList, conteos: ClipboardCheck, cuyes: Store, rendimiento: Percent, papa: NotebookPen, carnes: NotebookPen, meses: CalendarRange, dias: CalendarDays }
 
 function BloqueReporte({ b }: { b: Bloque }) {
   return (
@@ -16,7 +17,11 @@ function BloqueReporte({ b }: { b: Bloque }) {
       actions={b.ver && <Link href={b.ver.href} className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand-700 hover:underline">{b.ver.label} <ChevronRight className="size-3.5" /></Link>}>
       {b.nota && <p className="px-5 pt-3 pb-2 text-xs text-muted">{b.nota}</p>}
       {!b.filas.length ? <p className="px-5 py-8 text-center text-sm text-muted">Sin datos en este periodo</p>
-        : b.serie ? <div className="p-5"><Bars data={b.serie} x="x" series={[{ key: 'compras', name: 'Comprado', color: PALETTE.red }, { key: 'consumo', name: 'Consumido', color: PALETTE.amber }]} height={260} /></div>
+        : b.serie ? <>
+            <div className="p-5"><Bars data={b.serie.puntos.map((p) => ({ x: p.x, a: p.v[0], b: p.v[1] }))} x="x" format={b.serie.f === 'soles' ? 'soles' : 'num'} height={260}
+              series={b.serie.nombres.map((name, i) => ({ key: i ? 'b' : 'a', name, color: i ? PALETTE.amber : PALETTE.red }))} /></div>
+            {b.serie.conTabla && <TablaReporte cols={b.cols} filas={b.filas} />}
+          </>
         : <>
             {b.barras && <div className="p-5"><BarList items={b.barras.map((x) => ({ key: x.nombre, label: x.nombre, value: x.valor, share: x.parte }))} /></div>}
             {!b.soloBarras && <TablaReporte cols={b.cols} filas={b.filas} />}

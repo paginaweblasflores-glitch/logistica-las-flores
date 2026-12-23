@@ -14,14 +14,15 @@ export const APAGADO = '!border-transparent !bg-[#e7e2db] !text-[#8a8178] !shado
  * Modal de confirmación del sistema (el mismo de `SubmitButton confirm`): úselo para confirmar acciones que no
  * son un formulario. Se abre con `ref.current.showModal()`.
  */
-export function ConfirmarDialogo({ ref, mensaje, peligro, onAceptar, aceptarTexto = 'Sí, continuar', ocupado }: {
-  ref: React.RefObject<HTMLDialogElement | null>; mensaje: string; peligro?: boolean; onAceptar: () => void; aceptarTexto?: string; ocupado?: boolean
+export function ConfirmarDialogo({ ref, mensaje, peligro, onAceptar, onCerrar, aceptarTexto = 'Sí, continuar', ocupado }: {
+  ref: React.RefObject<HTMLDialogElement | null>; mensaje: string; peligro?: boolean; onAceptar: () => void; onCerrar?: () => void; aceptarTexto?: string; ocupado?: boolean
 }) {
   const titulo = useId()
   return (
     <dialog
       ref={ref}
       aria-labelledby={titulo}
+      onClose={onCerrar}
       onClick={(e) => { if (e.target === ref.current) ref.current?.close() }}
       className="m-auto w-[min(440px,calc(100vw-32px))] rounded-2xl border border-line bg-white p-0 text-ink-900 shadow-2xl backdrop:bg-ink-950/50 backdrop:backdrop-blur-[2px]"
     >

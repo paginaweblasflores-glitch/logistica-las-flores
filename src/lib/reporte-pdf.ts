@@ -1,5 +1,5 @@
 import jsPDF from 'jspdf'
-import { fmtDate, fmtInt, fmtPct, fmtSoles } from '@/lib/format'
+import { fmtDate, fmtInt, fmtPct, fmtQty, fmtSoles } from '@/lib/format'
 import { LOGO_DOC } from '@/lib/empresa'
 import { PALETTE } from '@/lib/palette'
 import { aLaDerecha, filaTotal, fmtValor, colsDetalle, TITULO_DETALLE, type Bloque, type Columna, type Detalle, type Fila, type Reporte, type TipoDetalle } from '@/lib/reporte'
@@ -110,26 +110,27 @@ export async function reportePDF(r: Reporte, op: { usuario: string; detalle?: Pa
     y += 2
   }
 
-  function grafico(ps: NonNullable<Bloque['serie']>) {
-    const h = 46, x0 = M + 15, w = util - 15, max0 = Math.max(...ps.flatMap((p) => [p.compras, p.consumo]), 1)
+  function grafico({ puntos: ps, nombres, f }: NonNullable<Bloque['serie']>) {
+    const h = 46, x0 = M + 15, w = util - 15, max0 = Math.max(...ps.flatMap((p) => p.v), 1)
     const base10 = 10 ** Math.floor(Math.log10(max0 / 4))
     const paso = [1, 2, 2.5, 5, 10].map((f) => f * base10).find((v) => v * 4 >= max0) ?? max0 / 4
     const base = y + h
     for (let k = 0; k <= 4; k++) {
       const yy = base - (h * k) / 4
       doc.setDrawColor(LINEA); doc.setLineWidth(0.15); doc.line(x0, yy, x0 + w, yy)
-      letra(6.8, false, GRIS); doc.text(`S/ ${fmtInt(paso * k)}`, x0 - 1.5, yy + 1, { align: 'right' })
+      letra(6.8, false, GRIS); doc.text(f === 'soles' ? `S/ ${fmtInt(paso * k)}` : fmtQty(paso * k), x0 - 1.5, yy + 1, { align: 'right' })
     }
     const g = w / ps.length, b = Math.min(g * 0.38, 5), cada = Math.ceil(ps.length / 16)
     ps.forEach((p, i) => {
       const cx = x0 + g * (i + 0.5)
-      ;([[p.compras, PALETTE.red, -b], [p.consumo, PALETTE.amber, 0]] as const).forEach(([v, c, dx]) => {
+      p.v.forEach((v, j) => {
+        const c = j ? PALETTE.amber : PALETTE.red, dx = p.v.length === 1 ? -b / 2 : j ? 0 : -b
         if (v > 0) { const hh = Math.max(0.3, (v / (paso * 4)) * h); doc.setFillColor(c); doc.rect(cx + dx, base - hh, b, hh, 'F') }
       })
       if (i % cada === 0) { letra(6.4, false, GRIS); doc.text(p.x, cx, base + 3.8, { align: 'center' }) }
     })
     y = base + 9
-    ;([['Comprado', PALETTE.red], ['Consumido', PALETTE.amber]] as const).forEach(([t, c], i) => { doc.setFillColor(c); doc.rect(M + i * 26, y - 2.4, 3, 3, 'F'); letra(7.6, false, GRIS); doc.text(t, M + 4.2 + i * 26, y) })
+    if (nombres.length > 1) nombres.forEach((t, i) => { doc.setFillColor(i ? PALETTE.amber : PALETTE.red); doc.rect(M + i * 34, y - 2.4, 3, 3, 'F'); letra(7.6, false, GRIS); doc.text(t, M + 4.2 + i * 34, y) })
     y += 6
   }
 
@@ -165,11 +166,11 @@ export async function reportePDF(r: Reporte, op: { usuario: string; detalle?: Pa
   for (const b of r.bloques) {
     titulo(b.titulo, b.nota, b.serie ? 60 : 26)
     if (!b.filas.length) { letra(9, false, GRIS); doc.text('Sin datos en este periodo.', M + 4, y + 2); y += 8; continue }
-    if (b.serie) { grafico(b.serie); continue }
+    if (b.serie) { grafico(b.serie); if (!b.serie.conTabla) continue }
     const soloBarras = b.id === 'categorias' && b.soloBarras
     if (b.barras) barras(soloBarras ? b.barras : b.barras.slice(0, 5))   // si sigue la tabla, bastan las mayores
     if (soloBarras) { y += 2; continue }
-    const total = filaTotal(b), muchas = b.filas.length > MAX_FILAS + 1
+    const total = filaTotal(b), muchas = !b.completo && b.filas.length > MAX_FILAS + 1
     const resto = muchas ? filaTotal({ cols: b.cols, filas: b.filas.slice(MAX_FILAS) }, `Otros ${fmtInt(b.filas.length - MAX_FILAS)}`) : null
     // sin columnas que sumen: se avisa cuántas filas faltan
     const extra = muchas ? resto ?? Object.fromEntries(b.cols.map((c, i) => [c.k, i ? '' : `y ${fmtInt(b.filas.length - MAX_FILAS)} más (en el Excel)`])) : null

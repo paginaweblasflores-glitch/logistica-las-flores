@@ -22,7 +22,10 @@ export type Bloque = {
   cols: Columna[]; filas: Fila[]
   /** barras horizontales antes de la tabla (las primeras) */
   barras?: { nombre: string; valor: number; parte: number }[]
-  serie?: { x: string; compras: number; consumo: number }[]
+  /** gráfico de columnas: una o dos series */
+  serie?: { nombres: string[]; f: 'soles' | 'cant'; puntos: { x: string; v: number[] }[]; /** debajo va también la tabla */ conTabla?: boolean }
+  /** en el PDF van todas las filas */
+  completo?: boolean
   /** «Ver detalle»: el módulo donde está todo */
   ver?: { href: string; label: string }
   /** ocupa media pantalla */
@@ -94,7 +97,7 @@ function serieCompleta(d: DatosReporte, r: RangoReporte) {
     const k = p.dia.slice(0, largo), v = suma.get(k) ?? { compras: 0, consumo: 0 }
     suma.set(k, { compras: v.compras + p.compras, consumo: v.consumo + p.consumo })
   }
-  const puntos: NonNullable<Bloque['serie']> = []
+  const puntos: { x: string; compras: number; consumo: number }[] = []
   const f = new Date(`${r.agrupar === 'mes' ? `${r.desde.slice(0, 7)}-01` : r.desde}T00:00:00Z`)
   for (let i = 0; i < 400 && f.toISOString().slice(0, 10) <= r.hasta; i++) {
     const k = f.toISOString().slice(0, largo), mes = MESES_CORTO[f.getUTCMonth()].toLowerCase()
@@ -155,7 +158,7 @@ export function construirReporte(d: DatosReporte, rango: RangoReporte, op: {
       id: 'almacenes', titulo: '¿Cuánto movió cada almacén?', ver: jefa ? { href: '/almacenes', label: 'Resumen de almacenes' } : undefined,
       cols: [{ k: 'almacen', t: 'Almacén', w: 3 }, S('compras', 'Comprado'), S('consumo', 'Consumido'), S('perdida', 'Mermas y faltantes'), S('stock', 'Stock de hoy')], filas: d.por_almacen,
     },
-    { id: 'serie', titulo: `¿Cuándo se compró y se consumió?`, cols: [{ k: 'x', t: rango.agrupar === 'mes' ? 'Mes' : 'Día' }, S('compras', 'Comprado'), S('consumo', 'Consumido')], filas: serieCompleta(d, rango), serie: serieCompleta(d, rango) },
+    { id: 'serie', titulo: `¿Cuándo se compró y se consumió?`, cols: [{ k: 'x', t: rango.agrupar === 'mes' ? 'Mes' : 'Día' }, S('compras', 'Comprado'), S('consumo', 'Consumido')], filas: serieCompleta(d, rango), serie: { nombres: ['Comprado', 'Consumido'], f: 'soles', puntos: serieCompleta(d, rango).map((p) => ({ x: p.x, v: [p.compras, p.consumo] })) } },
     { id: 'categorias', titulo: '¿En qué se gastó?', medio: true, soloBarras: d.categorias.length <= BARRAS, cols: [{ k: 'nombre', t: 'Categoría', w: 3 }, S('total', 'Total'), PARTE], filas: conParte(d.categorias, compras.total), barras: barras(d.categorias, compras.total) },
     { id: 'areas', titulo: '¿Qué área consumió más?', medio: true, ver: jefa ? { href: '/almacenes', label: 'Resumen de almacenes' } : { href: '/salidas', label: 'Salidas' }, cols: [{ k: 'nombre', t: 'Área', w: 2.4 }, { k: 'salidas', t: 'Salidas', f: 'num', suma: true }, { k: 'sin_costo', t: 'Sin costo', f: 'num', suma: true }, S('total', 'Total'), PARTE],
       filas: conParte(d.areas, consumo.total), barras: barras(d.areas, consumo.total), soloBarras: d.areas.length <= BARRAS },
