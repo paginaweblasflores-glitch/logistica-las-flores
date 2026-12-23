@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { ActionResult } from '@/lib/actions'
 import { AnularConMotivo } from '@/components/anular-con-motivo'
-import { CABEZA, CELDA, MarcoHoja, MesHoja, NUMERO_FILA, TablaHoja, type ColHoja, type FilaHoja, type Valores } from '@/components/hoja'
+import { CABEZA, CELDA, enMayuscula, MarcoHoja, MesHoja, NUMERO_FILA, TablaHoja, type ColHoja, type FilaHoja, type Valores } from '@/components/hoja'
 import { ReportExport } from '@/components/report-export'
 import { APAGADO, ConfirmarDialogo } from '@/components/submit-button'
 import { btnClass } from '@/components/ui'
@@ -33,10 +33,10 @@ export function HojaCuaderno({ cuaderno, datos: d, mes, hoy }: { cuaderno: Cuade
         {hoja !== 'cuenta' && (elegida && !elegida.kardex
           ? <AnularConMotivo action={anularMovimiento} campos={{ id: elegida.id }} className={btnClass('outline')} titulo="¿Anular esta fila?" detalle={`${fmtDate(elegida.dia)} · ${elegida.producto} · ${fmtQty(elegida.cantidad)} ${elegida.unidad}`}>Anular fila</AnularConMotivo>
           : <button type="button" disabled title="Elija una fila" className={cn(btnClass('outline'), APAGADO)}>Anular fila</button>)}
-        <ReportExport archivo={`${titulo} ${MESES[m - 1]} ${y}`} etiqueta="Descargar Excel" hojas={() => Promise.resolve([
+        <ReportExport archivo={`${titulo} ${MESES[m - 1]} ${y}`} etiqueta="Descargar Excel" hojas={() => Promise.resolve(enMayuscula([
           { nombre: papa ? 'PAPA' : 'CARNES', filas: filas.map((f) => ({ Fecha: fmtDate(f.dia), Producto: f.producto, ...(papa ? { Sacos: f.sacos } : {}), Cantidad: f.cantidad, Unidad: f.unidad, Precio: f.precio, Total: f.total, Observación: f.observacion })) },
           { nombre: 'CUENTA DEL MES', filas: [...cuenta.map((x) => ({ Producto: x.producto, ...(papa ? { Sacos: x.sacos || null } : {}), Cantidad: x.cantidad, Unidad: x.unidad, Precio: x.precio, Total: x.total })), { Producto: 'TOTAL', ...(papa ? { Sacos: null } : {}), Cantidad: null, Unidad: '', Precio: null, Total: total }] },
-        ])} />
+        ]))} />
       </>}
       pestanas={[{ id: 'registro', nombre: papa ? 'PAPA' : 'CARNES', color: COLOR[cuaderno] }, { id: 'cuenta', nombre: 'CUENTA DEL MES', color: '#1c1917' }]}
       activa={hoja} onPestana={(id) => { setHoja(id as typeof hoja); setSel(null) }}
@@ -131,7 +131,7 @@ function Precio({ linea: l, mes }: { linea: Linea; mes: string }) {
   }
   return (
     <td className={cn(CELDA, '!px-0 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-[#1a7f43]', l.sinPrecio ? 'bg-[#fdeaea]' : 'bg-[#fffdf3]')}>
-      <input type="text" inputMode="decimal" autoComplete="off" aria-label={`Precio de ${l.producto}`} placeholder="Precio" value={x} disabled={ocupado} onFocus={(e) => e.target.select()} onChange={(e) => setX(e.target.value.replace(/[^\d.,]/g, ''))}
+      <input type="text" inputMode="decimal" autoComplete="off" aria-label={`Precio de ${l.producto}`} placeholder="PRECIO" value={x} disabled={ocupado} onFocus={(e) => e.target.select()} onChange={(e) => setX(e.target.value.replace(/[^\d.,]/g, ''))}
         onBlur={guardar} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} className="h-8 w-full bg-transparent px-2 text-right tabular outline-none" />
     </td>
   )

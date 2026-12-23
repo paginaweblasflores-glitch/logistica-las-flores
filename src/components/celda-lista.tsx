@@ -22,7 +22,7 @@ export function CeldaLista({ id, etiqueta, valor, opciones, alCambiar, alEnter, 
 
   const buscado = plano(texto ?? ''), exacta = opciones.find((o) => plano(o) === buscado)
   const halladas = buscado ? [...opciones.filter((o) => plano(o).startsWith(buscado)), ...opciones.filter((o) => !plano(o).startsWith(buscado) && plano(o).includes(buscado))] : opciones
-  const mostradas = [...halladas.map((o) => ({ valor: o, texto: o })), ...(libre && buscado && !exacta ? [{ valor: texto!.trim().toUpperCase(), texto: `+ ${texto!.trim().toUpperCase()} (nuevo)` }] : [])]
+  const mostradas = [...halladas.map((o) => ({ valor: o, texto: o })), ...(libre && buscado && !exacta ? [{ valor: texto!.trim().toUpperCase(), texto: `+ ${texto!.trim().toUpperCase()} (NUEVO)` }] : [])]
   const ver = abierta && mostradas.length > 0
 
   useLayoutEffect(() => {

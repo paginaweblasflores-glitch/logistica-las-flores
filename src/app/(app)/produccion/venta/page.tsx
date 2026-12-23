@@ -1,3 +1,4 @@
+import { connection } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { haceDiasLima, hoyLima } from '@/lib/format'
 import { diasDelMes, mesValido, type DatosVentas } from '@/lib/produccion'
@@ -7,6 +8,7 @@ import { HojaVenta } from './hoja-venta'
 export const metadata = { title: 'Venta del día' }
 
 export default async function VentaDelDiaPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  await connection()   // la fecha de hoy se lee en cada visita
   const params = await searchParams
   const ayer = haceDiasLima(1), mes = mesValido(sp(params, 'mes'), ayer)
   const { data, error } = await (await createClient()).rpc('fn_prod_ventas', { p_mes: `${mes}-01` })

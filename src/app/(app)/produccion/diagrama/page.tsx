@@ -1,5 +1,6 @@
 import { CalendarCheck } from 'lucide-react'
 import { check } from '@/lib/actions'
+import { connection } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { MESES, hoyLima } from '@/lib/format'
 import { diasDelMes, mesValido } from '@/lib/produccion'
@@ -13,6 +14,7 @@ import { GrillaDiagrama } from './grilla'
 export const metadata = { title: 'Diagrama de producción' }
 
 export default async function DiagramaPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  await connection()   // la fecha de hoy se lee en cada visita
   const mes = mesValido(sp(await searchParams, 'mes')), dias = diasDelMes(mes), hoy = hoyLima()
   const [y, m] = mes.split('-').map(Number)
   const supabase = await createClient()

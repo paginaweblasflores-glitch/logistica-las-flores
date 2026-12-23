@@ -7,6 +7,7 @@ import { Check, ChevronLeft, ChevronRight, LoaderCircle, Plus, X } from 'lucide-
 import { toast } from 'sonner'
 import type { ActionResult } from '@/lib/actions'
 import { CeldaLista } from '@/components/celda-lista'
+import type { Hoja } from '@/components/report-export'
 import { btnClass } from '@/components/ui'
 import { fmtDate, fmtQty, MESES } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -16,7 +17,7 @@ import { cn } from '@/lib/utils'
  * fila verde abajo para registrar, doble clic para corregir y pestañas al pie.
  */
 export const CELDA = 'h-8 border-r border-b border-[#d4d4d4] px-2'
-export const CABEZA = 'sticky top-0 z-10 h-9 border-r border-b border-[#b5b5b5] px-2 text-[12px] font-bold whitespace-nowrap'
+export const CABEZA = 'sticky top-0 z-10 h-9 border-r border-b border-[#b5b5b5] px-2 text-[12px] font-bold whitespace-nowrap uppercase'
 export const NUMERO_FILA = 'h-8 border-r border-b border-[#d4d4d4] bg-[#f0f0f0] px-1 text-center text-[11.5px] text-[#666]'
 
 /* ── Marco: título, hoja con su propio desplazamiento, barra de estado y pestañas ── */
@@ -65,6 +66,9 @@ export function MesHoja({ mes, hoy, ruta }: { mes: string; hoy: string; ruta: st
     </div>
   )
 }
+
+/** Para el Excel: los nombres de las columnas en mayúscula, como en la hoja. */
+export const enMayuscula = (hojas: Hoja[]): Hoja[] => hojas.map((h) => ({ ...h, filas: h.filas.map((f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k.toUpperCase(), v]))) }))
 
 /* ── Tabla que se llena como en Excel ── */
 export type Valores = Record<string, string>

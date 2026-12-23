@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { AnularConMotivo } from '@/components/anular-con-motivo'
-import { MarcoHoja, MesHoja, NUMERO_FILA, CABEZA, CELDA, TablaHoja, type ColHoja, type FilaHoja, type Valores } from '@/components/hoja'
+import { enMayuscula, MarcoHoja, MesHoja, NUMERO_FILA, CABEZA, CELDA, TablaHoja, type ColHoja, type FilaHoja, type Valores } from '@/components/hoja'
 import { ReportExport, type Hoja } from '@/components/report-export'
 import { APAGADO } from '@/components/submit-button'
 import { btnClass } from '@/components/ui'
@@ -36,7 +36,7 @@ export function HojaKardex({ datos: d, mes, hoy }: { datos: DatosKardex; mes: st
           ? <AnularConMotivo action={anularMovimiento} campos={{ id: elegida.id }} className={btnClass('outline')} titulo={`¿Anular esta fila de ${carne.nombre}?`}
               detalle={`${fmtDate(elegida.dia)} · ${nombreDe.get(elegida.concepto)} · ${fmtQty(elegida.cantidad ?? elegida.conteo)}. El saldo se vuelve a calcular.`}>Anular fila</AnularConMotivo>
           : <button type="button" disabled title="Elija una fila" className={cn(btnClass('outline'), APAGADO)}>Anular fila</button>)}
-        <ReportExport archivo={`Kardex de carnes ${MESES[m - 1]} ${y}`} etiqueta="Descargar Excel" hojas={() => Promise.resolve(libro(d, nombreDe))} />
+        <ReportExport archivo={`Kardex de carnes ${MESES[m - 1]} ${y}`} etiqueta="Descargar Excel" hojas={() => Promise.resolve(enMayuscula(libro(d, nombreDe)))} />
       </>}
       pestanas={[...d.carnes.map((c, i) => ({ id: c.id, nombre: c.nombre, color: COLORES[i % COLORES.length] })), { id: TOTAL, nombre: 'TOTALIZADO', color: '#1c1917' }]}
       activa={hoja} onPestana={(id) => { setHoja(id); setSel(null) }}
