@@ -119,16 +119,17 @@ function Cuenta({ papa, filas, total, mes }: { papa: boolean; filas: Linea[]; to
   )
 }
 
-/** Celda del precio: se guarda al pasar a otra celda o con Enter. */
+/** Celda del precio: se guarda al pasar a otra celda o con Enter; vacía, quita el precio. */
 function Precio({ linea: l, mes }: { linea: Linea; mes: string }) {
   const [x, setX] = useState(t(l.precio)), [ocupado, setOcupado] = useState(false)
   async function guardar() {
-    if (ocupado || !x.trim() || (num(x) === l.precio && !l.sinPrecio)) return
+    const quitar = !x.trim()
+    if (ocupado || (quitar ? l.precio === null : num(x) === l.precio && !l.sinPrecio)) return
     setOcupado(true)
     try {
       const r = await precioDelMes(l.id, mes, x)
       if (r?.error) toast.error(r.error)
-      else toast.success(`Precio de ${l.producto} guardado.`)
+      else toast.success(quitar ? `Se quitó el precio de ${l.producto}.` : `Precio de ${l.producto} guardado.`)
     } catch { toast.error('No se pudo guardar el precio. Revise su conexión.') } finally { setOcupado(false) }
   }
   return (
