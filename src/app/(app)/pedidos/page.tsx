@@ -1,7 +1,7 @@
 import { Scale, Table2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { claveBorrador, getPanel } from '@/lib/session'
-import { fmtSoles, hoyLima } from '@/lib/format'
+import { hoyLima } from '@/lib/format'
 import { resolverPeriodo } from '@/lib/periodo'
 import { codigoCompra, estadoLibro, type CompraLibro, type DatosArea } from '@/lib/pedidos'
 import { sp } from '@/lib/utils'
@@ -66,7 +66,7 @@ async function Libro({ params }: { params: Record<string, string> }) {
       <PageHeader title="Verduras y frutas" actions={compras.length ? <ReportExport archivo={`Compras_verduras_${periodo.desde}_${periodo.hasta}`} hojas={[{ nombre: 'Compras', filas: compras.map((c) => ({
         'N°': codigoCompra(c.numero), 'Día de compra': c.fecha, Estado: estadoLibro(c).nombre, Productos: c.productos, 'Total (S/)': c.total })) }]} /> : undefined} />
       <div className="mb-4"><PeriodoSelector actual={periodo.key} desde={periodo.desde} hasta={periodo.hasta} base="/pedidos" /></div>
-      <Section icon={Table2} title="Compras" stats={[{ label: 'Total', value: fmtSoles(compras.reduce((s, c) => s + (c.total ?? 0), 0)) }]} bodyClassName="p-0">
+      <Section icon={Table2} title="Compras" bodyClassName="p-0">
         {compras.length ? <TablaLibro compras={compras} /> : <EmptyState title="Sin compras en estas fechas" />}
       </Section>
     </>
