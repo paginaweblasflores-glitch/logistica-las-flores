@@ -27,7 +27,7 @@ export const panelDe = (rol: string): Panel =>
 const soloPedidos = (panel: Panel) => panel === 'pedidos' || panel === 'compras' || panel === 'produccion'
 
 /** Pantalla de inicio de cada panel. */
-export const inicioDe = (panel: Panel) => (panel === 'area' ? '/requerimientos' : panel === 'utensilios' ? '/utensilios' : panel === 'contabilidad' ? '/proveedores' : soloPedidos(panel) ? '/pedidos' : '/')
+export const inicioDe = (panel: Panel) => (panel === 'area' ? '/requerimientos' : panel === 'contabilidad' ? '/proveedores' : panel === 'utensilios' || soloPedidos(panel) ? '/pedidos' : '/')
 
 /** Rutas que solo abre Logística. */
 const SOLO_LOGISTICA = [
