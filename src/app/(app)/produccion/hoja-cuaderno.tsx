@@ -9,41 +9,41 @@ import { ReportExport } from '@/components/report-export'
 import { APAGADO, ConfirmarDialogo } from '@/components/submit-button'
 import { btnClass } from '@/components/ui'
 import { fmtDate, fmtQty, fmtSoles, MESES } from '@/lib/format'
-import { diasDelMes, red2, type DatosCuaderno, type FilaCuaderno } from '@/lib/produccion'
+import { diasDelMes, red2, type Cuaderno, type DatosCuaderno, type FilaCuaderno } from '@/lib/produccion'
 import { cn } from '@/lib/utils'
-import { anularMovimiento, guardarCompra, precioDelMes } from '../actions'
+import { anularMovimiento, guardarCompra, precioDelMes } from './actions'
 
-type Cuaderno = 'papa' | 'carne'
 const COLOR = { papa: '#b0770a', carne: '#c8102e' }
 const t = (v: number | string | null) => (v === null ? '' : String(v))
 const num = (x?: string) => Number((x ?? '').replace(',', '.')) || 0
 const sumar = (fs: FilaCuaderno[], k: 'sacos' | 'cantidad' | 'total') => red2(fs.reduce((s, f) => s + Number(f[k] ?? 0), 0))
 
-/** Los dos cuadernos (papa y carnes) y la cuenta del mes: producto × kilos × precio. */
-export function HojaCuaderno({ datos: d, mes, hoy }: { datos: DatosCuaderno; mes: string; hoy: string }) {
-  const [hoja, setHoja] = useState<Cuaderno | 'cuenta'>('papa')
+/** El cuaderno de papa o el de carnes, con su cuenta del mes: producto × kilos × precio. */
+export function HojaCuaderno({ cuaderno, datos: d, mes, hoy }: { cuaderno: Cuaderno; datos: DatosCuaderno; mes: string; hoy: string }) {
+  const papa = cuaderno === 'papa', titulo = papa ? 'Papa' : 'Compra de carnes'
+  const [hoja, setHoja] = useState<'registro' | 'cuenta'>('registro')
   const [sel, setSel] = useState<string | null>(null)
-  const filas = d.filas.filter((f) => f.cuaderno === hoja), elegida = filas.find((f) => f.id === sel)
-  const cuenta = resumen(d), total = red2(cuenta.reduce((s, x) => s + x.total, 0)), faltan = cuenta.filter((x) => x.sinPrecio).length
+  const filas = d.filas.filter((f) => f.cuaderno === cuaderno), elegida = filas.find((f) => f.id === sel)
+  const cuenta = resumen(d, cuaderno), total = red2(cuenta.reduce((s, x) => s + x.total, 0)), faltan = cuenta.filter((x) => x.sinPrecio).length
   const [y, m] = mes.split('-').map(Number)
 
   return (
-    <MarcoHoja titulo="Papa y carnes" izquierda={<MesHoja mes={mes} hoy={hoy} ruta="/produccion/cuaderno" />}
+    <MarcoHoja titulo={titulo} izquierda={<MesHoja mes={mes} hoy={hoy} ruta={`/produccion/${papa ? 'papa' : 'carnes'}`} />}
       acciones={<>
         {hoja !== 'cuenta' && (elegida && !elegida.kardex
           ? <AnularConMotivo action={anularMovimiento} campos={{ id: elegida.id }} className={btnClass('outline')} titulo="¿Anular esta fila?" detalle={`${fmtDate(elegida.dia)} · ${elegida.producto} · ${fmtQty(elegida.cantidad)} ${elegida.unidad}`}>Anular fila</AnularConMotivo>
           : <button type="button" disabled title="Elija una fila" className={cn(btnClass('outline'), APAGADO)}>Anular fila</button>)}
-        <ReportExport archivo={`Papa y carnes ${MESES[m - 1]} ${y}`} etiqueta="Descargar Excel" hojas={() => Promise.resolve([
-          ...(['papa', 'carne'] as const).map((c) => ({ nombre: c === 'papa' ? 'PAPA' : 'CARNES', filas: d.filas.filter((f) => f.cuaderno === c).map((f) => ({ Fecha: fmtDate(f.dia), Producto: f.producto, ...(c === 'papa' ? { Sacos: f.sacos } : {}), Cantidad: f.cantidad, Unidad: f.unidad, Precio: f.precio, Total: f.total, Observación: f.observacion })) })),
-          { nombre: 'CUENTA DEL MES', filas: [...cuenta.map((x) => ({ Producto: x.producto, Sacos: x.sacos || null, Cantidad: x.cantidad, Unidad: x.unidad, Precio: x.precio, Total: x.total })), { Producto: 'TOTAL', Sacos: null, Cantidad: null, Unidad: '', Precio: null, Total: total }] },
+        <ReportExport archivo={`${titulo} ${MESES[m - 1]} ${y}`} etiqueta="Descargar Excel" hojas={() => Promise.resolve([
+          { nombre: papa ? 'PAPA' : 'CARNES', filas: filas.map((f) => ({ Fecha: fmtDate(f.dia), Producto: f.producto, ...(papa ? { Sacos: f.sacos } : {}), Cantidad: f.cantidad, Unidad: f.unidad, Precio: f.precio, Total: f.total, Observación: f.observacion })) },
+          { nombre: 'CUENTA DEL MES', filas: [...cuenta.map((x) => ({ Producto: x.producto, ...(papa ? { Sacos: x.sacos || null } : {}), Cantidad: x.cantidad, Unidad: x.unidad, Precio: x.precio, Total: x.total })), { Producto: 'TOTAL', ...(papa ? { Sacos: null } : {}), Cantidad: null, Unidad: '', Precio: null, Total: total }] },
         ])} />
       </>}
-      pestanas={[{ id: 'papa', nombre: 'PAPA', color: COLOR.papa }, { id: 'carne', nombre: 'CARNES', color: COLOR.carne }, { id: 'cuenta', nombre: 'CUENTA DEL MES', color: '#1c1917' }]}
-      activa={hoja} onPestana={(id) => { setHoja(id as Cuaderno); setSel(null) }}
+      pestanas={[{ id: 'registro', nombre: papa ? 'PAPA' : 'CARNES', color: COLOR[cuaderno] }, { id: 'cuenta', nombre: 'CUENTA DEL MES', color: '#1c1917' }]}
+      activa={hoja} onPestana={(id) => { setHoja(id as typeof hoja); setSel(null) }}
       estado={hoja === 'cuenta' ? <>{faltan > 0 && <span className="text-[#c00000]">Falta el precio de {faltan === 1 ? '1 producto' : `${faltan} productos`}</span>}<span className="ml-auto text-[15px]">Total del mes: <b>{fmtSoles(total)}</b></span></>
-        : <><span>Para corregir una fila: doble clic</span>{hoja === 'papa' && <span className="ml-auto">Sacos: <b>{fmtQty(sumar(filas, 'sacos'))}</b></span>}
-            <span className={cn(hoja !== 'papa' && 'ml-auto')}>Kilos: <b>{fmtQty(sumar(filas.filter((f) => f.unidad === 'KG'), 'cantidad'))}</b></span>{hoja === 'papa' && <span className="text-[15px]">Total: <b>{fmtSoles(sumar(filas, 'total'))}</b></span>}</>}>
-      {hoja === 'cuenta' ? <Cuenta filas={cuenta} total={total} mes={mes} /> : <Registro key={hoja} cuaderno={hoja} datos={d} filas={filas} mes={mes} hoy={hoy} sel={sel} setSel={setSel} />}
+        : <><span>Para corregir una fila: doble clic</span>{papa && <span className="ml-auto">Sacos: <b>{fmtQty(sumar(filas, 'sacos'))}</b></span>}
+            <span className={cn(!papa && 'ml-auto')}>Kilos: <b>{fmtQty(sumar(filas.filter((f) => f.unidad === 'KG'), 'cantidad'))}</b></span>{papa && <span className="text-[15px]">Total: <b>{fmtSoles(sumar(filas, 'total'))}</b></span>}</>}>
+      {hoja === 'cuenta' ? <Cuenta papa={papa} filas={cuenta} total={total} mes={mes} /> : <Registro cuaderno={cuaderno} datos={d} filas={filas} mes={mes} hoy={hoy} sel={sel} setSel={setSel} />}
     </MarcoHoja>
   )
 }
@@ -86,41 +86,33 @@ function Registro({ cuaderno, datos: d, filas, mes, hoy, sel, setSel }: { cuader
   )
 }
 
-type Linea = { id: string; producto: string; cuaderno: Cuaderno; unidad: string; sacos: number; cantidad: number; precio: number | null; total: number; sinPrecio: boolean }
-function resumen(d: DatosCuaderno): Linea[] {
-  return d.productos.flatMap((p) => {
+type Linea = { id: string; producto: string; unidad: string; sacos: number; cantidad: number; precio: number | null; total: number; sinPrecio: boolean }
+function resumen(d: DatosCuaderno, cuaderno: Cuaderno): Linea[] {
+  return d.productos.filter((p) => p.cuaderno === cuaderno).flatMap((p) => {
     const fs = d.filas.filter((f) => f.producto_id === p.id)
     if (!fs.length) return []
     const conPrecio = fs.filter((f) => f.precio !== null), total = sumar(fs, 'total'), kilos = sumar(conPrecio, 'cantidad')
-    return [{ id: p.id, producto: p.nombre, cuaderno: p.cuaderno, unidad: p.unidad, sacos: sumar(fs, 'sacos'), cantidad: sumar(fs, 'cantidad'), precio: kilos ? red2(total / kilos) : null, total, sinPrecio: conPrecio.length < fs.length }]
+    return [{ id: p.id, producto: p.nombre, unidad: p.unidad, sacos: sumar(fs, 'sacos'), cantidad: sumar(fs, 'cantidad'), precio: kilos ? red2(total / kilos) : null, total, sinPrecio: conPrecio.length < fs.length }]
   })
 }
 
 /** Como la última hoja de su cuaderno. El precio de las carnes se escribe aquí una vez y vale para todo el mes. */
-function Cuenta({ filas, total, mes }: { filas: Linea[]; total: number; mes: string }) {
-  const cab = (x: string, der = true) => <th className={cn(CABEZA, 'bg-ink-900 text-white', der ? 'text-right' : 'text-left')}>{x}</th>
-  const grupos = [{ id: 'papa', nombre: 'PAPA' }, { id: 'carne', nombre: 'CARNES' }] as const
+function Cuenta({ papa, filas, total, mes }: { papa: boolean; filas: Linea[]; total: number; mes: string }) {
+  const cab = (x: string, der = true) => <th style={{ background: COLOR[papa ? 'papa' : 'carne'] }} className={cn(CABEZA, 'text-white', der ? 'text-right' : 'text-left')}>{x}</th>
   return (
     <table className="w-full max-w-4xl border-separate border-spacing-0 text-[13.5px] uppercase">
-      <thead><tr><th className={cn(CABEZA, 'w-11 bg-[#e0e0e0] text-[#555]')}>N.º</th>{cab('Producto', false)}{cab('Sacos')}{cab('Kilos / und.')}{cab('Precio')}{cab('Total')}</tr></thead>
-      {grupos.map((g) => {
-        const suyas = filas.filter((f) => f.cuaderno === g.id)
-        return suyas.length > 0 && (
-          <tbody key={g.id}>
-            <tr><td colSpan={6} className="h-8 border-b border-[#d4d4d4] px-2 font-bold text-white" style={{ background: COLOR[g.id] }}>{g.nombre}</td></tr>
-            {suyas.map((f, i) => (
-              <tr key={f.id}>
-                <td className={NUMERO_FILA}>{i + 1}</td><td className={cn(CELDA, 'font-semibold')}>{f.producto}</td>
-                <td className={cn(CELDA, 'text-right tabular')}>{f.sacos ? fmtQty(f.sacos) : ''}</td><td className={cn(CELDA, 'text-right tabular')}>{fmtQty(f.cantidad)} {f.unidad}</td>
-                {g.id === 'carne' ? <Precio key={`${mes}${f.precio}`} linea={f} mes={mes} /> : <td className={cn(CELDA, 'text-right tabular')}>{f.precio === null ? '' : fmtSoles(f.precio)}</td>}
-                <td className={cn(CELDA, 'text-right font-bold tabular')}>{f.total ? fmtSoles(f.total) : ''}</td>
-              </tr>
-            ))}
-            <tr className="bg-[#fbf7ea] font-bold"><td className={NUMERO_FILA} /><td className={CELDA} colSpan={4}>Total {g.nombre}</td><td className={cn(CELDA, 'text-right tabular')}>{fmtSoles(red2(suyas.reduce((s, f) => s + f.total, 0)))}</td></tr>
-          </tbody>
-        )
-      })}
-      <tfoot><tr className="bg-ink-900 font-bold text-white"><td className="h-9" /><td colSpan={4} className="px-2">Total del mes</td><td className="px-2 text-right text-[15px] tabular">{fmtSoles(total)}</td></tr></tfoot>
+      <thead><tr><th className={cn(CABEZA, 'w-11 bg-[#e0e0e0] text-[#555]')}>N.º</th>{cab('Producto', false)}{papa && cab('Sacos')}{cab(papa ? 'Kilos' : 'Kilos / und.')}{cab('Precio')}{cab('Total')}</tr></thead>
+      <tbody>
+        {filas.map((f, i) => (
+          <tr key={f.id}>
+            <td className={NUMERO_FILA}>{i + 1}</td><td className={cn(CELDA, 'font-semibold')}>{f.producto}</td>
+            {papa && <td className={cn(CELDA, 'text-right tabular')}>{f.sacos ? fmtQty(f.sacos) : ''}</td>}<td className={cn(CELDA, 'text-right tabular')}>{fmtQty(f.cantidad)} {f.unidad}</td>
+            {papa ? <td className={cn(CELDA, 'text-right tabular')}>{f.precio === null ? '' : fmtSoles(f.precio)}</td> : <Precio key={`${mes}${f.precio}`} linea={f} mes={mes} />}
+            <td className={cn(CELDA, 'text-right font-bold tabular')}>{f.total ? fmtSoles(f.total) : ''}</td>
+          </tr>
+        ))}
+      </tbody>
+      <tfoot><tr className="bg-ink-900 font-bold text-white"><td className="h-9" /><td colSpan={papa ? 4 : 3} className="px-2">Total del mes</td><td className="px-2 text-right text-[15px] tabular">{fmtSoles(total)}</td></tr></tfoot>
     </table>
   )
 }

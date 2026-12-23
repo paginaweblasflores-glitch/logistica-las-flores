@@ -138,9 +138,10 @@ const NAV_PRODUCCION: NavModule[] = [
     items: [
       { href: '/produccion/venta', label: 'Venta del día' },
       { href: '/produccion/kardex', label: 'Kardex de carnes' },
+      { href: '/produccion/carnes', label: 'Compra de carnes' },
     ],
   },
-  { label: 'Papa y carnes', icon: NotebookPen, href: '/produccion/cuaderno' },
+  { label: 'Papa', icon: NotebookPen, href: '/produccion/papa' },
   { label: 'Diagrama', icon: CalendarCheck, href: '/produccion/diagrama' },
   { label: 'Reportes', icon: BarChart3, href: '/produccion/reportes' },
 ]

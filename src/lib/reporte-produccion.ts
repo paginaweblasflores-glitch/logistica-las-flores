@@ -12,7 +12,7 @@ export type DatosReporteProduccion = {
   platos: { nombre: string; cantidad: number; antes: number }[]; por_dia: { dia: string; nombre: string; cantidad: number }[]; dias: number; sin_hoja: string[]
   proveedores: { nombre: string; producto: string; entregas: number; cantidad: number; ultima: string }[]
   conteos: { dia: string; nombre: string; contado: number; saldo: number; diferencia: number; observacion: string }[]
-  compras: Compra[]; compras_ant: number; meses: { mes: string; nombre: string; cantidad: number }[]
+  compras: Compra[]; meses: { mes: string; nombre: string; cantidad: number }[]
 }
 
 const bonito = (t: string) => t.charAt(0) + t.slice(1).toLowerCase()
@@ -22,9 +22,19 @@ const plural = (n: number, uno: string, varios: string) => `${fmtInt(n)} ${n ===
 const suma = <T,>(xs: T[], f: (x: T) => number) => red2(xs.reduce((s, x) => s + f(x), 0))
 const cuadra = (dif: number) => Math.abs(dif) < 0.05
 
-export function reporteProduccion(d: DatosReporteProduccion, rango: RangoReporte): Reporte {
+/** `antes`: las compras del periodo anterior */
+export function reporteProduccion(d: DatosReporteProduccion, antes: Compra[], rango: RangoReporte): Reporte {
   const platos = suma(d.platos, (p) => p.cantidad), platosAnt = suma(d.platos, (p) => p.antes)
-  const compras = suma(d.compras, (c) => c.total), sinPrecio = d.compras.filter((c) => c.sin_precio > 0)
+  // papa y carnes van cada una por su lado
+  const gasto = (cual: Compra['cuaderno'], nombre: string) => {
+    const suyas = d.compras.filter((c) => c.cuaderno === cual), total = suma(suyas, (c) => c.total), ant = suma(antes.filter((c) => c.cuaderno === cual), (c) => c.total), faltan = suyas.filter((c) => c.sin_precio > 0)
+    const cantidad = cual === 'papa' ? `${fmtQty(suma(suyas, (c) => c.sacos ?? 0))} sacos, ` : ''
+    return {
+      frase: suyas.length > 0 && `${nombre}: llegaron ${cantidad}${fmtQty(suma(suyas.filter((c) => c.unidad === 'KG'), (c) => c.cantidad))} kilos${total > 0 ? ` por ${fmtSoles(total)}${ant > 0 ? ` (antes ${fmtSoles(ant)})` : ''}` : ''}.${faltan.length ? ` Falta el precio de ${faltan.map((c) => bonito(c.nombre)).join(', ')}${total > 0 ? ', así que el total es menor al real' : ''}.` : ''}`,
+      tarjeta: { titulo: `Compra de ${nombre.toLowerCase()}`, valor: fmtSoles(total), nota: faltan.length ? `Falta el precio de ${plural(faltan.length, 'producto', 'productos')}` : ant > 0 ? `Antes: ${fmtSoles(ant)}` : 'Sin periodo anterior' },
+    }
+  }
+  const papa = gasto('papa', 'Papa'), carne = gasto('carne', 'Carnes')
   const mal = d.conteos.filter((c) => !cuadra(c.diferencia)), perdida = d.conceptos.filter((c) => c.concepto === 'Pérdida')
   const deConcepto = (carne: string, concepto: string) => d.conceptos.find((c) => c.nombre === carne && c.concepto === concepto)?.cantidad ?? 0
   const cuy = d.carnes[0], masVendidos = [...d.platos].filter((p) => p.cantidad > 0).sort((a, b) => b.cantidad - a.cantidad)
@@ -39,16 +49,17 @@ export function reporteProduccion(d: DatosReporteProduccion, rango: RangoReporte
     perdida.length ? `Se perdió: ${perdida.map((c) => `${fmtQty(c.cantidad)} de ${bonito(c.nombre)}`).join(', ')}.` : 'No se registró ninguna pérdida.',
     d.conteos.length ? `Se hicieron ${plural(d.conteos.length, 'conteo', 'conteos')}: ${mal.length ? `${d.conteos.length - mal.length} cuadraron y ${mal.length} no (${mal.slice(0, 4).map((c) => `${bonito(c.nombre)} ${c.diferencia < 0 ? 'faltó' : 'sobró'} ${fmtQty(Math.abs(red2(c.diferencia)))}`).join(', ')})` : 'todos cuadraron con el kardex'}.`
       : 'No se registró ningún conteo: el saldo es el calculado, sin comprobar.',
-    d.compras.length > 0 && `${compras > 0 ? `En papa y carnes se compró ${fmtSoles(compras)}${d.compras_ant > 0 ? ` (antes ${fmtSoles(d.compras_ant)})` : ''}.` : 'La compra de papa y carnes todavía no tiene precios.'}${sinPrecio.length ? ` Falta el precio de ${sinPrecio.map((c) => bonito(c.nombre)).join(', ')}, así que el total es menor al real.` : ''}`,
+    papa.frase,
+    carne.frase,
     d.sin_hoja.length > 0 && `Falta llenar la venta de ${plural(d.sin_hoja.length, 'día', 'días')}: ${d.sin_hoja.slice(0, 10).map((f) => fmtDate(f).slice(0, 5)).join(', ')}${d.sin_hoja.length > 10 ? '…' : ''}.`,
     negativos.length > 0 && `Con saldo negativo (falta registrar un ingreso): ${negativos.map((c) => bonito(c.nombre)).join(', ')}.`,
   ].filter((f): f is string => !!f)
 
   const tarjetas = [
-    { titulo: 'Platos vendidos', valor: fmtQty(platos), nota: platosAnt > 0 ? `Antes: ${fmtQty(platosAnt)}` : 'Sin periodo anterior' },
     { titulo: 'Cuyes vendidos', valor: fmtQty(cuy?.venta ?? 0), nota: `Ingresaron ${fmtQty(cuy?.ingreso ?? 0)}, quedan ${fmtQty(cuy?.final ?? 0)}` },
     { titulo: 'Conteos que cuadraron', valor: d.conteos.length ? `${d.conteos.length - mal.length} de ${d.conteos.length}` : '—', nota: d.conteos.length ? `Último: ${fmtDate(d.conteos.at(-1)!.dia)}` : 'Sin conteos' },
-    { titulo: 'Papa y carnes', valor: fmtSoles(compras), nota: sinPrecio.length ? `Falta el precio de ${plural(sinPrecio.length, 'producto', 'productos')}` : `Antes: ${fmtSoles(d.compras_ant)}` },
+    papa.tarjeta,
+    carne.tarjeta,
   ]
 
   const nombre: Columna = { k: 'nombre', t: 'Carne', w: 1.8 }

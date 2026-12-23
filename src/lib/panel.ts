@@ -13,7 +13,7 @@
  *  - pedidos de verduras y frutas (/pedidos, mundo aparte del almacén): los usuarios de utensilios piden para su área;
  *    «pedidos» (Comedor) solo pide; «compras» ve la lista sumada y pone precios; «produccion» (Roly y matadero) pesa,
  *    reparte y da su conformidad; contabilidad ve el total del día y Logística, la tabla completa con sus gráficos.
- *  - produccion (/produccion): venta del día, kardex de carnes, papa y carnes, diagrama y su reporte (tablas prod_*).
+ *  - produccion (/produccion): venta del día, kardex y compra de carnes, papa, diagrama y su reporte (tablas prod_*).
  * Conteos del almacén, descuentos de conteo y bebidas viven en otro sistema (conteo-las-flores).
  */
 export type Panel = 'logistica' | 'almacen' | 'area' | 'contabilidad' | 'utensilios' | 'pedidos' | 'compras' | 'produccion'
