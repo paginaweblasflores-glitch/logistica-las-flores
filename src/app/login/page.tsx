@@ -66,10 +66,10 @@ function FormularioEsqueleto() {
  * Orden de la lista de usuarios (pedido del usuario, 2026-12-09): Logística, los almacenes, «Requerimientos» y las
  * áreas, y Compras y Producción (pedidos de verduras). No se muestra el nombre anterior «Contadora».
  */
-const ORDEN = ['Logística', 'Logística Las Flores', 'Almacén Las Flores', 'Almacén Umaru', 'Requerimientos', 'Jefe de Area', 'Jefe Contable Las Flores',
-  'Salón', 'Bar', 'Repostería', 'Azafate', 'Cocina', 'Comedor', 'Compras', 'Producción Las Flores']
+const ORDEN = ['Logística', 'Almacén', 'Almacén Umaru', 'Requerimientos', 'Jefe de Area', 'Jefe Contable',
+  'Salón', 'Bar', 'Repostería', 'Azafate', 'Cocina', 'Comedor', 'Compras', 'Producción']      // sin «Las Flores»
 const OCULTOS = /^contadora/i
 function ordenLogin(usuarios: string[]) {
-  const puesto = (u: string) => { const i = ORDEN.indexOf(u); return i >= 0 ? i : ORDEN.length }   // otros: al final
+  const puesto = (u: string) => { const i = ORDEN.indexOf(u.replace(/ Las Flores$/, '')); return i >= 0 ? i : ORDEN.length }   // otros: al final
   return usuarios.filter((u) => !OCULTOS.test(u)).sort((a, b) => puesto(a) - puesto(b) || a.localeCompare(b, 'es'))
 }
