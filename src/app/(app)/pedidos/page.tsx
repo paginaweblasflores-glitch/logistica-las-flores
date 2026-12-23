@@ -24,7 +24,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
   if (panel === 'utensilios' || panel === 'pedidos') return <DelArea />
   if (panel === 'compras') return <PorComprar />
   if (panel === 'produccion') return <PantallaCompras titulo="Recepción" icono={Scale} ruta="/pedidos/verificar" params={params} />
-  return <Libro params={params} />
+  return <Libro params={params} titulo={panel === 'contabilidad' ? 'Compras diarias' : 'Verduras y frutas'} />
 }
 
 /** Compras: lo que hay que comprar ahora. Las cerradas pasan a «Registrar precios». */
@@ -55,7 +55,7 @@ async function DelArea() {
 }
 
 /** Contabilidad (las conformes con todos sus precios) y Logística (todas, y el pedido abierto): una fila por compra. */
-async function Libro({ params }: { params: Record<string, string> }) {
+async function Libro({ params, titulo }: { params: Record<string, string>; titulo: string }) {
   const periodo = resolverPeriodo({ periodo: sp(params, 'periodo') || undefined, desde: sp(params, 'desde'), hasta: sp(params, 'hasta') })
   const { data, error } = await (await createClient()).rpc('fn_pd_libro', { p_desde: periodo.desde, p_hasta: periodo.hasta })
   if (error) throw error
@@ -63,7 +63,7 @@ async function Libro({ params }: { params: Record<string, string> }) {
   return (
     <>
       <ActualizarAlVolver />
-      <PageHeader title="Verduras y frutas" actions={compras.length ? <ReportExport archivo={`Compras_verduras_${periodo.desde}_${periodo.hasta}`} hojas={[{ nombre: 'Compras', filas: compras.map((c) => ({
+      <PageHeader title={titulo} actions={compras.length ? <ReportExport archivo={`Compras_verduras_${periodo.desde}_${periodo.hasta}`} hojas={[{ nombre: 'Compras', filas: compras.map((c) => ({
         'N°': codigoCompra(c.numero), 'Día de compra': c.fecha, Estado: estadoLibro(c).nombre, Productos: c.productos, 'Total (S/)': c.total })) }]} /> : undefined} />
       <div className="mb-4"><PeriodoSelector actual={periodo.key} desde={periodo.desde} hasta={periodo.hasta} base="/pedidos" /></div>
       <Section icon={Table2} title="Compras" bodyClassName="p-0">

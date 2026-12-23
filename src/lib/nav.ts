@@ -120,7 +120,7 @@ export const NAV_UTENSILIOS: NavModule[] = [
 /** Menú de CONTABILIDAD: los proveedores y las compras de verduras. */
 export const NAV_CONTABILIDAD: NavModule[] = [
   { label: 'Proveedores', icon: Building2, href: '/proveedores' },
-  { label: 'Verduras y frutas', icon: Carrot, href: '/pedidos' },
+  { label: 'Compras diarias', icon: Carrot, href: '/pedidos' },
 ]
 
 /** Pedidos de verduras y frutas: Comedor (solo pide), Compras (lista sumada) y Producción (pesa y reparte). */
