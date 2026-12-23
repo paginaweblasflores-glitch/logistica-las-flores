@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { fmtDate, fmtInt } from '@/lib/format'
+import { codigoCompra } from '@/lib/pedidos'
 import { Table, Td, Th } from '@/components/ui'
 import { EstadoCompra } from '../compras'
 
@@ -16,7 +17,7 @@ export function TablaCompras({ compras }: { compras: CompraHistorial[] }) {
       <thead><tr><Th>N°</Th><Th>Día de compra</Th><Th>Estado</Th><Th right>Productos</Th><Th right>Sin precio</Th></tr></thead>
       <tbody>{compras.map((c) => (
         <tr key={c.id} onClick={() => router.push(`/pedidos/compras/${c.id}`)} className="cursor-pointer hover:bg-canvas/60">
-          <Td className="py-3"><Link href={`/pedidos/compras/${c.id}`} onClick={(e) => e.stopPropagation()} className="enlace whitespace-nowrap">N° {c.numero}</Link></Td>
+          <Td className="py-3"><Link href={`/pedidos/compras/${c.id}`} onClick={(e) => e.stopPropagation()} className="enlace whitespace-nowrap">{codigoCompra(c.numero)}</Link></Td>
           <Td className="tabular">{fmtDate(c.fecha)}</Td>
           <Td className="whitespace-nowrap"><EstadoCompra faltan={c.sin_precio} /></Td>
           <Td right>{fmtInt(c.productos)}</Td>

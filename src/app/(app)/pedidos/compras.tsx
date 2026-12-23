@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import { LoaderCircle, ShoppingBasket } from 'lucide-react'
 import { toast } from 'sonner'
-import { cantidadDe, claveItem, sinPrecio, type DatosPedido, type ItemPedido } from '@/lib/pedidos'
+import { cantidadDe, claveItem, codigoCompra, sinPrecio, type DatosPedido, type ItemPedido } from '@/lib/pedidos'
 import { fmtDate, fmtInt } from '@/lib/format'
 import { cn, toNumber } from '@/lib/utils'
 import { ActionForm } from '@/components/action-form'
@@ -18,7 +18,7 @@ const COLUMNAS = 'lg:grid-cols-[minmax(10rem,1.3fr)_8rem_9rem_minmax(10rem,1fr)_
 /** El pedido abierto, ya sumado de todas las áreas. Al cerrarlo pasa a «Registrar precios». */
 export function ListaDeCompras({ datos: { pedido, items }, hoy }: { datos: DatosPedido; hoy: string }) {
   return (
-    <Section icon={ShoppingBasket} title={`Pedido N° ${pedido.numero}`} bodyClassName="p-0" stats={[{ label: 'Productos', value: fmtInt(items.length) }]}>
+    <Section icon={ShoppingBasket} title={`Pedido ${codigoCompra(pedido.numero)}`} bodyClassName="p-0" stats={[{ label: 'Productos', value: fmtInt(items.length) }]}>
       {!items.length ? <EmptyState title="Todavía nadie ha pedido nada" /> : (
         <>
           <Table>
@@ -39,8 +39,8 @@ export function ListaDeCompras({ datos: { pedido, items }, hoy }: { datos: Datos
   )
 }
 
-/** «En compra» hasta que todos los productos tienen precio; entonces queda finalizada. */
-export const EstadoCompra = ({ faltan }: { faltan: number }) => (faltan ? <Badge tone="amber">En compra</Badge> : <Badge tone="green">Finalizada</Badge>)
+/** «Falta precio» hasta que todos los productos tienen el suyo. */
+export const EstadoCompra = ({ faltan }: { faltan: number }) => (faltan ? <Badge tone="amber">Falta precio</Badge> : <Badge tone="green">Completado</Badge>)
 
 /** Una compra cerrada: lo que se pagó por cada producto (por todo lo pedido, no por kilo) y su observación. */
 export function PreciosDeCompra({ datos }: { datos: DatosPedido }) {
@@ -49,7 +49,7 @@ export function PreciosDeCompra({ datos }: { datos: DatosPedido }) {
   const faltan = sinPrecio(items)
   return (
     <>
-      <PageHeader title={`Compra N° ${pedido.numero} · ${fmtDate(pedido.fecha)}`} description={<EstadoCompra faltan={faltan} />}
+      <PageHeader title={`Compra ${codigoCompra(pedido.numero)} · ${fmtDate(pedido.fecha)}`} description={<EstadoCompra faltan={faltan} />}
         back={{ href: '/pedidos/compras', label: 'Registrar precios' }} actions={<PrintButton />} />
       <Section icon={ShoppingBasket} title="Productos" bodyClassName="p-0"
         stats={[{ label: 'Productos', value: fmtInt(items.length) }, ...(faltan ? [{ label: 'Sin precio', value: fmtInt(faltan) }] : [])]}>
@@ -68,7 +68,7 @@ export function HojaDeCompra({ datos: { pedido, items }, hoy }: { datos: DatosPe
   return (
     <section className="documento print-area hidden print:block">
       <header className="mb-3 flex items-end justify-between border-b-2 border-ink-900 pb-2">
-        <div><p className="text-xl font-bold">LISTA DE COMPRAS N° {pedido.numero}</p><p>Día de la compra: <b>{fmtDate(pedido.fecha ?? hoy)}</b></p></div>
+        <div><p className="text-xl font-bold">LISTA DE COMPRAS {codigoCompra(pedido.numero)}</p><p>Día de la compra: <b>{fmtDate(pedido.fecha ?? hoy)}</b></p></div>
         <p>Productos: <b>{items.length}</b></p>
       </header>
       <table className="w-full border-collapse text-[15px]!">
@@ -110,11 +110,11 @@ function Fila({ i, pedido, cambiar }: { i: ItemPedido; pedido: string; cambiar: 
     <li className={`grid grid-cols-[1fr_8rem] items-center gap-x-3 gap-y-2 px-4 py-3 ${COLUMNAS}`}>
       <span className="font-semibold break-words">{i.nombre}<span className="block text-sm font-normal text-muted tabular lg:hidden">{cantidadDe(i.pedido, i.unidad)}</span></span>
       <span className="text-right text-sm tabular max-lg:hidden">{cantidadDe(i.pedido, i.unidad)}</span>
-      <input type="number" inputMode="decimal" step="0.01" min="0" value={v.precio} onChange={(e) => setEscrito((x) => ({ ...x, precio: e.target.value }))} onKeyDown={alEnter}
-             placeholder="S/" aria-label={`Precio pagado por ${i.nombre}`} className="field text-right" />
-      <input value={v.observacion} onChange={(e) => setEscrito((x) => ({ ...x, observacion: e.target.value }))} onKeyDown={alEnter} maxLength={200}
-             placeholder="Observación" aria-label={`Observación de ${i.nombre}`} className={cn('field lg:col-span-1', !cambio && 'max-lg:col-span-2')} />
-      <span className={cn('text-right', !cambio && 'max-lg:hidden')}>
+      <label><span className="block text-xs text-muted lg:hidden">Precio pagado</span><input type="number" inputMode="decimal" step="0.01" min="0" value={v.precio} onChange={(e) => setEscrito((x) => ({ ...x, precio: e.target.value }))} onKeyDown={alEnter}
+             aria-label={`Precio pagado por ${i.nombre}`} className="field text-right" /></label>
+      <label className={cn(!cambio && 'max-lg:col-span-2')}><span className="block text-xs text-muted lg:hidden">Observación</span><input value={v.observacion} onChange={(e) => setEscrito((x) => ({ ...x, observacion: e.target.value }))} onKeyDown={alEnter} maxLength={200}
+             aria-label={`Observación de ${i.nombre}`} className="field" /></label>
+      <span className={cn('self-end text-right lg:self-center', !cambio && 'max-lg:hidden')}>
         {cambio && <button type="button" disabled={guardando} onClick={guardar} className={btnClass('primary')}>{guardando ? <LoaderCircle className="size-4 animate-spin" /> : 'Guardar'}</button>}
       </span>
     </li>

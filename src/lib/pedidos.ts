@@ -40,6 +40,8 @@ export type ItemPedido = {
 export type DatosPedido = { pedido: PedidoResumen & { conforme_at: string | null }; pedidos: PedidoResumen[]; items: ItemPedido[] }
 
 export const claveItem = (i: ItemPedido) => `${i.producto_id}|${i.unidad}`
+/** Compra de verduras: «CV-0001» */
+export const codigoCompra = (numero: number) => `CV-${String(numero).padStart(4, '0')}`
 export const nombrePedido = (p: PedidoResumen) => (p.estado === 'abierto' ? 'Pedido abierto' : `Compra del ${fmtDate(p.fecha)}`)
 
 /** Lo pagado por el producto, igual que pd_item.total en la base (si no llegó, no lleva precio) */
