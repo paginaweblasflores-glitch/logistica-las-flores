@@ -36,7 +36,7 @@ export function HojaCuaderno({ cuaderno, datos: d, mes, hoy }: { cuaderno: Cuade
           ? <AnularConMotivo action={anularMovimiento} campos={{ id: elegida.id }} className={btnClass('outline')} titulo="¿Anular esta fila?" detalle={`${fmtDate(elegida.dia)} · ${elegida.producto} · ${fmtQty(elegida.cantidad)} ${elegida.unidad}`}>Anular fila</AnularConMotivo>
           : <button type="button" disabled title="Elija una fila" className={cn(btnClass('outline'), APAGADO)}>Anular fila</button>)}
         <ReportExport archivo={`${titulo} ${MESES[m - 1]} ${y}`} etiqueta="Descargar Excel" hojas={() => Promise.resolve(enMayuscula([
-          { nombre: papa ? 'PAPA' : 'CARNES', filas: filas.map((f) => ({ Fecha: fmtDate(f.dia), Producto: f.producto, ...(papa ? { Sacos: f.sacos } : {}), Cantidad: f.cantidad, Unidad: f.unidad, Precio: f.precio, Total: f.total, Observación: f.observacion })) },
+          { nombre: papa ? 'PAPA' : 'CARNES', filas: filas.map((f) => ({ Fecha: fmtDate(f.dia), Producto: f.producto, ...(papa ? { Proveedor: f.proveedor, Sacos: f.sacos } : {}), Cantidad: f.cantidad, Unidad: f.unidad, Precio: f.precio, Total: f.total, Observación: f.observacion })) },
           { nombre: 'CUENTA DEL MES', filas: [...cuenta.map((x) => ({ Producto: x.producto, ...(papa ? { Sacos: x.sacos || null } : {}), Cantidad: x.cantidad, Unidad: x.unidad, Precio: x.precio, Total: x.total })), { Producto: 'TOTAL', ...(papa ? { Sacos: null } : {}), Cantidad: null, Unidad: '', Precio: null, Total: total }] },
         ]))} />
       </>}
@@ -58,15 +58,15 @@ function Registro({ cuaderno, datos: d, filas, mes, hoy, sel, setSel, filtros, o
   const ultimoPrecio = (nombre: string) => productos.find((p) => p.nombre === nombre)?.precio
   const cols: ColHoja[] = [
     { k: 'dia', t: 'Fecha', ancho: 128, tipo: 'fecha' },
-    { k: 'producto', t: 'Producto', ancho: 230, tipo: 'lista', filtro: papa ? undefined : 'valor', opciones: productos.map((p) => p.nombre), libre: true },
-    ...(papa ? [{ k: 'sacos', t: 'Sacos', ancho: 80, tipo: 'numero' as const }] : []),
-    { k: 'cantidad', t: papa ? 'Kilos' : 'Cantidad', ancho: 96, tipo: 'numero' },
-    ...(papa ? [{ k: 'precio', t: 'Precio x kg', ancho: 100, tipo: 'numero' as const }, { k: 'total', t: 'Total', ancho: 110, tipo: 'calculo' as const }] : [{ k: 'unidad', t: 'Unidad', ancho: 80, tipo: 'calculo' as const }]),
-    { k: 'observacion', t: 'Observación', ancho: 220, tipo: 'texto' },
+    { k: 'producto', t: 'Producto', ancho: papa ? 180 : 230, tipo: 'lista', filtro: papa ? undefined : 'valor', opciones: productos.map((p) => p.nombre), libre: true },
+    ...(papa ? [{ k: 'proveedor', t: 'Proveedor', ancho: 160, tipo: 'lista' as const, opciones: d.proveedores ?? [], libre: true }, { k: 'sacos', t: 'Sacos', ancho: 72, tipo: 'numero' as const }] : []),
+    { k: 'cantidad', t: papa ? 'Kilos' : 'Cantidad', ancho: papa ? 80 : 96, tipo: 'numero' },
+    ...(papa ? [{ k: 'precio', t: 'Precio x kg', ancho: 100, tipo: 'numero' as const }, { k: 'total', t: 'Total', ancho: 100, tipo: 'calculo' as const }] : [{ k: 'unidad', t: 'Unidad', ancho: 80, tipo: 'calculo' as const }]),
+    { k: 'observacion', t: 'Observación', ancho: papa ? 150 : 220, tipo: 'texto' },
   ]
   const lista: FilaHoja[] = filas.map((f) => ({
     id: f.id, fija: f.kardex ? 'El lomo se registra en el Kardex de carnes; aquí aparece solo.' : undefined,
-    valores: { dia: f.dia, producto: f.producto, sacos: t(f.sacos), cantidad: t(f.cantidad), precio: t(f.precio), observacion: t(f.observacion) },
+    valores: { dia: f.dia, producto: f.producto, proveedor: t(f.proveedor ?? null), sacos: t(f.sacos), cantidad: t(f.cantidad), precio: t(f.precio), observacion: t(f.observacion) },
     ver: { unidad: <span className="block text-center">{f.unidad}</span>, total: f.total === null ? '' : <b>{fmtSoles(f.total)}</b>, ...(f.precio !== null ? { precio: fmtSoles(f.precio) } : {}), ...(f.kardex ? { observacion: <span className="text-muted">Del kardex de carnes</span> } : {}) },
   }))
   const dias = diasDelMes(mes), vacia: Valores = { dia: hoy < dias.at(-1)! ? hoy : dias.at(-1)! }

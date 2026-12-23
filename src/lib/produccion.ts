@@ -16,8 +16,8 @@ export type DatosVentas = {
 }
 export type Cuaderno = 'papa' | 'carne'
 export type ProductoCuaderno = { id: string; nombre: string; unidad: string; cuaderno: Cuaderno; kardex: boolean; precio: number | null }
-export type FilaCuaderno = { id: string; dia: string; cuaderno: Cuaderno; producto_id: string; producto: string; unidad: string; sacos: number | null; cantidad: number | null; precio: number | null; total: number | null; observacion: string | null; kardex: boolean }
-export type DatosCuaderno = { productos: ProductoCuaderno[]; filas: FilaCuaderno[] }
+export type FilaCuaderno = { id: string; dia: string; cuaderno: Cuaderno; producto_id: string; producto: string; unidad: string; proveedor: string | null; sacos: number | null; cantidad: number | null; precio: number | null; total: number | null; observacion: string | null; kardex: boolean }
+export type DatosCuaderno = { productos: ProductoCuaderno[]; filas: FilaCuaderno[]; proveedores: string[] }
 
 export const red2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
 /** ?mes=2026-12 válido y no futuro; si no, el de `defecto` */
