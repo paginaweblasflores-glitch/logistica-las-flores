@@ -10,8 +10,8 @@ const NOMBRES: Record<string, [singular: string, plural: string]> = {
   Caja: ['CAJA', 'CAJAS'], Pote: ['POTE', 'POTES'], Bolsa: ['BOLSA', 'BOLSAS'], Soles: ['SOLES', 'SOLES'],
 }
 export const UNIDADES = Object.entries(NOMBRES).map(([id, [nombre]]) => ({ id, nombre }))
-/** El precio nunca es «por gramo» ni «por sol» */
-export const UNIDADES_PRECIO = UNIDADES.filter((u) => u.id !== 'G' && u.id !== 'Soles')
+/** Las que puede tener un producto del catálogo */
+export const UNIDADES_PRODUCTO = UNIDADES.filter((u) => u.id !== 'G' && u.id !== 'Soles')
 export const nombreUnidad = (u: string) => NOMBRES[u]?.[0] ?? u
 
 /** Cómo se escribe una cantidad guardada: 0.5 KG → 500 en gramos */
@@ -34,7 +34,7 @@ export type EstadoPedido = 'abierto' | 'cerrado' | 'conforme'
 export type PedidoResumen = { id: string; numero: number; estado: EstadoPedido; fecha: string | null }
 export type ItemPedido = {
   producto_id: string; nombre: string; unidad: string; pedido: number
-  ingreso: number | null; ingreso_unidad: string | null; precio: number | null; precio_unidad: string | null; observacion: string | null; total: number | null
+  ingreso: number | null; ingreso_unidad: string | null; precio: number | null; observacion: string | null; total: number | null
   areas: { area: string; cantidad: number }[]
 }
 export type DatosPedido = { pedido: PedidoResumen & { conforme_at: string | null }; pedidos: PedidoResumen[]; items: ItemPedido[] }
@@ -42,15 +42,7 @@ export type DatosPedido = { pedido: PedidoResumen & { conforme_at: string | null
 export const claveItem = (i: ItemPedido) => `${i.producto_id}|${i.unidad}`
 export const nombrePedido = (p: PedidoResumen) => (p.estado === 'abierto' ? 'Pedido abierto' : `Compra del ${fmtDate(p.fecha)}`)
 
-/** Lo que llegó × precio, igual que pd_item.total en la base (solo si están en la misma unidad) */
-export function totalDe(i: Pick<ItemPedido, 'ingreso' | 'ingreso_unidad' | 'precio' | 'precio_unidad'>) {
-  if (i.ingreso === null) return null
-  if (i.ingreso === 0) return 0
-  if (i.ingreso_unidad === 'Soles') return i.ingreso
-  return i.precio !== null && i.precio_unidad === i.ingreso_unidad ? Math.round(i.ingreso * i.precio * 100 + 1e-6) / 100 : null
-}
+/** Lo pagado por el producto, igual que pd_item.total en la base (si no llegó, no lleva precio) */
+export const totalDe = (i: Pick<ItemPedido, 'ingreso' | 'precio'>) => i.precio ?? (i.ingreso === 0 ? 0 : null)
 export const sumaTotal = (items: ItemPedido[]) => items.reduce((s, i) => s + (i.total ?? 0), 0)
-/** Falta el precio, o llegó en otra unidad y no se puede multiplicar (igual que en fn_pd_compras) */
-export const sinPrecio = (items: ItemPedido[]) => items.filter((i) => i.total === null && (i.ingreso_unidad ?? i.unidad) !== 'Soles' && (i.precio === null || i.ingreso !== null)).length
-/** El precio se puso en una unidad y llegó en otra (1 saco → 74 KG) */
-export const otraUnidad = (i: ItemPedido) => !!i.ingreso && i.precio !== null && i.ingreso_unidad !== 'Soles' && i.precio_unidad !== i.ingreso_unidad
+export const sinPrecio = (items: ItemPedido[]) => items.filter((i) => i.total === null).length

@@ -3,7 +3,7 @@
 import { useId, useImperativeHandle, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import type { ActionResult } from '@/lib/actions'
-import { UNIDADES_PRECIO, type ProductoArea } from '@/lib/pedidos'
+import { UNIDADES_PRODUCTO, type ProductoArea } from '@/lib/pedidos'
 import { ActionForm } from '@/components/action-form'
 import { Select } from '@/components/select'
 import { SubmitButton } from '@/components/submit-button'
@@ -59,7 +59,7 @@ export function ModalProducto({ ref, productos }: { ref: React.Ref<AbrirModal>; 
             : parecidos.length > 0 && <span className="mt-1 block text-sm font-semibold text-amber-700">Ya hay parecidos: {parecidos.join(', ')}</span>}
         </label>
         <label className="block"><span className="label">Unidad <span className="req">*</span></span>
-          <Select name="unidad" options={UNIDADES_PRECIO} defaultValue="KG" required ariaLabel="Unidad" /></label>
+          <Select name="unidad" options={UNIDADES_PRODUCTO} defaultValue="KG" required ariaLabel="Unidad" /></label>
         <p className="rounded-lg bg-canvas px-3 py-2 text-sm">Se agrega para todas las áreas. Después no se puede cambiar ni borrar.</p>
         <div className="flex justify-end gap-2">
           <button type="button" onClick={() => dialogo.current?.close()} className={btnClass('ghost')}>Cancelar</button>

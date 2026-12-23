@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { claveBorrador, getPanel } from '@/lib/session'
 import { fmtDate, fmtInt, fmtSoles, hoyLima } from '@/lib/format'
 import { resolverPeriodo } from '@/lib/periodo'
-import { cantidadDe, claveItem, nombrePedido, nombreUnidad, sumaTotal, type DatosArea, type DatosPedido } from '@/lib/pedidos'
+import { cantidadDe, claveItem, nombrePedido, sumaTotal, type DatosArea, type DatosPedido } from '@/lib/pedidos'
 import { sp } from '@/lib/utils'
 import { ActualizarAlVolver } from '@/components/actualizar-al-volver'
 import { PeriodoSelector } from '@/components/periodo-selector'
@@ -11,7 +11,7 @@ import { PrintButton } from '@/components/print-button'
 import { ReportExport } from '@/components/report-export'
 import { Badge, EmptyState, PageHeader, Section, Table, Td, Th } from '@/components/ui'
 import { PedidoDelArea } from './area'
-import { ListaDeCompras, Llego } from './compras'
+import { HojaDeCompra, ListaDeCompras, Llego } from './compras'
 import { ChipsPedido, EstadoPedidoBadge, pedidoElegido } from './datos'
 import { VerificarPeso } from './verificar'
 
@@ -37,14 +37,16 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
   )
 }
 
-/** Compras: lo que hay que comprar ahora. Las compras cerradas están en su Historial. */
+/** Compras: lo que hay que comprar ahora. Las cerradas pasan a «Registrar precios». */
 async function PorComprar() {
   const datos = await pedidoElegido(undefined)
+  const hoy = hoyLima()
   return (
     <>
       <ActualizarAlVolver />
-      <PageHeader title="Lista de compras" description={<EstadoPedidoBadge pedido={datos.pedido} />} />
-      <ListaDeCompras key={datos.pedido.id} datos={datos} hoy={hoyLima()} />
+      <PageHeader title="Lista de compras" description={<EstadoPedidoBadge pedido={datos.pedido} />} actions={datos.items.length ? <PrintButton /> : undefined} />
+      <ListaDeCompras key={datos.pedido.id} datos={datos} hoy={hoy} />
+      <HojaDeCompra datos={datos} hoy={hoy} />
     </>
   )
 }
@@ -96,14 +98,13 @@ function TablaCompleta({ datos }: { datos: DatosPedido }) {
       stats={[{ label: 'Productos', value: fmtInt(datos.items.length) }, { label: 'Total', value: fmtSoles(sumaTotal(datos.items)) }]}>
       {datos.items.length ? (
         <Table>
-          <thead><tr><Th>Producto</Th><Th>Áreas</Th><Th right>Requerida</Th><Th right>Ingreso</Th><Th right>Precio</Th><Th right>Total</Th><Th>Observaciones</Th></tr></thead>
+          <thead><tr><Th>Producto</Th><Th>Áreas</Th><Th right>Requerida</Th><Th right>Ingreso</Th><Th right>Precio</Th><Th>Observaciones</Th></tr></thead>
           <tbody>{datos.items.map((i) => (
             <tr key={claveItem(i)}>
               <Td className="font-semibold">{i.nombre}</Td>
               <Td className="min-w-44 text-xs">{porAreas(i)}</Td>
               <Td right className="whitespace-nowrap">{cantidadDe(i.pedido, i.unidad)}</Td>
               <Td right className="whitespace-nowrap"><Llego i={i} /></Td>
-              <Td right className="whitespace-nowrap">{i.precio !== null ? <>{fmtSoles(i.precio)} <span className="text-xs text-muted">por {nombreUnidad(i.precio_unidad!)}</span></> : '—'}</Td>
               <Td right className="font-bold whitespace-nowrap">{fmtSoles(i.total)}</Td>
               <Td className="text-xs">{i.observacion}</Td>
             </tr>
@@ -118,6 +119,6 @@ function Excel({ datos }: { datos: DatosPedido }) {
   return (
     <ReportExport archivo={`Verduras_${datos.pedido.fecha ?? 'pedido_abierto'}`} hojas={[{ nombre: 'Compra', filas: datos.items.map((i) => ({
       Producto: i.nombre, 'Áreas': porAreas(i), 'Cantidad requerida': i.pedido, Unidad: i.unidad, 'Cantidad de ingreso': i.ingreso, 'Unidad de ingreso': i.ingreso_unidad,
-      'Precio (S/)': i.precio, 'Precio por': i.precio_unidad, 'Total (S/)': i.total, Observaciones: i.observacion })) }]} />
+      'Precio (S/)': i.total, Observaciones: i.observacion })) }]} />
   )
 }

@@ -38,13 +38,12 @@ export async function cerrarPedido(_: ActionResult, fd: FormData): Promise<Actio
   return run(async () => {
     check(await (await createClient()).rpc('fn_pd_cerrar', { p_pedido: pedido, p_fecha: txt(fd, 'fecha') || null }))
     revalidatePath('/pedidos', 'layout')
-    // la compra ya cerrada, con su hoja lista para imprimir
-    redirect(`/pedidos/compras/${pedido}?imprimir=1`)
+    redirect(`/pedidos/compras/${pedido}`)
   })
 }
 type DeItem = { pedido: string; producto: string; unidad: string }
-export async function guardarPrecio(i: DeItem, precio: number | null, precioUnidad: string, observacion: string): Promise<ActionResult> {
-  return llamar('fn_pd_precio', { p_pedido: i.pedido, p_producto: i.producto, p_unidad: i.unidad, p_precio: precio, p_precio_unidad: precioUnidad, p_observacion: observacion })
+export async function guardarPrecio(i: DeItem, precio: number | null, observacion: string): Promise<ActionResult> {
+  return llamar('fn_pd_precio', { p_pedido: i.pedido, p_producto: i.producto, p_unidad: i.unidad, p_precio: precio, p_observacion: observacion })
 }
 
 // ── Producción ──

@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Boxes, ShoppingCart, BarChart3, Settings,
   ArrowLeftRight, ArrowDownToLine, ArrowUpFromLine, ClipboardList, Package, FilePlus2, Building2,
-  UtensilsCrossed, FileBarChart, CalendarDays, Carrot, History, Scale, Split, type LucideIcon,
+  UtensilsCrossed, FileBarChart, CalendarDays, Carrot, ReceiptText, Scale, Split, type LucideIcon,
 } from 'lucide-react'
 import type { Panel } from '@/lib/panel'
 import { ENVIO_STOCK_DIA } from '@/lib/stock-dia'
@@ -127,7 +127,7 @@ export const NAV_CONTABILIDAD: NavModule[] = [
 const NAV_PEDIDOS: NavModule[] = [PEDIDO_VERDURAS]
 const NAV_COMPRAS: NavModule[] = [
   { label: 'Lista de compras', icon: ShoppingCart, href: '/pedidos' },
-  { label: 'Historial', icon: History, href: '/pedidos/compras' },
+  { label: 'Registrar precios', icon: ReceiptText, href: '/pedidos/compras' },
 ]
 const NAV_PRODUCCION: NavModule[] = [
   { label: 'Verificar peso', icon: Scale, href: '/pedidos' },

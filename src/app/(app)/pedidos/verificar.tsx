@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import { Check, LoaderCircle, Scale, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { cantidadDe, claveItem, comoSeEscribe, nombrePedido, nombreUnidad, sumaTotal, UNIDADES, type DatosPedido, type ItemPedido } from '@/lib/pedidos'
+import { cantidadDe, claveItem, comoSeEscribe, nombrePedido, sumaTotal, UNIDADES, type DatosPedido, type ItemPedido } from '@/lib/pedidos'
 import { fmtInt, fmtSoles } from '@/lib/format'
 import { cn, toNumber } from '@/lib/utils'
 import { ActionForm } from '@/components/action-form'
@@ -14,7 +14,7 @@ import { darConformidad, guardarIngreso } from './actions'
 import { Llego } from './compras'
 import { useItems } from './use-items'
 
-const COLUMNAS = 'lg:grid-cols-[minmax(10rem,1fr)_7rem_minmax(24rem,1.6fr)_9rem_6.5rem]'
+const COLUMNAS = 'lg:grid-cols-[minmax(10rem,1fr)_7rem_minmax(24rem,1.6fr)_7rem]'
 /** Los tres caben en una fila del celular */
 const BOTON = cn(btnClass('outline'), 'gap-1.5 px-1 text-[13px] lg:px-4 lg:text-sm')
 
@@ -30,7 +30,7 @@ export function VerificarPeso({ datos }: { datos: DatosPedido }) {
       {!items.length ? <EmptyState title="Todavía nadie ha pedido nada" /> : (
         <>
           <div className={`hidden gap-3 border-b border-line bg-sand px-4 py-2 text-xs font-semibold text-muted lg:grid ${COLUMNAS}`}>
-            <span>Producto</span><span className="text-right">Pedido</span><span>Llegó</span><span className="text-right">Precio</span><span className="text-right">Total</span>
+            <span>Producto</span><span className="text-right">Pedido</span><span>Llegó</span><span className="text-right">Precio</span>
           </div>
           <ul className="divide-y divide-line">{items.map((i) => <Fila key={claveItem(i)} i={i} pedido={pedido.id} editable={editable} cambiar={cambiar} />)}</ul>
           {editable && (
@@ -92,9 +92,8 @@ function Fila({ i, pedido, editable, cambiar }: { i: ItemPedido; pedido: string;
           <button type="button" disabled={guardando} onClick={() => guardar(0, i.unidad)} className={BOTON}><X className="size-4 text-brand-600" /> No llegó</button>
         </span>}
       </span>
-      <span className="text-sm tabular lg:text-right">{i.precio !== null ? `${fmtSoles(i.precio)} por ${nombreUnidad(i.precio_unidad!)}` : <span className="text-muted">Sin precio</span>}</span>
-      <span className="text-right font-bold tabular">{fmtSoles(i.total)}</span>
-      {i.observacion && <span className="col-span-2 text-xs text-muted lg:col-span-5">{i.observacion}</span>}
+      <span className="col-span-2 text-sm tabular lg:col-span-1 lg:text-right">{i.total !== null ? <b>{fmtSoles(i.total)}</b> : <span className="text-muted">Sin precio</span>}</span>
+      {i.observacion && <span className="col-span-2 text-xs text-muted lg:col-span-4">{i.observacion}</span>}
     </li>
   )
 }
