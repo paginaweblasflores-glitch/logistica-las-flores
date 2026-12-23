@@ -83,7 +83,7 @@ function filasDeHoja(filas: FilaKardex[], nombreDe: Map<string, string>): FilaHo
       fija: f.auto ? 'Esta venta viene de la hojita: corríjala en «Venta del día».' : undefined,
       valores: { dia: f.dia, concepto: nombreDe.get(f.concepto) ?? '', proveedor: t(f.proveedor), guia: t(f.guia), kilos: t(f.kilos), hueso: t(f.hueso), grasa: t(f.grasa), merma: t(f.merma),
         ingreso: f.tipo === 'ingreso' ? t(f.cantidad) : '', egreso: f.tipo === 'salida' ? t(f.cantidad) : '', conteo: t(f.conteo), observacion: t(f.observacion) },
-      ver: { saldo: saldoVisto(f.saldo), ...(f.auto ? { observacion: <span className="text-muted">Hojita del día</span> } : {}),
+      ver: { saldo: saldoVisto(f.saldo), ...(f.auto ? { observacion: <span className="text-muted">{f.observacion || 'Hojita del día'}</span> } : {}),
         ...(c ? { observacion: <><b className={c.bien ? 'text-leaf-600' : 'text-[#c00000]'}>{c.texto}</b>{f.observacion && ` · ${f.observacion}`}</> } : {}) },
     }
   })
@@ -157,7 +157,7 @@ function libro(d: DatosKardex, nombreDe: Map<string, string>): Hoja[] {
         ...d.filas.filter((f) => f.producto_id === c.id).map((f) => ({
           Fecha: fmtDate(f.dia), Concepto: nombreDe.get(f.concepto) ?? '', ...(c.unidad === 'UND' ? { Proveedor: f.proveedor, Guía: f.guia } : { 'Peso (kg)': f.kilos }),
           Ingreso: f.tipo === 'ingreso' ? f.cantidad : null, Egreso: f.tipo === 'salida' ? f.cantidad : null, Saldo: f.saldo, ...(c.hueso_grasa ? { Hueso: f.hueso, Grasa: f.grasa } : {}), ...(c.merma ? { Merma: f.merma } : {}), Conteo: f.conteo,
-          Observación: f.auto ? 'HOJITA DEL DÍA' : f.tipo === 'conteo' ? [cuadre(Number(f.conteo) - f.saldo).texto, f.observacion].filter(Boolean).join(' · ') : f.observacion ?? '',
+          Observación: f.auto ? f.observacion || 'HOJITA DEL DÍA' : f.tipo === 'conteo' ? [cuadre(Number(f.conteo) - f.saldo).texto, f.observacion].filter(Boolean).join(' · ') : f.observacion ?? '',
         })),
       ],
     })),
