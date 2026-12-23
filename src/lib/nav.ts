@@ -54,7 +54,7 @@ export const NAV: NavModule[] = [
   },
   {
     // pedidos diarios de las áreas a Compras (mundo aparte del almacén): Logística solo los ve
-    label: 'Verduras y frutas', icon: Carrot,
+    label: 'Com. de verduras', icon: Carrot,
     items: [
       { href: '/pedidos', label: 'Compras por día' },
       { href: '/pedidos/resumen', label: 'Lo más pedido' },

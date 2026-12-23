@@ -24,7 +24,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
   if (panel === 'utensilios' || panel === 'pedidos') return <DelArea />
   if (panel === 'compras') return <PorComprar />
   if (panel === 'produccion') return <PantallaCompras titulo="Recepción" icono={Scale} ruta="/pedidos/verificar" params={params} />
-  return <Libro params={params} titulo={panel === 'contabilidad' ? 'Compras diarias' : 'Verduras y frutas'} />
+  return <Libro params={params} titulo={panel === 'contabilidad' ? 'Compras diarias' : 'Compras de verduras'} />
 }
 
 /** Compras: lo que hay que comprar ahora. Las cerradas pasan a «Registrar precios». */

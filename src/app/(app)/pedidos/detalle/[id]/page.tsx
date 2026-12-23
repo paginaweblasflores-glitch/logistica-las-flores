@@ -22,7 +22,7 @@ export default async function DetalleCompraPage({ params }: { params: Promise<{ 
     <>
       <ActualizarAlVolver />
       <PageHeader title={pedido.fecha ? `Compra ${codigo} · ${fmtDate(pedido.fecha)}` : `Pedido ${codigo}`} description={<EstadoPedidoBadge pedido={pedido} />}
-        back={{ href: '/pedidos', label: areas ? 'Verduras y frutas' : 'Compras diarias' }}
+        back={{ href: '/pedidos', label: areas ? 'Compras de verduras' : 'Compras diarias' }}
         actions={<><ReportExport archivo={`Verduras_${codigo}`} hojas={[{ nombre: codigo, filas: items.map((i) => ({
           Producto: i.nombre, ...(areas ? { 'Áreas': porAreas(i) } : {}), Pedido: i.pedido, Unidad: i.unidad, Recibido: i.ingreso,
           ...(areas ? { 'Precio unitario (S/)': precioUnitario(i), 'Total (S/)': i.total } : { 'Precio pagado (S/)': i.total }), 'Observación': i.observacion })) }]} />
