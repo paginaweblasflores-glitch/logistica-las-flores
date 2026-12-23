@@ -1,5 +1,6 @@
 import 'server-only'
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { fmtDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -13,6 +14,13 @@ export async function pedidoElegido(p: string | undefined) {
   const { data, error } = await (await createClient()).rpc('fn_pd_pedido', { p_id: p && UUID.test(p) ? p : null })
   if (error) throw error
   return data as DatosPedido
+}
+
+/** El detalle de una compra ya cerrada. Si no existe, la base entrega otro pedido: se responde «no encontrado». */
+export async function compraCerrada(id: string) {
+  const datos = await pedidoElegido(id)
+  if (datos.pedido.id !== id || datos.pedido.estado === 'abierto') notFound()
+  return datos
 }
 
 /** Días de compra: se deslizan de costado en el celular. */

@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import { Check, LoaderCircle, Scale, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { cantidadDe, claveItem, comoSeEscribe, nombrePedido, nombreUnidad, sumaTotal, type DatosPedido, type ItemPedido } from '@/lib/pedidos'
+import { cantidadDe, claveItem, comoSeEscribe, nombreUnidad, sumaTotal, type DatosPedido, type ItemPedido } from '@/lib/pedidos'
 import { fmtInt, fmtSoles } from '@/lib/format'
 import { cn, toNumber } from '@/lib/utils'
 import { ActionForm } from '@/components/action-form'
@@ -24,7 +24,7 @@ export function VerificarPeso({ datos }: { datos: DatosPedido }) {
   const faltan = items.filter((i) => i.ingreso === null).length
   const editable = pedido.estado === 'cerrado'
   return (
-    <Section icon={Scale} title={nombrePedido(pedido)} bodyClassName="p-0"
+    <Section icon={Scale} title="Productos" bodyClassName="p-0"
       stats={[...(editable ? [{ label: 'Por verificar', value: fmtInt(faltan) }] : []), { label: 'Total', value: fmtSoles(sumaTotal(items)) }]}>
       {!items.length ? <EmptyState title="Todavía nadie ha pedido nada" /> : (
         <>
@@ -38,7 +38,7 @@ export function VerificarPeso({ datos }: { datos: DatosPedido }) {
               {/* en el formulario, para que el botón se encienda al verificar el último producto */}
               <input type="hidden" name="faltan" value={faltan} />
               {faltan > 0 && <span className="text-sm text-muted">Falta verificar {fmtInt(faltan)} producto(s)</span>}
-              <SubmitButton listo={(d) => d.get('faltan') === '0'} confirm={'¿Dar la conformidad?\nDespués ya no se cambia lo que llegó.'}><Check className="size-4" /> Dar conformidad</SubmitButton>
+              <SubmitButton listo={(d) => d.get('faltan') === '0'} confirm={'¿Dar la conformidad?\nDespués ya no se cambia lo recibido.'}><Check className="size-4" /> Dar conformidad</SubmitButton>
             </ActionForm>
           )}
         </>

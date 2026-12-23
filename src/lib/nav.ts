@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Boxes, ShoppingCart, BarChart3, Settings,
   ArrowLeftRight, ArrowDownToLine, ArrowUpFromLine, ClipboardList, Package, FilePlus2, Building2,
-  UtensilsCrossed, FileBarChart, CalendarDays, Carrot, ReceiptText, Scale, Split, type LucideIcon,
+  UtensilsCrossed, FileBarChart, CalendarDays, Carrot, ReceiptText, Scale, type LucideIcon,
 } from 'lucide-react'
 import type { Panel } from '@/lib/panel'
 import { ENVIO_STOCK_DIA } from '@/lib/stock-dia'
@@ -131,7 +131,6 @@ const NAV_COMPRAS: NavModule[] = [
 ]
 const NAV_PRODUCCION: NavModule[] = [
   { label: 'Verificar peso', icon: Scale, href: '/pedidos' },
-  { label: 'Repartir', icon: Split, href: '/pedidos/repartir' },
 ]
 
 export const navDe = (panel: Panel) =>
@@ -141,6 +140,7 @@ export const navDe = (panel: Panel) =>
 
 /** ¿La ruta actual corresponde a este enlace? (incluye sus fichas de detalle: /compras/123) */
 export function rutaActiva(pathname: string, href: string) {
+  if (href === '/pedidos' && /^\/pedidos\/(verificar|repartir)\//.test(pathname)) return true   // el detalle de «Verificar peso»
   if (href === '/' || href === '/inventario' || href === '/almacenes' || href === '/utensilios' || href === '/pedidos') return pathname === href
   return pathname === href || pathname.startsWith(href + '/')
 }

@@ -43,6 +43,8 @@ const coincide = (path: string, base: string) => path === base || path.startsWit
 const PEDIDOS_DE_AREA = ['/pedidos/catalogo', '/pedidos/historial']
 /** Las compras cerradas, con sus precios: solo Compras. */
 const PEDIDOS_DE_COMPRAS = '/pedidos/compras'
+/** Verificar lo recibido y repartirlo: solo Producción. */
+const PEDIDOS_DE_PRODUCCION = ['/pedidos/verificar', '/pedidos/repartir']
 const esPedidoDeArea = (path: string) => path === '/pedidos' || PEDIDOS_DE_AREA.some((b) => coincide(path, b))
 
 /** Contabilidad: solo consulta los proveedores y el total de verduras de cada día. */
@@ -53,12 +55,12 @@ export function rutaPermitida(panel: Panel, path: string | null) {
   if (path === '/cuenta') return true   // «Mi cuenta» (instalar la app): todos los paneles
   if (panel === 'pedidos') return esPedidoDeArea(path)
   if (panel === 'compras') return path === '/pedidos' || coincide(path, PEDIDOS_DE_COMPRAS)
-  if (soloPedidos(panel)) return path === '/pedidos' || (panel === 'produccion' && path === '/pedidos/repartir')
+  if (panel === 'produccion') return path === '/pedidos' || PEDIDOS_DE_PRODUCCION.some((b) => coincide(path, b))
   if (panel === 'utensilios') return coincide(path, '/utensilios') || esPedidoDeArea(path)
   if (panel === 'area') return coincide(path, '/requerimientos')
   if (panel === 'contabilidad') return esDeContabilidad(path)
   if (panel === 'almacen') return !SOLO_LOGISTICA.some((b) => coincide(path, b))
-  return ![...SOLO_ALMACEN, ...PEDIDOS_DE_AREA, PEDIDOS_DE_COMPRAS].some((b) => coincide(path, b)) && !SOLO_AREA_UTENSILIOS.some((b) => coincide(path, b))
+  return ![...SOLO_ALMACEN, ...PEDIDOS_DE_AREA, PEDIDOS_DE_COMPRAS, ...PEDIDOS_DE_PRODUCCION].some((b) => coincide(path, b)) && !SOLO_AREA_UTENSILIOS.some((b) => coincide(path, b))
 }
 
 /** Lo que dice debajo de «Las Flores» en la barra lateral. */

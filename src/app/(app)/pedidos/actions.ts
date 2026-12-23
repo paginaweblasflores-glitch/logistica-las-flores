@@ -56,5 +56,10 @@ export async function guardarIngreso(i: DeItem, cantidad: number, unidad: string
   return llamar('fn_pd_ingreso', { p_pedido: i.pedido, p_producto: i.producto, p_unidad: i.unidad, p_ingreso: cantidad, p_ingreso_unidad: unidad })
 }
 export async function darConformidad(_: ActionResult, fd: FormData): Promise<ActionResult> {
-  return llamar('fn_pd_conforme', { p_pedido: txt(fd, 'pedido') }, 'Conformidad registrada.', true)
+  const pedido = txt(fd, 'pedido')
+  return run(async () => {
+    check(await (await createClient()).rpc('fn_pd_conforme', { p_pedido: pedido }))
+    revalidatePath('/pedidos', 'layout')
+    redirect(`/pedidos/repartir/${pedido}`)   // lo que sigue: separar para cada área
+  })
 }

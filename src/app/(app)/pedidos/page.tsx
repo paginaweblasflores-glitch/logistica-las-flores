@@ -1,4 +1,4 @@
-import { Calculator, Table2 } from 'lucide-react'
+import { Calculator, Scale, Table2 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { claveBorrador, getPanel } from '@/lib/session'
 import { fmtDate, fmtInt, fmtSoles, hoyLima } from '@/lib/format'
@@ -13,7 +13,7 @@ import { Badge, EmptyState, PageHeader, Section, Table, Td, Th } from '@/compone
 import { PedidoDelArea } from './area'
 import { HojaDeCompra, ListaDeCompras, Llego } from './compras'
 import { ChipsPedido, EstadoPedidoBadge, pedidoElegido } from './datos'
-import { VerificarPeso } from './verificar'
+import { PantallaCompras } from './lista-compras'
 
 export const metadata = { title: 'Verduras y frutas' }
 
@@ -23,16 +23,15 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
   if (panel === 'utensilios' || panel === 'pedidos') return <DelArea />
   if (panel === 'contabilidad') return <Totales params={params} />
   if (panel === 'compras') return <PorComprar />
+  if (panel === 'produccion') return <PantallaCompras titulo="Verificar peso" icono={Scale} ruta="/pedidos/verificar" params={params} />
   const datos = await pedidoElegido(sp(params, 'p'))
   return (
     <>
       <ActualizarAlVolver />
-      <PageHeader title={panel === 'produccion' ? 'Verificar peso' : 'Verduras y frutas'}
-        description={<EstadoPedidoBadge pedido={datos.pedido} />}
-        actions={panel === 'logistica' && datos.items.length > 0 ? <><Excel datos={datos} /><PrintButton /></> : undefined} />
+      <PageHeader title="Verduras y frutas" description={<EstadoPedidoBadge pedido={datos.pedido} />}
+        actions={datos.items.length > 0 ? <><Excel datos={datos} /><PrintButton /></> : undefined} />
       <ChipsPedido pedidos={datos.pedidos} actual={datos.pedido.id} ruta="/pedidos" />
-      {/* la clave es el pedido: al cambiar de día no queda nada escrito del anterior */}
-      {panel === 'produccion' ? <VerificarPeso key={datos.pedido.id} datos={datos} /> : <TablaCompleta datos={datos} />}
+      <TablaCompleta datos={datos} />
     </>
   )
 }

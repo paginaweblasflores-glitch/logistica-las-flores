@@ -1,26 +1,9 @@
 import { ReceiptText } from 'lucide-react'
-import { createClient } from '@/lib/supabase/server'
-import { paginar } from '@/lib/paginacion'
-import { ActualizarAlVolver } from '@/components/actualizar-al-volver'
-import { EmptyState, PageHeader, Pagination, Section } from '@/components/ui'
-import { TablaCompras, type CompraHistorial } from './tabla'
+import { PantallaCompras } from '../lista-compras'
 
 export const metadata = { title: 'Registrar precios' }
 
-/** Las compras cerradas; la fila lleva a poner lo que se pagó por cada producto. */
-export default async function HistorialComprasPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
-  const [params, supabase] = await Promise.all([searchParams, createClient()])
-  const { from, size } = paginar(params)
-  const { data, error } = await supabase.rpc('fn_pd_compras', { p_desde: from, p_limite: size })
-  if (error) throw error
-  const { total, compras } = data as { total: number; compras: CompraHistorial[] }
-  return (
-    <>
-      <ActualizarAlVolver />
-      <PageHeader title="Registrar precios" />
-      <Section icon={ReceiptText} title="Compras" bodyClassName="p-0">
-        {compras.length ? <><TablaCompras compras={compras} /><Pagination total={total} /></> : <EmptyState title="Todavía no hay compras cerradas" />}
-      </Section>
-    </>
-  )
+/** Compras: la fila lleva a poner lo que se pagó por cada producto. */
+export default async function RegistrarPreciosPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  return <PantallaCompras titulo="Registrar precios" icono={ReceiptText} ruta="/pedidos/compras" precios params={await searchParams} />
 }
