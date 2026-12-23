@@ -130,7 +130,7 @@ const NAV_COMPRAS: NavModule[] = [
   { label: 'Registrar precios', icon: ReceiptText, href: '/pedidos/compras' },
 ]
 const NAV_PRODUCCION: NavModule[] = [
-  { label: 'Verificar peso', icon: Scale, href: '/pedidos' },
+  { label: 'Recepción', icon: Scale, href: '/pedidos' },
 ]
 
 export const navDe = (panel: Panel) =>
@@ -140,7 +140,7 @@ export const navDe = (panel: Panel) =>
 
 /** ¿La ruta actual corresponde a este enlace? (incluye sus fichas de detalle: /compras/123) */
 export function rutaActiva(pathname: string, href: string) {
-  if (href === '/pedidos' && /^\/pedidos\/(verificar|repartir)\//.test(pathname)) return true   // el detalle de «Verificar peso»
+  if (href === '/pedidos' && /^\/pedidos\/(verificar|repartir)\//.test(pathname)) return true   // el detalle de «Recepción»
   if (href === '/' || href === '/inventario' || href === '/almacenes' || href === '/utensilios' || href === '/pedidos') return pathname === href
   return pathname === href || pathname.startsWith(href + '/')
 }

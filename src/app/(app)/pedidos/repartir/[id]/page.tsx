@@ -17,7 +17,7 @@ export default async function RepartirCompraPage({ params }: { params: Promise<{
     <>
       <ActualizarAlVolver />
       <PageHeader title={`Repartir ${codigoCompra(pedido.numero)} · ${fmtDate(pedido.fecha)}`} description={<EstadoPedidoBadge pedido={pedido} />}
-        back={{ href: `/pedidos/verificar/${pedido.id}`, label: `Verificar ${codigoCompra(pedido.numero)}` }} />
+        back={{ href: `/pedidos/verificar/${pedido.id}`, label: `Recepción ${codigoCompra(pedido.numero)}` }} />
       <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
         {[...areas].sort(([a], [b]) => a.localeCompare(b, 'es')).map(([area, lineas]) => (
           <Section key={area} icon={Store} title={area.toUpperCase()} stats={[{ label: 'Productos', value: fmtInt(lineas.length) }]} bodyClassName="p-0" className="break-inside-avoid">

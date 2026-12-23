@@ -23,7 +23,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
   if (panel === 'utensilios' || panel === 'pedidos') return <DelArea />
   if (panel === 'contabilidad') return <Totales params={params} />
   if (panel === 'compras') return <PorComprar />
-  if (panel === 'produccion') return <PantallaCompras titulo="Verificar peso" icono={Scale} ruta="/pedidos/verificar" params={params} />
+  if (panel === 'produccion') return <PantallaCompras titulo="Recepción" icono={Scale} ruta="/pedidos/verificar" params={params} />
   const datos = await pedidoElegido(sp(params, 'p'))
   return (
     <>

@@ -6,7 +6,7 @@ import { LinkButton, PageHeader } from '@/components/ui'
 import { compraCerrada, EstadoPedidoBadge } from '../../datos'
 import { VerificarPeso } from '../../verificar'
 
-export const metadata = { title: 'Verificar peso' }
+export const metadata = { title: 'Recepción' }
 
 /** Producción: lo que se recibió de una compra. Al dar la conformidad pasa a «Repartir». */
 export default async function VerificarPage({ params }: { params: Promise<{ id: string }> }) {
@@ -15,8 +15,8 @@ export default async function VerificarPage({ params }: { params: Promise<{ id: 
   return (
     <>
       <ActualizarAlVolver />
-      <PageHeader title={`Verificar ${codigoCompra(numero)} · ${fmtDate(fecha)}`} description={<EstadoPedidoBadge pedido={datos.pedido} />} 
-        back={{ href: '/pedidos', label: 'Verificar peso' }} actions={<LinkButton href={`/pedidos/repartir/${datos.pedido.id}`} variant="outline"><Split className="size-4" /> Repartir</LinkButton>} />
+      <PageHeader title={`Recepción ${codigoCompra(numero)} · ${fmtDate(fecha)}`} description={<EstadoPedidoBadge pedido={datos.pedido} />} 
+        back={{ href: '/pedidos', label: 'Recepción' }} actions={<LinkButton href={`/pedidos/repartir/${datos.pedido.id}`} variant="outline"><Split className="size-4" /> Repartir</LinkButton>} />
       <VerificarPeso datos={datos} />
     </>
   )

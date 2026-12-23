@@ -5,7 +5,7 @@ import { ActualizarAlVolver } from '@/components/actualizar-al-volver'
 import { EmptyState, PageHeader, Pagination, Section } from '@/components/ui'
 import { TablaCompras, type CompraCerrada } from './compras/tabla'
 
-/** Pantalla con la tabla de compras cerradas: «Registrar precios» (Compras) y «Verificar peso» (Producción). */
+/** Pantalla con la tabla de compras cerradas: «Registrar precios» (Compras) y «Recepción» (Producción). */
 export async function PantallaCompras({ titulo, icono, ruta, precios, params }: {
   titulo: string; icono: LucideIcon; ruta: string; precios?: boolean; params: Record<string, string>
 }) {
