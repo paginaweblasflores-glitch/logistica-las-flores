@@ -9,12 +9,12 @@ import { EstadoCompra } from '../compras'
 
 export type CompraCerrada = { id: string; numero: number; fecha: string; estado: EstadoPedido; productos: number; sin_precio: number; por_verificar: number }
 
-/** Las compras cerradas; se abre el detalle (`ruta`/id) tocando cualquier parte de la fila. Compras ve los precios que faltan; Producción, lo que falta verificar. */
+/** Las compras cerradas; se abre el detalle (`ruta`/id) tocando cualquier parte de la fila. Compras ve cuántos productos ya tienen precio; Producción, cuántos ya verificó. */
 export function TablaCompras({ compras, ruta, precios }: { compras: CompraCerrada[]; ruta: string; precios?: boolean }) {
   const router = useRouter()
   return (
     <Table>
-      <thead><tr><Th>N°</Th><Th>Día de compra</Th><Th>Estado</Th><Th right>Productos</Th><Th right>{precios ? 'Sin precio' : 'Por verificar'}</Th></tr></thead>
+      <thead><tr><Th>N°</Th><Th>Día de compra</Th><Th>Estado</Th><Th right>{precios ? 'Con precio' : 'Verificados'}</Th></tr></thead>
       <tbody>{compras.map((c) => {
         const faltan = precios ? c.sin_precio : c.por_verificar
         return (
@@ -23,8 +23,7 @@ export function TablaCompras({ compras, ruta, precios }: { compras: CompraCerrad
             <Td className="tabular">{fmtDate(c.fecha)}</Td>
             <Td className="whitespace-nowrap">{precios ? <EstadoCompra faltan={faltan} />
               : c.estado === 'conforme' ? <Badge tone="green">Conforme</Badge> : <Badge tone="amber">{faltan ? 'Por verificar' : 'Falta conformidad'}</Badge>}</Td>
-            <Td right>{fmtInt(c.productos)}</Td>
-            <Td right>{faltan ? fmtInt(faltan) : '—'}</Td>
+            <Td right className="whitespace-nowrap">{fmtInt(c.productos - faltan)} de {fmtInt(c.productos)}</Td>
           </tr>
         )
       })}</tbody>
