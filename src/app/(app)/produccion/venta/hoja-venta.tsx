@@ -107,7 +107,7 @@ export function HojaVenta({ datos: d, mes, inicial, hoy, ayer }: { datos: DatosV
             {saldos.map((s) => (
               <tr key={s.id}>
                 <td className={cn(CELDA, 'font-semibold')}>{s.nombre}</td><td className={cn(CELDA, 'text-right tabular')}>{fmtQty(s.habia)}</td>
-                <td className={cn(CELDA, 'text-right tabular')}>{s.ingreso ? `+${fmtQty(s.ingreso)}` : ''}</td><td className={cn(CELDA, 'text-right tabular')}>{s.vendido ? `−${fmtQty(s.vendido)}` : ''}</td>
+                <td className={cn(CELDA, 'text-right tabular')}>{s.ingreso ? `+${fmtQty(s.ingreso)}` : ''}</td><td className={cn(CELDA, 'bg-[#e6f4ea] text-right font-semibold tabular')}>{s.vendido ? `−${fmtQty(s.vendido)}` : ''}</td>
                 <td className={cn(CELDA, 'text-right tabular')}>{s.otras ? `−${fmtQty(s.otras)}` : ''}</td>
                 <td className={cn(CELDA, 'bg-[#fbf7ea] text-right text-[15px] font-bold tabular', s.queda < 0 && 'text-[#c00000]')}>{fmtQty(s.queda)}</td>
               </tr>
