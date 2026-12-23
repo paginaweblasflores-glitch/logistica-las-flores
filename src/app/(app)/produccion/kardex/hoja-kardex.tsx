@@ -11,7 +11,7 @@ import { diasDelMes, red2, type CarneKardex, type DatosKardex, type FilaKardex }
 import { cn } from '@/lib/utils'
 import { anularMovimiento, guardarMovimiento } from '../actions'
 
-const COLORES = ['#c8102e', '#b0770a', '#7a5bb5', '#a14a76', '#3a6ea5', '#0f8a8a', '#4c8c12', '#c2570c', '#6b5b3e', '#44546a']
+const COLORES = ['#c8102e', '#b0770a', '#7a5bb5', '#a14a76', '#3a6ea5', '#5b6abf', '#0f8a8a', '#4c8c12', '#c2570c', '#6b5b3e', '#44546a']
 const TOTAL = 'totalizado'
 const INGRESA = 'INGRESA', CONTEO = 'CONTEO'
 const t = (v: number | string | null) => (v === null ? '' : String(v))
