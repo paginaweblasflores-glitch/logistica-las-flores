@@ -32,6 +32,22 @@ export async function agregarProducto(_: ActionResult, fd: FormData): Promise<Ac
   })
 }
 
+// ── Logística: catálogo ──
+export async function editarProducto(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    check(await (await createClient()).rpc('fn_pd_producto_editar', { p_id: txt(fd, 'id'), p_nombre: txt(fd, 'nombre'), p_unidad: txt(fd, 'unidad') }))
+    revalidatePath('/pedidos', 'layout')
+    return { ok: true, message: 'Producto actualizado para todas las áreas.' }
+  })
+}
+export async function eliminarProducto(id: string): Promise<ActionResult> {
+  return run(async () => {
+    check(await (await createClient()).rpc('fn_pd_producto_eliminar', { p_id: id }))
+    revalidatePath('/pedidos', 'layout')
+    return { ok: true }
+  })
+}
+
 // ── Compras ──
 export async function cerrarPedido(_: ActionResult, fd: FormData): Promise<ActionResult> {
   const pedido = txt(fd, 'pedido')
