@@ -7,6 +7,7 @@ import { Check, ChevronLeft, ChevronRight, LoaderCircle, Plus, X } from 'lucide-
 import { toast } from 'sonner'
 import type { ActionResult } from '@/lib/actions'
 import { CeldaLista } from '@/components/celda-lista'
+import { FiltroColumna } from '@/components/filtro-columna'
 import type { Hoja } from '@/components/report-export'
 import { btnClass } from '@/components/ui'
 import { fmtDate, fmtQty, MESES } from '@/lib/format'
@@ -78,9 +79,27 @@ export type ColHoja = {
   /** ¿se puede escribir con lo que ya se eligió en la fila? */
   activa?: (v: Valores) => boolean
 }
-export type FilaHoja = { id: string; valores: Valores; ver?: Record<string, ReactNode>; /** por qué no se corrige aquí */ fija?: string; color?: string }
+export type FilaHoja = { id: string; valores: Valores; ver?: Record<string, ReactNode>; /** por qué no se corrige aquí */ fija?: string; color?: string
+  /** lo que se lee en la celda, si no es el valor (para filtrar) */
+  leido?: Valores }
 
-export function TablaHoja({ clave, cols, filas, inicio, color, vacia, conserva, calcular, guardar, hoy, seleccion, onSeleccion }: {
+/* Filtros de Excel en los encabezados: por columna, los textos que se ven. */
+export type FiltrosHoja = Record<string, Set<string>>
+const texto = (c: ColHoja, f: FilaHoja) => {
+  const v = f.leido?.[c.k] ?? f.valores[c.k]
+  return !v ? '' : c.tipo === 'fecha' ? fmtDate(v) : c.tipo === 'numero' || c.tipo === 'calculo' ? fmtQty(v) : v
+}
+export const pasaFiltros = (cols: ColHoja[], f: FilaHoja, filtros: FiltrosHoja, salvo?: string) =>
+  cols.every((c) => c.k === salvo || !filtros[c.k] || filtros[c.k].has(texto(c, f)))
+/** Como en Excel: cada lista ofrece lo que queda con los filtros de las demás; las vacías, al final. */
+function valoresDe(cols: ColHoja[], filas: FilaHoja[], filtros: FiltrosHoja, c: ColHoja) {
+  const vistos = [...new Set(filas.filter((f) => pasaFiltros(cols, f, filtros, c.k)).map((f) => texto(c, f)))]
+  const numero = (x: string) => Number(x.replace(/,/g, ''))
+  // las fechas ya vienen en orden
+  return vistos.sort((a, b) => Number(!a) - Number(!b) || (c.tipo === 'fecha' ? 0 : c.tipo === 'numero' || c.tipo === 'calculo' ? numero(a) - numero(b) : a.localeCompare(b, 'es')))
+}
+
+export function TablaHoja({ clave, cols, filas, inicio, color, vacia, conserva, calcular, guardar, hoy, seleccion, onSeleccion, filtros = {}, onFiltros }: {
   /** qué hoja es (cada una guarda aparte la fila que se está escribiendo) */
   clave: string
   cols: ColHoja[]; filas: FilaHoja[]
@@ -95,6 +114,8 @@ export function TablaHoja({ clave, cols, filas, inicio, color, vacia, conserva, 
   guardar: (id: string | null, v: Valores) => Promise<ActionResult>
   hoy: string
   seleccion: string | null; onSeleccion: (id: string | null) => void
+  /** con `onFiltros`, cada encabezado lleva su filtro */
+  filtros?: FiltrosHoja; onFiltros?: (f: FiltrosHoja) => void
 }) {
   const [nuevas, setNuevas] = useState<Record<string, Valores>>({})
   const [edicion, setEdicion] = useState<{ id: string; v: Valores } | null>(null)
@@ -114,6 +135,14 @@ export function TablaHoja({ clave, cols, filas, inicio, color, vacia, conserva, 
   }, [conDatos])
   // como en Excel: se abre donde se sigue escribiendo
   useEffect(() => { const c = caja.current?.parentElement; if (c) c.scrollTop = c.scrollHeight }, [clave, filas.length])
+
+  const hayFiltros = Object.keys(filtros).length > 0
+  // el N.º es siempre el de la hoja completa; la fila que se está corrigiendo no se esconde
+  const visibles = filas.map((f, i) => ({ f, n: i + 1 })).filter(({ f }) => f.id === edicion?.id || pasaFiltros(cols, f, filtros))
+  function filtrar(k: string, marcados: Set<string> | null) {
+    const otros = Object.fromEntries(Object.entries(filtros).filter(([x]) => x !== k))
+    onFiltros?.(marcados ? { ...otros, [k]: marcados } : otros)
+  }
 
   const seEscribe = (c: ColHoja, v: Valores) => c.tipo !== 'calculo' && (!c.activa || c.activa(v))
   const poner = (id: string | null, k: string, x: string) => {
@@ -146,6 +175,7 @@ export function TablaHoja({ clave, cols, filas, inicio, color, vacia, conserva, 
       setReciente(r.id ?? null); onSeleccion(r.id ?? null)
       if (id) setEdicion(null)
       else {
+        if (hayFiltros) onFiltros?.({})   // que la fila recién registrada se vea
         setNuevas((n) => ({ ...n, [clave]: { ...vacia, ...Object.fromEntries(conserva.map((k) => [k, v[k] ?? ''])) } }))
         enfocar(null, cols.find((c) => c.tipo !== 'calculo' && c.tipo !== 'fecha')!.k)
       }
@@ -194,15 +224,16 @@ export function TablaHoja({ clave, cols, filas, inicio, color, vacia, conserva, 
         <thead>
           <tr>
             <th className={cn(CABEZA, 'bg-[#e0e0e0] text-[#555]')}>N.º</th>
-            {cols.map((c) => <th key={c.k} style={{ background: color.fondo, color: color.texto }} className={CABEZA}>{c.t}</th>)}
+            {cols.map((c) => <th key={c.k} style={{ background: color.fondo, color: color.texto }} className={cn(CABEZA, onFiltros && 'px-0')}>
+              {onFiltros ? <FiltroColumna sobreColor titulo={c.t} valores={() => valoresDe(cols, filas, filtros, c)} marcados={filtros[c.k] ?? null} onChange={(m) => filtrar(c.k, m)} /> : c.t}</th>)}
             <th style={{ background: color.fondo }} className={CABEZA} />
           </tr>
         </thead>
         <tbody>
-          {inicio && <tr className="bg-[#fbf7ea] font-semibold"><td className={NUMERO_FILA} />{cols.map((c) => <td key={c.k} className={cn(CELDA, (c.tipo === 'numero' || c.tipo === 'calculo') && 'text-right tabular')}>{inicio[c.k]}</td>)}<td className={CELDA} /></tr>}
-          {filas.map((f, i) => edicion?.id === f.id ? (
+          {inicio && !hayFiltros && <tr className="bg-[#fbf7ea] font-semibold"><td className={NUMERO_FILA} />{cols.map((c) => <td key={c.k} className={cn(CELDA, (c.tipo === 'numero' || c.tipo === 'calculo') && 'text-right tabular')}>{inicio[c.k]}</td>)}<td className={CELDA} /></tr>}
+          {visibles.map(({ f, n }) => edicion?.id === f.id ? (
             <tr key={f.id} className="bg-[#fff4d6]" onKeyDown={(e) => { if (e.key === 'Escape') setEdicion(null) }}>
-              <td className={NUMERO_FILA}>{i + 1}</td>{celdas(f.id, edicion.v)}
+              <td className={NUMERO_FILA}>{n}</td>{celdas(f.id, edicion.v)}
               <td className="border-b border-[#e0c069] px-1"><span className="flex justify-center gap-1">
                 <button type="button" disabled={ocupado} onClick={() => registrar(f.id)} title="Guardar la corrección" aria-label="Guardar la corrección" className="grid size-7 place-items-center rounded bg-[#1a7f43] text-white disabled:opacity-60">{ocupado ? <LoaderCircle className="size-4 animate-spin" /> : <Check className="size-4" />}</button>
                 <button type="button" onClick={() => setEdicion(null)} title="Cancelar" aria-label="Cancelar" className="grid size-7 place-items-center rounded border border-line-strong bg-white"><X className="size-4" /></button>
@@ -211,12 +242,13 @@ export function TablaHoja({ clave, cols, filas, inicio, color, vacia, conserva, 
           ) : (
             <tr key={f.id} onClick={() => onSeleccion(f.id)} onDoubleClick={() => corregir(f)} aria-selected={seleccion === f.id} title={f.fija ?? 'Doble clic para corregir'}
               className={cn('cursor-default uppercase', seleccion === f.id ? 'bg-[#dfeaff]' : reciente === f.id ? 'bg-[#e3f6e8]' : 'hover:bg-[#f6f9ff]')} style={seleccion === f.id ? undefined : { background: reciente === f.id ? undefined : f.color }}>
-              <td className={NUMERO_FILA}>{i + 1}</td>
+              <td className={NUMERO_FILA}>{n}</td>
               {cols.map((c) => <td key={c.k} className={cn(CELDA, (c.tipo === 'numero' || c.tipo === 'calculo') && 'text-right tabular')}>
                 {f.ver?.[c.k] ?? (!f.valores[c.k] ? '' : c.tipo === 'fecha' ? fmtDate(f.valores[c.k]) : c.tipo === 'numero' ? fmtQty(f.valores[c.k]) : f.valores[c.k])}</td>)}
               <td className={CELDA} />
             </tr>
           ))}
+          {hayFiltros && !visibles.length && <tr><td colSpan={cols.length + 2} className="h-16 text-center text-muted">Ninguna fila con ese filtro</td></tr>}
         </tbody>
         <tfoot>
           <tr className="[&>td]:sticky [&>td]:bottom-0 [&>td]:border-t-2 [&>td]:border-t-[#1a7f43] [&>td]:bg-[#eaf5ee]">

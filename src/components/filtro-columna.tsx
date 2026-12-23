@@ -16,7 +16,9 @@ const ANCHO = 270, ALTO = 390
  * Filtro de Excel en el encabezado de una tabla: el título abre la lista de valores de esa columna, con casillas.
  * `marcados`: los valores que se ven (null = todos). `valores` se calcula recién al abrir.
  */
-export function FiltroColumna({ titulo, valores: calcular, marcados, onChange }: {
+export function FiltroColumna({ titulo, valores: calcular, marcados, onChange, sobreColor }: {
+  /** en una cabecera de color (las hojas de Producción): el botón ocupa todo el título */
+  sobreColor?: boolean
   titulo: string; valores: () => string[]; marcados: Set<string> | null; onChange: (v: Set<string> | null) => void
 }) {
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
@@ -58,9 +60,10 @@ export function FiltroColumna({ titulo, valores: calcular, marcados, onChange }:
         // si estaba abierta, ya se cerró al presionar (clic fuera de la lista): que el clic no la vuelva a abrir
         onMouseDown={() => { cerrando.current = abierto }}
         onClick={() => { if (abierto || cerrando.current) { cerrando.current = false; setPos(null); return } setValores(calcular()); setBusca(''); ubicar() }}
-        className={cn('-mx-1.5 inline-flex items-center gap-1 rounded px-1.5 py-1 font-semibold hover:bg-black/5', marcados && 'text-brand-700')}>
+        className={sobreColor ? cn('flex h-full w-full items-center justify-center gap-0.5 font-bold uppercase hover:bg-black/15', marcados && 'bg-black/30')
+          : cn('-mx-1.5 inline-flex items-center gap-1 rounded px-1.5 py-1 font-semibold hover:bg-black/5', marcados && 'text-brand-700')}>
         {titulo}
-        {marcados ? <ListFilter className="size-3.5 shrink-0" /> : <ChevronDown className="size-3.5 shrink-0 text-muted" />}
+        {marcados ? <ListFilter className="size-3.5 shrink-0" /> : <ChevronDown className={cn('size-3.5 shrink-0', !sobreColor && 'text-muted')} />}
       </button>
       {pos && createPortal(
         <div ref={panel} role="dialog" aria-label={`Filtro de ${titulo}`} style={{ ...pos, width: ANCHO }}
