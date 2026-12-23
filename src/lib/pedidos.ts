@@ -45,6 +45,11 @@ export const codigoCompra = (numero: number) => `CV-${String(numero).padStart(4,
 
 /** Lo pagado por el producto, igual que pd_item.total en la base (si no llegó, no lleva precio) */
 export const totalDe = (i: Pick<ItemPedido, 'ingreso' | 'precio'>) => i.precio ?? (i.ingreso === 0 ? 0 : null)
+/** El «precio» del cuaderno: lo pagado entre lo que llegó (o lo pedido, si aún no se verifica) */
+export function precioUnitario(i: ItemPedido) {
+  const cantidad = i.ingreso ?? i.pedido
+  return i.total === null || !cantidad ? null : i.total / cantidad
+}
 export const sumaTotal = (items: ItemPedido[]) => items.reduce((s, i) => s + (i.total ?? 0), 0)
 export const sinPrecio = (items: ItemPedido[]) => items.filter((i) => i.total === null).length
 

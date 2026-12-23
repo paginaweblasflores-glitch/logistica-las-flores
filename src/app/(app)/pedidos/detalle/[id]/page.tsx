@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
 import { getPanel } from '@/lib/session'
 import { fmtDate } from '@/lib/format'
-import { codigoCompra } from '@/lib/pedidos'
+import { codigoCompra, precioUnitario } from '@/lib/pedidos'
 import { ActualizarAlVolver } from '@/components/actualizar-al-volver'
 import { PrintButton } from '@/components/print-button'
 import { ReportExport } from '@/components/report-export'
@@ -24,7 +24,8 @@ export default async function DetalleCompraPage({ params }: { params: Promise<{ 
       <PageHeader title={pedido.fecha ? `Compra ${codigo} · ${fmtDate(pedido.fecha)}` : `Pedido ${codigo}`} description={<EstadoPedidoBadge pedido={pedido} />}
         back={{ href: '/pedidos', label: areas ? 'Verduras y frutas' : 'Compras diarias' }}
         actions={<><ReportExport archivo={`Verduras_${codigo}`} hojas={[{ nombre: codigo, filas: items.map((i) => ({
-          Producto: i.nombre, ...(areas ? { 'Áreas': porAreas(i) } : {}), Pedido: i.pedido, Unidad: i.unidad, Recibido: i.ingreso, 'Precio pagado (S/)': i.total, 'Observación': i.observacion })) }]} />
+          Producto: i.nombre, ...(areas ? { 'Áreas': porAreas(i) } : {}), Pedido: i.pedido, Unidad: i.unidad, Recibido: i.ingreso,
+          ...(areas ? { 'Precio unitario (S/)': precioUnitario(i), 'Total (S/)': i.total } : { 'Precio pagado (S/)': i.total }), 'Observación': i.observacion })) }]} />
           {areas && <PrintButton />}</>} />
       <ProductosDeCompra items={items} areas={areas} />
     </>
