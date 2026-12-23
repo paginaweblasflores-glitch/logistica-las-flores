@@ -2,7 +2,6 @@ import { Store } from 'lucide-react'
 import { cantidadDe, claveItem, codigoCompra, type ItemPedido } from '@/lib/pedidos'
 import { fmtDate, fmtInt } from '@/lib/format'
 import { ActualizarAlVolver } from '@/components/actualizar-al-volver'
-import { PrintButton } from '@/components/print-button'
 import { PageHeader, Section } from '@/components/ui'
 import { compraCerrada, EstadoPedidoBadge } from '../../datos'
 
@@ -18,10 +17,10 @@ export default async function RepartirCompraPage({ params }: { params: Promise<{
     <>
       <ActualizarAlVolver />
       <PageHeader title={`Repartir ${codigoCompra(pedido.numero)} · ${fmtDate(pedido.fecha)}`} description={<EstadoPedidoBadge pedido={pedido} />}
-        back={{ href: `/pedidos/verificar/${pedido.id}`, label: `Verificar ${codigoCompra(pedido.numero)}` }} actions={<PrintButton />} />
+        back={{ href: `/pedidos/verificar/${pedido.id}`, label: `Verificar ${codigoCompra(pedido.numero)}` }} />
       <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
         {[...areas].sort(([a], [b]) => a.localeCompare(b, 'es')).map(([area, lineas]) => (
-          <Section key={area} icon={Store} title={area} stats={[{ label: 'Productos', value: fmtInt(lineas.length) }]} bodyClassName="p-0" className="break-inside-avoid">
+          <Section key={area} icon={Store} title={area.toUpperCase()} stats={[{ label: 'Productos', value: fmtInt(lineas.length) }]} bodyClassName="p-0" className="break-inside-avoid">
             <ul className="divide-y divide-line">
               {lineas.map(({ item, cantidad }) => (
                 <li key={claveItem(item)} className="px-5 py-2.5">
