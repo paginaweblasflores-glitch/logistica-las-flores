@@ -29,7 +29,7 @@ export function VerificarPeso({ datos }: { datos: DatosPedido }) {
       {!items.length ? <EmptyState title="Todavía nadie ha pedido nada" /> : (
         <>
           <div className={`hidden gap-3 border-b border-line bg-sand px-4 py-2 text-xs font-semibold text-muted lg:grid ${COLUMNAS}`}>
-            <span>Producto</span><span className="text-right">Pedido</span><span>Peso</span><span className="text-right">Precio</span>
+            <span>Producto</span><span className="text-right">Pedido</span><span>Recibido</span><span className="text-right">Precio</span>
           </div>
           <ul className="divide-y divide-line">{items.map((i) => <Fila key={claveItem(i)} i={i} pedido={pedido.id} editable={editable} cambiar={cambiar} />)}</ul>
           {editable && (
@@ -73,9 +73,9 @@ function Fila({ i, pedido, editable, cambiar }: { i: ItemPedido; pedido: string;
       <span className="font-semibold break-words">{i.nombre}</span>
       <span className="text-right text-base font-bold tabular lg:text-sm">{cantidadDe(i.pedido, i.unidad)}</span>
       <span className="col-span-2 flex flex-wrap items-center gap-2 lg:col-span-1">
-        {!editable ? <span className="text-sm"><span className="text-xs text-muted lg:hidden">Peso </span><Llego i={i} /></span> : otra !== null ? <>
+        {!editable ? <span className="text-sm"><span className="text-xs text-muted lg:hidden">Recibido </span><Llego i={i} /></span> : otra !== null ? <>
           <input type="number" inputMode="decimal" min="0" step="any" autoFocus value={otra} onChange={(e) => setOtra(e.target.value)}
-                 onKeyDown={(e) => { if (e.key === 'Enter') guardarOtra() }} aria-label={`Peso de ${i.nombre}`} className="field w-24 text-right" />
+                 onKeyDown={(e) => { if (e.key === 'Enter') guardarOtra() }} aria-label={`Recibido de ${i.nombre}`} className="field w-24 text-right" />
           <span className="text-sm font-semibold">{nombreUnidad(unidad)}</span>
           <button type="button" disabled={guardando} onClick={guardarOtra} className={btnClass('primary')}>{guardando ? <LoaderCircle className="size-4 animate-spin" /> : 'Guardar'}</button>
           <button type="button" disabled={guardando} onClick={() => setOtra(null)} title="Cancelar" className={cn(btnClass('ghost'), 'px-2.5')}><X className="size-4" /><span className="sr-only">Cancelar</span></button>
