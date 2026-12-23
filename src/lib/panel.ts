@@ -13,7 +13,7 @@
  *  - pedidos de verduras y frutas (/pedidos, mundo aparte del almacén): los usuarios de utensilios piden para su área;
  *    «pedidos» (Comedor) solo pide; «compras» ve la lista sumada y pone precios; «produccion» (Roly y matadero) pesa,
  *    reparte y da su conformidad; contabilidad ve el total del día y Logística, la tabla completa con sus gráficos.
- *  - produccion (/produccion): venta del día, kardex y compra de carnes, papa, diagrama y su reporte (tablas prod_*).
+ *  - produccion (/produccion): venta del día, kardex y compra de carnes, papa y su reporte (tablas prod_*).
  * Conteos del almacén, descuentos de conteo y bebidas viven en otro sistema (conteo-las-flores).
  */
 export type Panel = 'logistica' | 'almacen' | 'area' | 'contabilidad' | 'utensilios' | 'pedidos' | 'compras' | 'produccion'
@@ -57,7 +57,7 @@ export function rutaPermitida(panel: Panel, path: string | null) {
   if (path === '/cuenta') return true   // «Mi cuenta» (instalar la app): todos los paneles
   if (panel === 'pedidos') return esPedidoDeArea(path)
   if (panel === 'compras') return path === '/pedidos' || coincide(path, PEDIDOS_DE_COMPRAS)
-  if (coincide(path, '/produccion')) return panel === 'produccion'   // carnes, papa, diagrama y su reporte: solo Producción
+  if (coincide(path, '/produccion')) return panel === 'produccion'   // carnes, papa y su reporte: solo Producción
   if (panel === 'produccion') return path === '/pedidos' || PEDIDOS_DE_PRODUCCION.some((b) => coincide(path, b))
   if (panel === 'utensilios') return coincide(path, '/utensilios') || esPedidoDeArea(path)
   if (panel === 'area') return coincide(path, '/requerimientos')

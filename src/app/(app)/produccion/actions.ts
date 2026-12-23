@@ -61,13 +61,3 @@ export async function precioDelMes(producto: string, mes: string, precio: string
     return { ok: true }
   })
 }
-
-/** Diagrama: marca una función en un día o la deja vacía. */
-export async function marcarFuncion(funcion: string, fecha: string, estado: 'ok' | 'proceso' | 'no' | null): Promise<ActionResult> {
-  return run(async () => {
-    const supabase = await createClient()
-    if (estado) check(await supabase.from('prod_funcion_marca').upsert({ funcion_id: funcion, fecha, estado }))
-    else check(await supabase.from('prod_funcion_marca').delete().eq('funcion_id', funcion).eq('fecha', fecha))
-    return { ok: true }
-  })
-}

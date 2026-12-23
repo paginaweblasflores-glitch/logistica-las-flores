@@ -1,7 +1,7 @@
 import {
   LayoutDashboard, Boxes, ShoppingCart, BarChart3, Settings,
   ArrowLeftRight, ArrowDownToLine, ArrowUpFromLine, ClipboardList, Package, FilePlus2, Building2,
-  UtensilsCrossed, FileBarChart, CalendarDays, Carrot, ReceiptText, Scale, Beef, NotebookPen, CalendarCheck, type LucideIcon,
+  UtensilsCrossed, FileBarChart, CalendarDays, Carrot, ReceiptText, Scale, Beef, NotebookPen, type LucideIcon,
 } from 'lucide-react'
 import type { Panel } from '@/lib/panel'
 import { ENVIO_STOCK_DIA } from '@/lib/stock-dia'
@@ -142,7 +142,6 @@ const NAV_PRODUCCION: NavModule[] = [
     ],
   },
   { label: 'Papa', icon: NotebookPen, href: '/produccion/papa' },
-  { label: 'Diagrama', icon: CalendarCheck, href: '/produccion/diagrama' },
   { label: 'Reportes', icon: BarChart3, href: '/produccion/reportes' },
 ]
 
