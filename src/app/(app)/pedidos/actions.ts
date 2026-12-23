@@ -41,12 +41,17 @@ export async function cerrarPedido(_: ActionResult, fd: FormData): Promise<Actio
     redirect(`/pedidos/compras/${pedido}`)
   })
 }
-type DeItem = { pedido: string; producto: string; unidad: string }
-export async function guardarPrecio(i: DeItem, precio: number | null, observacion: string): Promise<ActionResult> {
-  return llamar('fn_pd_precio', { p_pedido: i.pedido, p_producto: i.producto, p_unidad: i.unidad, p_precio: precio, p_observacion: observacion })
+/** Los precios y observaciones que cambiaron en una compra: se guardan todos o ninguno. */
+export async function guardarPrecios(_: ActionResult, fd: FormData): Promise<ActionResult> {
+  return run(async () => {
+    check(await (await createClient()).rpc('fn_pd_precios', { p_pedido: txt(fd, 'pedido'), p_items: JSON.parse(txt(fd, 'precios') || '[]') }))
+    revalidatePath('/pedidos', 'layout')
+    return { ok: true, message: 'Precios guardados.' }
+  })
 }
 
 // ── Producción ──
+type DeItem = { pedido: string; producto: string; unidad: string }
 export async function guardarIngreso(i: DeItem, cantidad: number, unidad: string): Promise<ActionResult> {
   return llamar('fn_pd_ingreso', { p_pedido: i.pedido, p_producto: i.producto, p_unidad: i.unidad, p_ingreso: cantidad, p_ingreso_unidad: unidad })
 }

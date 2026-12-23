@@ -1,19 +1,17 @@
 'use client'
 
-import { useState, useTransition } from 'react'
-import { LoaderCircle, ShoppingBasket } from 'lucide-react'
-import { toast } from 'sonner'
+import { useState } from 'react'
+import { ShoppingBasket } from 'lucide-react'
 import { cantidadDe, claveItem, codigoCompra, sinPrecio, type DatosPedido, type ItemPedido } from '@/lib/pedidos'
 import { fmtDate, fmtInt } from '@/lib/format'
-import { cn, toNumber } from '@/lib/utils'
+import { toNumber } from '@/lib/utils'
 import { ActionForm } from '@/components/action-form'
 import { PrintButton } from '@/components/print-button'
 import { SubmitButton } from '@/components/submit-button'
-import { Badge, EmptyState, PageHeader, Section, Table, Td, Th, btnClass } from '@/components/ui'
-import { cerrarPedido, guardarPrecio } from './actions'
-import { useItems } from './use-items'
+import { Badge, EmptyState, PageHeader, Section, Table, Td, Th } from '@/components/ui'
+import { cerrarPedido, guardarPrecios } from './actions'
 
-const COLUMNAS = 'lg:grid-cols-[minmax(10rem,1.3fr)_8rem_9rem_minmax(10rem,1fr)_6rem]'
+const COLUMNAS = 'lg:grid-cols-[minmax(10rem,1.3fr)_8rem_9rem_minmax(12rem,1.2fr)]'
 
 /** El pedido abierto, ya sumado de todas las áreas. Al cerrarlo pasa a «Registrar precios». */
 export function ListaDeCompras({ datos: { pedido, items }, hoy }: { datos: DatosPedido; hoy: string }) {
@@ -45,7 +43,8 @@ export const EstadoCompra = ({ faltan }: { faltan: number }) => (faltan ? <Badge
 /** Una compra cerrada: lo que se pagó por cada producto (por todo lo pedido, no por kilo) y su observación. */
 export function PreciosDeCompra({ datos }: { datos: DatosPedido }) {
   const { pedido } = datos
-  const [items, cambiar] = useItems(datos.items)
+  const { items } = datos
+  const [guardados, setGuardados] = useState(0)
   const faltan = sinPrecio(items)
   return (
     <>
@@ -54,9 +53,14 @@ export function PreciosDeCompra({ datos }: { datos: DatosPedido }) {
       <Section icon={ShoppingBasket} title="Productos" bodyClassName="p-0"
         stats={[{ label: 'Productos', value: fmtInt(items.length) }, ...(faltan ? [{ label: 'Sin precio', value: fmtInt(faltan) }] : [])]}>
         <div className={`hidden gap-3 border-b border-line bg-sand px-4 py-2 text-xs font-semibold text-muted lg:grid ${COLUMNAS}`}>
-          <span>Producto</span><span className="text-right">Pedido</span><span className="text-right">Precio pagado</span><span>Observación</span><span />
+          <span>Producto</span><span className="text-right">Pedido</span><span className="text-right">Precio pagado</span><span>Observación</span>
         </div>
-        <ul className="divide-y divide-line">{items.map((i) => <Fila key={claveItem(i)} i={i} pedido={pedido.id} cambiar={cambiar} />)}</ul>
+        {/* al guardar se vuelve a montar con lo que quedó en la base */}
+        <ActionForm key={guardados} action={guardarPrecios} onSuccess={() => setGuardados((n) => n + 1)}>
+          <input type="hidden" name="pedido" value={pedido.id} />
+          <CamposPrecio items={items} />
+          <div className="flex justify-end rounded-b-[var(--radius-card)] border-t border-line bg-sand px-5 py-4"><SubmitButton soloConCambios>Guardar cambios</SubmitButton></div>
+        </ActionForm>
       </Section>
     </>
   )
@@ -87,37 +91,34 @@ export function HojaDeCompra({ datos: { pedido, items }, hoy }: { datos: DatosPe
   )
 }
 
-function Fila({ i, pedido, cambiar }: { i: ItemPedido; pedido: string; cambiar: (i: ItemPedido, d: Partial<ItemPedido>) => void }) {
-  const guardado = { precio: i.precio === null ? '' : String(i.precio), observacion: i.observacion ?? '' }
-  const [escrito, setEscrito] = useState<Partial<typeof guardado>>({})
-  const [guardando, empezar] = useTransition()
-  const v = { ...guardado, ...escrito }
-  const cambio = v.precio.trim() !== guardado.precio || v.observacion.trim() !== guardado.observacion
+type Escrito = { precio: string; observacion: string }
+const guardadoDe = (i: ItemPedido): Escrito => ({ precio: i.precio === null ? '' : String(i.precio), observacion: i.observacion ?? '' })
 
-  function guardar() {
-    const precio = toNumber(v.precio)
-    if (v.precio.trim() !== '' && (precio === null || precio < 0)) { toast.error('Escriba un precio válido.'); return }
-    empezar(async () => {
-      const r = await guardarPrecio({ pedido, producto: i.producto_id, unidad: i.unidad }, precio, v.observacion)
-      if (r?.error) { toast.error(r.error); return }
-      cambiar(i, { precio: precio === null ? null : Math.round(precio * 100) / 100, observacion: v.observacion.trim() || null })
-      setEscrito({})
-    })
-  }
-  const alEnter = (e: React.KeyboardEvent) => { if (e.key === 'Enter' && cambio) guardar() }
-
+/** Una fila por producto; al servidor solo van las que cambiaron. */
+function CamposPrecio({ items }: { items: ItemPedido[] }) {
+  const [escrito, setEscrito] = useState<Record<string, Partial<Escrito>>>({})
+  const valor = (i: ItemPedido) => ({ ...guardadoDe(i), ...escrito[claveItem(i)] })
+  const escribir = (i: ItemPedido, d: Partial<Escrito>) => setEscrito((x) => ({ ...x, [claveItem(i)]: { ...x[claveItem(i)], ...d } }))
+  const cambios = items.flatMap((i) => {
+    const v = valor(i), precio = toNumber(v.precio), observacion = v.observacion.trim()
+    return precio === i.precio && observacion === (i.observacion ?? '') ? [] : [{ producto: i.producto_id, unidad: i.unidad, precio, observacion }]
+  })
   return (
-    <li className={`grid grid-cols-[1fr_8rem] items-center gap-x-3 gap-y-2 px-4 py-3 ${COLUMNAS}`}>
-      <span className="font-semibold break-words">{i.nombre}<span className="block text-sm font-normal text-muted tabular lg:hidden">{cantidadDe(i.pedido, i.unidad)}</span></span>
-      <span className="text-right text-sm tabular max-lg:hidden">{cantidadDe(i.pedido, i.unidad)}</span>
-      <label><span className="block text-xs text-muted lg:hidden">Precio pagado</span><input type="number" inputMode="decimal" step="0.01" min="0" value={v.precio} onChange={(e) => setEscrito((x) => ({ ...x, precio: e.target.value }))} onKeyDown={alEnter}
-             aria-label={`Precio pagado por ${i.nombre}`} className="field text-right" /></label>
-      <label className={cn(!cambio && 'max-lg:col-span-2')}><span className="block text-xs text-muted lg:hidden">Observación</span><input value={v.observacion} onChange={(e) => setEscrito((x) => ({ ...x, observacion: e.target.value }))} onKeyDown={alEnter} maxLength={200}
-             aria-label={`Observación de ${i.nombre}`} className="field" /></label>
-      <span className={cn('self-end text-right lg:self-center', !cambio && 'max-lg:hidden')}>
-        {cambio && <button type="button" disabled={guardando} onClick={guardar} className={btnClass('primary')}>{guardando ? <LoaderCircle className="size-4 animate-spin" /> : 'Guardar'}</button>}
-      </span>
-    </li>
+    <>
+      <input type="hidden" name="precios" value={JSON.stringify(cambios)} />
+      <ul className="divide-y divide-line">{items.map((i) => (
+        <li key={claveItem(i)} className={`grid grid-cols-[1fr_8rem] items-center gap-x-3 gap-y-2 px-4 py-3 ${COLUMNAS}`}>
+          <span className="font-semibold break-words">{i.nombre}<span className="block text-sm font-normal text-muted tabular lg:hidden">{cantidadDe(i.pedido, i.unidad)}</span></span>
+          <span className="text-right text-sm tabular max-lg:hidden">{cantidadDe(i.pedido, i.unidad)}</span>
+          <label><span className="block text-xs text-muted lg:hidden">Precio pagado</span>
+            <input type="number" inputMode="decimal" step="0.01" min="0" value={valor(i).precio} onChange={(e) => escribir(i, { precio: e.target.value })}
+                   aria-label={`Precio pagado por ${i.nombre}`} className="field text-right" /></label>
+          <label className="max-lg:col-span-2"><span className="block text-xs text-muted lg:hidden">Observación</span>
+            <input value={valor(i).observacion} onChange={(e) => escribir(i, { observacion: e.target.value })} maxLength={200}
+                   aria-label={`Observación de ${i.nombre}`} className="field" /></label>
+        </li>
+      ))}</ul>
+    </>
   )
 }
 
