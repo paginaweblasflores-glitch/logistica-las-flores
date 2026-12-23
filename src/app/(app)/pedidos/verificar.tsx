@@ -81,12 +81,12 @@ function Fila({ i, pedido, editable, cambiar }: { i: ItemPedido; pedido: string;
           <button type="button" disabled={guardando} onClick={() => setOtra(null)} title="Cancelar" className={cn(btnClass('ghost'), 'px-2.5')}><X className="size-4" /><span className="sr-only">Cancelar</span></button>
         </> : i.ingreso !== null ? <>
           <Check className="size-4 text-leaf-600" /><Llego i={i} />
-          <button type="button" onClick={escribir} className="px-2 py-2 text-xs font-semibold text-brand-600">Cambiar</button>
+          <button type="button" onClick={escribir} className="px-2 py-2 text-xs font-semibold text-brand-600">Ajustar</button>
         </> : <span className="grid w-full grid-cols-2 gap-2 lg:flex">
           <button type="button" disabled={guardando} onClick={() => guardar(i.pedido, i.unidad)} className={BOTON}>
             {guardando ? <LoaderCircle className="size-4 animate-spin" /> : <Check className="size-4 text-leaf-600" />} Completo
           </button>
-          <button type="button" disabled={guardando} onClick={escribir} className={BOTON}>Otra cantidad</button>
+          <button type="button" disabled={guardando} onClick={escribir} className={BOTON}>Ajustar</button>
         </span>}
       </span>
       <span className="col-span-2 text-sm tabular lg:col-span-1 lg:text-right">{i.total !== null ? <b>{fmtSoles(i.total)}</b> : <span className="text-muted">Sin precio</span>}</span>
