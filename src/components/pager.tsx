@@ -4,6 +4,7 @@ import { Children, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
 import { TAMANOS_PAGINA, TAMANO_DEFECTO, paginar } from '@/lib/paginacion'
+import { cerrarCategorias } from '@/lib/categorias-abiertas'
 import { Select } from '@/components/select'
 
 /* ───────────── Barra de paginación (presentación) ───────────── */
@@ -98,7 +99,7 @@ export function usePagina<T>(items: T[]) {
 }
 
 
-/** Al borrar lo escrito en un buscador ya aplicado, la lista vuelve sola a mostrar todo (sin tocar «Filtrar»). */
+/** Al borrar lo escrito en un buscador ya aplicado, la lista vuelve sola a mostrar todo, con sus categorías cerradas (sin tocar «Filtrar»). */
 export function QuitarAlBorrar() {
   const router = useRouter(), ruta = usePathname(), sp = useSearchParams()
   const marca = useRef<HTMLSpanElement>(null)
@@ -107,6 +108,7 @@ export function QuitarAlBorrar() {
     if (campo.type !== 'text' || !campo.name || campo.value || !sp.get(campo.name)) return
     const q = new URLSearchParams(sp.toString())
     q.delete(campo.name); q.delete('page')
+    cerrarCategorias()
     router.push(q.size ? `${ruta}?${q}` : ruta, { scroll: false })
   })
   useEffect(() => {

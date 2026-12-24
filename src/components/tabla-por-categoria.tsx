@@ -1,6 +1,7 @@
 'use client'
 
-import { Fragment, useState } from 'react'
+import { Fragment, useSyncExternalStore } from 'react'
+import { abiertasDe, alternarCategoria, ningunaAbierta, suscribir } from '@/lib/categorias-abiertas'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { zonaDe, SIN_ZONA } from '@/lib/zonas'
@@ -16,12 +17,6 @@ export type GrupoCategoria = {
 export type GrupoZona = { zona: string | null; categorias: GrupoCategoria[] }
 
 /**
- * Categorías abiertas de cada tabla, en memoria de la pestaña: al ir a otro módulo y volver se ven como se dejaron;
- * al recargar la página (F5) todo vuelve a empezar cerrado.
- */
-const abiertasPorTabla = new Map<string, Set<string>>()
-
-/**
  * Tabla de productos organizada como el almacén físico: por ZONA sanitaria (alimentos, contacto con alimentos,
  * limpieza y químicos, no alimentarios), con su recordatorio, y dentro por CATEGORÍA. Las categorías empiezan
  * cerradas y se abren con un clic.
@@ -31,14 +26,7 @@ const abiertasPorTabla = new Map<string, Set<string>>()
 export function TablaPorCategoria({ id, head, columnas, zonas, anchos }: {
   id: string; head: React.ReactNode; columnas: number; zonas: GrupoZona[]; anchos?: (string | undefined)[]
 }) {
-  const [abiertas, setAbiertas] = useState<Set<string>>(() => new Set(abiertasPorTabla.get(id)))
-  const alternar = (c: string) => {
-    const n = new Set(abiertas)
-    if (n.has(c)) n.delete(c)
-    else n.add(c)
-    abiertasPorTabla.set(id, n)
-    setAbiertas(n)
-  }
+  const abiertas = useSyncExternalStore(suscribir, () => abiertasDe(id), ningunaAbierta)
   return (
     <div className="overflow-x-auto">
       <table className={cn('w-full border-collapse text-sm', anchos && 'min-w-[720px] table-fixed')}>
@@ -65,7 +53,7 @@ export function TablaPorCategoria({ id, head, columnas, zonas, anchos }: {
                 return [
                   <tr key={clave}>
                     <th colSpan={columnas} className="border-y border-line bg-sand p-0 text-left">
-                      <button type="button" onClick={() => alternar(clave)} aria-expanded={abierta}
+                      <button type="button" onClick={() => alternarCategoria(id, clave)} aria-expanded={abierta}
                               className="flex w-full items-center gap-2 px-4 py-2 text-xs font-bold tracking-wide text-ink-900 uppercase hover:bg-canvas">
                         <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform', !abierta && '-rotate-90')} aria-hidden />
                         {g.categoria}
