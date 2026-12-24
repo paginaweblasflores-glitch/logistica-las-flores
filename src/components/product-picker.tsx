@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useId } from 'react'
 import { Search, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { BarraVarios } from '@/components/barra-varios'
 import { ProductoFoto } from '@/components/producto-foto'
 import { cn } from '@/lib/utils'
 import { useCerrarFuera } from '@/lib/use-cerrar-fuera'
@@ -148,13 +149,7 @@ export function ProductPicker({ name, onSelect, defaultValue, placeholder = 'Bus
       />
       {open && results.length > 0 && (
         <div className="absolute z-40 mt-1 w-full min-w-72 overflow-hidden rounded-lg border border-line bg-white shadow-xl">
-        {varios && (
-          <div className="flex h-10 items-center justify-between border-b border-line bg-sand pl-3 text-sm font-semibold text-leaf-600">
-            <span aria-live="polite">{agregados > 0 && `${agregados} ${agregados === 1 ? 'agregado' : 'agregados'}`}</span>
-            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={cerrar} title="Cerrar" aria-label="Cerrar la lista"
-                    className="grid size-10 place-items-center text-ink-700 hover:bg-brand-50 hover:text-brand-600"><X className="size-5" /></button>
-          </div>
-        )}
+        {varios && <BarraVarios agregados={agregados} onCerrar={cerrar} />}
         <ul id={listaId} role="listbox" className="max-h-72 overflow-auto py-1">
           {results.map((p, i) => (
             <li key={`${p.id}-${p.almacen_id ?? ''}`} role="option" aria-selected={i === active}

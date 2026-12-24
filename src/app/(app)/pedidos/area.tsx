@@ -45,13 +45,15 @@ function ListaNueva({ datos, nuevo }: { datos: DatosArea; nuevo: AbrirModal['abr
     const unidad = datos.productos.find((p) => p.id === l.producto)?.unidad
     return unidad && unidad !== l.unidad && !(enKilos(unidad) && enKilos(l.unidad)) ? { ...l, unidad, cantidad: '' } : l
   }))
-  const [vuelta, setVuelta] = useState(0)       // vacía el buscador después de agregar
   const lista = useRef<HTMLUListElement>(null)
 
   function agregar(p: ProductoArea) {
-    setVuelta((n) => n + 1)
-    // lo último agregado va arriba, listo para escribir la cantidad
+    // lo último agregado va arriba
     setLineas((ls) => (ls.some((l) => l.producto === p.id) ? ls : [{ producto: p.id, nombre: p.nombre, cantidad: '', unidad: p.unidad }, ...ls]))
+  }
+  /** el que se acaba de crear en el modal queda listo para escribir su cantidad */
+  function agregarNuevo(p: ProductoArea) {
+    agregar(p)
     setTimeout(() => lista.current?.querySelector<HTMLInputElement>(`[data-cantidad="${p.id}"]`)?.focus(), 0)
   }
   // lo que ya envió al pedido abierto: lo nuevo se suma, así que se avisa para que no pida dos veces lo mismo
@@ -61,7 +63,7 @@ function ListaNueva({ datos, nuevo }: { datos: DatosArea; nuevo: AbrirModal['abr
   return (
     <div className="space-y-4">
       <input type="hidden" name="lineas" value={JSON.stringify(lineas)} />
-      <BuscarProducto key={vuelta} productos={datos.productos} agregar={agregar} nuevo={nuevo} />
+      <BuscarProducto productos={datos.productos} agregar={agregar} yaEsta={(id) => lineas.some((l) => l.producto === id)} nuevo={(nombre) => nuevo(nombre, agregarNuevo)} />
 
       <div className="rounded-xl border border-line">
         <div className={`hidden gap-3 rounded-t-xl border-b border-line bg-sand px-4 py-2 text-xs font-semibold text-muted md:grid ${COLUMNAS}`}>
@@ -97,14 +99,14 @@ function ListaNueva({ datos, nuevo }: { datos: DatosArea; nuevo: AbrirModal['abr
 }
 
 /** Lista de productos de todas las áreas; lo que no existe se agrega en el modal, con su unidad. */
-function BuscarProducto({ productos, agregar, nuevo }: { productos: ProductoArea[]; agregar: (p: ProductoArea) => void; nuevo: AbrirModal['abrir'] }) {
+function BuscarProducto({ productos, agregar, yaEsta, nuevo }: { productos: ProductoArea[]; agregar: (p: ProductoArea) => void; yaEsta: (id: string) => boolean; nuevo: (nombre: string) => void }) {
   return (
     <div>
       <span className="label">Buscar producto</span>
-      <Combobox options={productos} value="" ariaLabel="Buscar producto"
+      <Combobox options={productos} value="" ariaLabel="Buscar producto" yaElegido={yaEsta}
         onChange={(id) => { const p = productos.find((x) => x.id === id); if (p) agregar(p) }}
         // el modal se encarga: aquí solo se limpia lo escrito
-        alAgregar={async (nombre) => { nuevo(nombre, agregar); return { error: '' } }} />
+        alAgregar={async (nombre) => { nuevo(nombre); return { error: '' } }} />
     </div>
   )
 }

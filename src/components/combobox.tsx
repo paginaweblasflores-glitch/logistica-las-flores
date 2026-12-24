@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useLayoutEffect, useRef, useState, useId } from 'react'
+import { BarraVarios } from '@/components/barra-varios'
 import { useBorrador } from '@/components/borrador'
 import { ChevronDown, Loader2, Plus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
@@ -21,9 +22,11 @@ const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
  *   (la base reconoce nombres parecidos y usa el que ya hay).
  * - `alAgregar`: igual que `agregar`, pero la pantalla guarda lo nuevo (error vacío = se canceló).
  * - `libre`: el valor es el TEXTO (elegido o escrito); el servidor lo registra si es nuevo.
+ * - `yaElegido`: se eligen varios seguidos (cada uno llama a `onChange`); lo ya elegido sale bloqueado y la lista sigue
+ *   abierta hasta cerrarla con la X, Escape o un clic fuera.
  * - `value` + `onChange`: uso controlado (filtros que cambian la pantalla al momento).
  */
-export function Combobox({ name, options: inicial, defaultValue, value, onChange, placeholder, required, disabled, className, id, agregar, alAgregar, local, libre, autoFocus, ariaLabel }: {
+export function Combobox({ name, options: inicial, defaultValue, value, onChange, placeholder, required, disabled, className, id, agregar, alAgregar, local, libre, autoFocus, ariaLabel, yaElegido }: {
   name?: string
   options: ComboOpcion[]
   defaultValue?: string | null
@@ -42,6 +45,7 @@ export function Combobox({ name, options: inicial, defaultValue, value, onChange
   libre?: boolean
   autoFocus?: boolean
   ariaLabel?: string
+  yaElegido?: (id: string) => boolean
 }) {
   // lo agregado aquí se suma a las opciones que llegan (aunque la pantalla vuelva a dibujarse)
   const [extras, setExtras] = useState<ComboOpcion[]>([])
@@ -58,24 +62,26 @@ export function Combobox({ name, options: inicial, defaultValue, value, onChange
   const [active, setActive] = useState(0)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
-  const boxRef = useRef<HTMLDivElement>(null)
+  const boxRef = useRef<HTMLDivElement>(null), campoRef = useRef<HTMLInputElement>(null)
+  const varios = !!yaElegido
+  const [agregados, setAgregados] = useState(0)   // desde que se abrió la lista
   // la lista se dibuja «encima» de todo (posición fija), para que una tabla con desplazamiento no la corte;
   // si abajo no hay espacio, se abre hacia arriba
   const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number; width: number } | null>(null)
   useLayoutEffect(() => {
-    if (!open || !boxRef.current) return
+    if (!open || varios || !boxRef.current) return   // «varios» se queda bajo su campo, aunque la página se mueva
     const r = boxRef.current.getBoundingClientRect()
     const abajo = window.innerHeight - r.bottom
     setPos(abajo < 250 && r.top > abajo ? { left: r.left, bottom: window.innerHeight - r.top + 4, width: r.width } : { left: r.left, top: r.bottom + 4, width: r.width })
-  }, [open])
+  }, [open, varios])
   // al desplazar la página (no la lista) se cierra, para que no quede flotando lejos del campo
   useEffect(() => {
-    if (!open) return
+    if (!open || varios) return
     const mover = (e: Event) => { if (!listRef.current?.contains(e.target as Node)) setOpen(false) }
     window.addEventListener('scroll', mover, true)
     window.addEventListener('resize', mover)
     return () => { window.removeEventListener('scroll', mover, true); window.removeEventListener('resize', mover) }
-  }, [open])
+  }, [open, varios])
   const listRef = useRef<HTMLUListElement>(null)
   const listaId = useId()
 
@@ -99,11 +105,19 @@ export function Combobox({ name, options: inicial, defaultValue, value, onChange
   const total = lista.length + (nueva ? 1 : 0)
 
   function fijar(v: string) { if (value === undefined) setInterno(v); onChange?.(v) }
-  function elegir(o: ComboOpcion) { fijar(o.id); setTexto(o.id ? o.nombre : ''); setBuscando(false); setOpen(false); setError('') }
+  function elegir(o: ComboOpcion) {
+    if (varios) {
+      if (yaElegido(o.id)) return
+      onChange?.(o.id); setAgregados((n) => n + 1)
+      campoRef.current?.select()   // lo escrito queda marcado: al escribir otra cosa, se reemplaza
+      return
+    }
+    fijar(o.id); setTexto(o.id ? o.nombre : ''); setBuscando(false); setOpen(false); setError('')
+  }
   async function crear(nombre: string) {
     if (libre) { elegir({ id: nombre, nombre }); return }
     if (alAgregar) {
-      setOpen(false); setGuardando(true); setError('')
+      setOpen(false); setAgregados(0); setGuardando(true); setError('')
       const r = await alAgregar(nombre)
       setGuardando(false)
       if ('error' in r) { setError(r.error); setBuscando(false); setTexto(elegida?.nombre ?? ''); return }
@@ -122,6 +136,7 @@ export function Combobox({ name, options: inicial, defaultValue, value, onChange
   // al salir: lo escrito que coincide con una opción queda elegido; si no, vuelve lo que estaba (en `libre`, queda el texto)
   function cerrar() {
     setOpen(false)
+    if (varios) { setBuscando(false); setTexto(''); setAgregados(0); return }
     if (!buscando) return
     setBuscando(false)
     if (!t) { if (vaciable || libre) fijar(''); setTexto(''); return }
@@ -155,7 +170,7 @@ export function Combobox({ name, options: inicial, defaultValue, value, onChange
     <div ref={boxRef} className={cn('relative', anchos)}>
       {/* autoComplete off: que el navegador no «recuerde» un valor viejo al recargar */}
       {name && <input type="hidden" name={name} value={actual} autoComplete="off" />}
-      <input id={id ?? name} value={texto} disabled={disabled || guardando} required={required && !actual} autoFocus={autoFocus}
+      <input ref={campoRef} id={id ?? name} value={texto} disabled={disabled || guardando} required={required && !actual} autoFocus={autoFocus}
         role="combobox" aria-expanded={open} aria-controls={listaId} aria-autocomplete="list" aria-label={ariaLabel} autoComplete="off"
         placeholder={placeholder && placeholder !== '—' ? placeholder : 'Elija o escriba…'}
         className={cn('field w-full pr-8', resto)}
@@ -180,15 +195,17 @@ export function Combobox({ name, options: inicial, defaultValue, value, onChange
 
       {open && !disabled && (
         // el clic en una opción no debe «activar» el <label> que envuelve al campo (volvería a abrir la lista)
-        <ul ref={listRef} id={listaId} role="listbox" onClick={(e) => e.preventDefault()}
+        <div onClick={(e) => e.preventDefault()}
           style={pos ? { position: 'fixed', left: pos.left, top: pos.top, bottom: pos.bottom, minWidth: pos.width } : undefined}
-          className={cn('absolute z-[60] mt-1 max-h-60 w-max max-w-[20rem] overflow-auto rounded-lg border border-line bg-white py-1 text-left shadow-xl', !pos && 'min-w-full')}>
+          className={cn('absolute z-[60] mt-1 overflow-hidden rounded-lg border border-line bg-white text-left shadow-xl', varios ? 'w-full' : 'w-max max-w-[20rem]', !pos && 'min-w-full')}>
+        {varios && <BarraVarios agregados={agregados} onCerrar={cerrar} />}
+        <ul ref={listRef} id={listaId} role="listbox" className="max-h-60 overflow-auto py-1">
           {lista.map((o, k) => (
-            <li key={o.id || '__vacio'} data-i={k} role="option" aria-selected={o.id === actual}
+            <li key={o.id || '__vacio'} data-i={k} role="option" aria-selected={o.id === actual} aria-disabled={yaElegido?.(o.id) || undefined}
               onMouseDown={(e) => { e.preventDefault(); elegir(o) }} onMouseEnter={() => setActive(k)}
-              className={cn('cursor-pointer px-3 py-1.5 text-sm font-normal normal-case tracking-normal text-ink-900', k === active && 'bg-brand-50',
+              className={cn('px-3 text-sm font-normal normal-case tracking-normal text-ink-900', varios ? 'py-2.5' : 'py-1.5', yaElegido?.(o.id) ? 'cursor-not-allowed opacity-55' : cn('cursor-pointer', k === active && 'bg-brand-50'),
                 o.id === actual && !o.vacio && 'font-semibold text-brand-700', o.vacio && 'text-muted')}>
-              {o.nombre}
+              {o.nombre}{yaElegido?.(o.id) && <b className="text-xs text-brand-700"> · Ya está en la lista</b>}
             </li>
           ))}
           {nueva && (
@@ -204,6 +221,7 @@ export function Combobox({ name, options: inicial, defaultValue, value, onChange
             </li>
           )}
         </ul>
+        </div>
       )}
     </div>
   )
