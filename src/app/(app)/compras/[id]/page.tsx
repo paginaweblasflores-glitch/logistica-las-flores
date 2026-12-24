@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ShoppingCart, Truck, PackageCheck, Printer } from 'lucide-react'
+import { CalendarClock, ListChecks, ShoppingCart, Truck, PackageCheck, Printer } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getProveedores, getCiudades } from '@/lib/queries'
 import { getPanel, getLocales, getAlmacenActivo } from '@/lib/session'
@@ -103,19 +103,19 @@ export default async function CompraPage({ params }: { params: Promise<{ id: str
   // Indicadores según el paso: cada uno aparece cuando ya tiene sentido
   const indicadores: React.ReactNode[] = []
   if (c.estado === 'borrador') {
-    indicadores.push(<Stat key="sig" label="Siguiente paso" value="Aprobar" hint={extra?.fecha_compromiso ? `Entrega comprometida ${fmtDate(extra.fecha_compromiso, true)}` : 'El plazo de entrega empieza al aprobar'} />)
+    indicadores.push(<Stat key="sig" label="Siguiente paso" icon={ListChecks} value="Aprobar" hint={extra?.fecha_compromiso ? `Entrega comprometida ${fmtDate(extra.fecha_compromiso, true)}` : 'El plazo de entrega empieza al aprobar'} />)
   }
   if (c.estado === 'aprobada') {
-    indicadores.push(<Stat key="plazo" label="Debe llegar" value={fmtDate(c.fecha_objetivo, true)} />)
+    indicadores.push(<Stat key="plazo" label="Debe llegar" icon={CalendarClock} value={fmtDate(c.fecha_objetivo, true)} />)
   }
   // con flete: compra + flete y el costo total; sin flete, solo el total de la compra
   if (Number(c.costo_transporte) > 0) {
     indicadores.push(
-      <Stat key="partes" label="Compra + flete" value={`${fmtSoles(c.total)} + ${fmtSoles(c.costo_transporte)}`} hint={`${c.items} ${Number(c.items) === 1 ? 'producto' : 'productos'}`} />,
-      <Stat key="costo" label="Costo total" value={fmtSoles(c.costo_total)} />,
+      <Stat key="partes" label="Compra + flete" icon={Truck} value={`${fmtSoles(c.total)} + ${fmtSoles(c.costo_transporte)}`} hint={`${c.items} ${Number(c.items) === 1 ? 'producto' : 'productos'}`} />,
+      <Stat key="costo" label="Costo total" color="total" value={fmtSoles(c.costo_total)} />,
     )
   } else {
-    indicadores.push(<Stat key="total" label="Total" value={todoSinPrecio ? '—' : fmtSoles(c.total)} hint={todoSinPrecio ? 'El precio llega con la boleta' : `${c.items} ${Number(c.items) === 1 ? 'producto' : 'productos'}`} />)
+    indicadores.push(<Stat key="total" label="Total" color="total" value={todoSinPrecio ? '—' : fmtSoles(c.total)} hint={todoSinPrecio ? 'El precio llega con la boleta' : `${c.items} ${Number(c.items) === 1 ? 'producto' : 'productos'}`} />)
   }
   if (Number(c.base_comparable) > 0) {
     indicadores.push(<Stat key="ahorro" label="Ahorro vs. compra anterior" value={fmtSoles(c.ahorro)} tone={Number(c.ahorro) > 0 ? 'good' : Number(c.ahorro) < 0 ? 'bad' : 'default'}

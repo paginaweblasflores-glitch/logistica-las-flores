@@ -73,9 +73,9 @@ export default async function ResumenAlmacenesPage({ searchParams }: { searchPar
       </FilterBar>
 
       <div className="mb-5 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
-        <Stat label="Valor del inventario" value={fmtSoles(tot.valor)} hint="Hoy, al costo promedio" />
+        <Stat label="Valor del inventario" color="total" value={fmtSoles(tot.valor)} hint="Hoy, al costo promedio" />
         <Stat label="Bajo el mínimo" value={bajoMinimo.length} tone={bajoMinimo.length ? 'warn' : 'default'} hint="Productos por reponer" />
-        <Stat label="Consumo de áreas" value={fmtSoles(tot.consumo)} hint="Salidas del periodo" />
+        <Stat label="Consumo de áreas" color="salidas" value={fmtSoles(tot.consumo)} hint="Salidas del periodo" />
         <Stat label="Mermas y faltantes" value={fmtSoles(tot.mermas)} tone={tot.mermas ? 'warn' : 'default'} hint="Del periodo" />
         <Stat label="Cumplimiento FIFO" value={fmtPct(fifoPct)} meta={fifoPct === null ? undefined : { valor: fifoPct, meta: 1 }} hint={r.fifo_total ? `${r.fifo_total} salidas con lote` : 'Sin salidas con lote'} />
       </div>

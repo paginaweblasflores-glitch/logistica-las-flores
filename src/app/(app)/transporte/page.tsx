@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Route } from 'lucide-react'
+import { Coins, Percent, Route, Truck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { ExportButton } from '@/components/export-button'
 import { getAmbito } from '@/lib/session'
@@ -57,10 +57,10 @@ export default async function TransportePage({ searchParams }: { searchParams: P
         <FiltroFechas desde={desde} hasta={hasta} />
       </FilterBar>
       <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Costo de transporte" value={fmtSoles(total)} hint={`${rows.length} ${rows.length === 1 ? 'tramo' : 'tramos'}`} />
-        <Stat label="% sobre compras" value={fmtPct(compras ? total / compras : null)} hint={`Compras ${fmtSoles(compras)}`} />
-        <Stat label="Compras con flete" value={conFlete} hint={nCompras ? `${fmtPct(conFlete / nCompras)} de ${nCompras} compras` : undefined} />
-        <Stat label="Flete promedio por compra" value={fmtSoles(conFlete ? total / conFlete : null)} hint="Sumando todos sus tramos" />
+        <Stat label="Costo de transporte" color="total" value={fmtSoles(total)} hint={`${rows.length} ${rows.length === 1 ? 'tramo' : 'tramos'}`} />
+        <Stat label="% sobre compras" icon={Percent} value={fmtPct(compras ? total / compras : null)} hint={`Compras ${fmtSoles(compras)}`} />
+        <Stat label="Compras con flete" icon={Truck} value={conFlete} hint={nCompras ? `${fmtPct(conFlete / nCompras)} de ${nCompras} compras` : undefined} />
+        <Stat label="Flete promedio por compra" icon={Coins} value={fmtSoles(conFlete ? total / conFlete : null)} hint="Sumando todos sus tramos" />
       </div>
       {/* los gráficos, solo si hay fletes en el periodo (vacíos ocupaban media pantalla sin decir nada) */}
       {rows.length > 0 && <div className="mb-5 grid gap-5 lg:grid-cols-2">

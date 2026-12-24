@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { LucideIcon } from 'lucide-react'
-import { Filter, Inbox, Info, TriangleAlert } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, Check, CircleAlert, Coins, Filter, Inbox, Info, Package, TriangleAlert } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { KeepSize, QuitarAlBorrar, UrlPagination } from '@/components/pager'
 import { Volver, type DestinoVolver } from '@/components/volver'
@@ -55,8 +55,25 @@ export function Section({ icon: Icon, title, stats, actions, children, className
 }
 
 /* ─────────────────────────── Indicador (KPI) ─────────────────────────── */
-export function Stat({ label, value, hint, tone = 'default', icon: Icon, meta }: {
-  label: string; value: React.ReactNode; hint?: React.ReactNode; icon?: LucideIcon
+/** Qué es la cifra (el color sigue al concepto en todas las pantallas). `total`: la principal, UNA por bloque, en oscuro. */
+export type ColorStat = 'cantidad' | 'ingresos' | 'salidas' | 'total'
+type AspectoStat = { franja: string; fondo: string; icono: LucideIcon | null; cifra?: string }
+const ASPECTO: Record<Exclude<ColorStat, 'total'> | 'good' | 'warn' | 'bad' | 'vacio', AspectoStat> = {
+  cantidad: { franja: 'bg-umaru-500', fondo: 'bg-umaru-50 text-umaru-500', icono: Package },
+  ingresos: { franja: 'bg-leaf-600', fondo: 'bg-leaf-50 text-leaf-600', icono: ArrowDownToLine },
+  salidas: { franja: 'bg-salida-600', fondo: 'bg-salida-50 text-salida-600', icono: ArrowUpFromLine },
+  // estado: solo cuando hay algo que decir (bien, atención, mal); sin datos o en cero, gris
+  good: { franja: 'bg-leaf-600', fondo: 'bg-leaf-50 text-leaf-600', icono: Check, cifra: 'text-leaf-600' },
+  warn: { franja: 'bg-amber-600', fondo: 'bg-amber-50 text-amber-700', icono: TriangleAlert, cifra: 'text-amber-700' },
+  bad: { franja: 'bg-brand-600', fondo: 'bg-brand-50 text-brand-600', icono: CircleAlert, cifra: 'text-brand-600' },
+  vacio: { franja: 'bg-line-strong', fondo: '', icono: null },
+}
+const sinDato = (v: React.ReactNode) => v === 0 || (typeof v === 'string' && /^(—|0|S\/\s*0\.00)$/.test(v.trim()))
+
+export function Stat({ label, value, hint, tone = 'default', color = 'cantidad', icon, meta }: {
+  label: string; value: React.ReactNode; hint?: React.ReactNode; color?: ColorStat
+  /** otro ícono que el de su color; `null`: sin ícono */
+  icon?: LucideIcon | null
   tone?: 'default' | 'good' | 'bad' | 'warn'; meta?: { valor: number | null; meta: number; menorEsMejor?: boolean }
 }) {
   let resolved = tone
@@ -65,14 +82,19 @@ export function Stat({ label, value, hint, tone = 'default', icon: Icon, meta }:
     ok = meta.menorEsMejor ? meta.valor <= meta.meta : meta.valor >= meta.meta
     resolved = ok ? 'good' : 'bad'
   }
+  const total = color === 'total'
+  const aspecto = ASPECTO[resolved !== 'default' ? resolved : sinDato(value) ? 'vacio' : total ? 'cantidad' : color]
+  // la meta ya dice con palabras si se cumple: sin ícono
+  const Icono = icon !== undefined ? icon : meta ? null : total ? Coins : aspecto.icono
   return (
-    <div className="card relative overflow-hidden p-4">
-      <div className="flex items-start justify-between gap-2">
-        <p className="text-[13px] font-semibold text-muted">{label}</p>
-        {Icon && <Icon className="size-4 text-subtle" />}
+    // al imprimir los fondos no salen: la tarjeta oscura vuelve a letra negra
+    <div className={cn('card relative overflow-hidden p-4', total && 'border-ink-900 bg-ink-900 text-white print:border-line print:bg-white print:text-ink-900')}>
+      <span aria-hidden className={cn('absolute inset-x-0 top-0 h-1', total ? 'bg-ink-900' : aspecto.franja)} />
+      <div className="flex min-h-8 items-start justify-between gap-2">
+        <p className={cn('text-[13px] font-semibold', total ? 'text-white print:text-muted' : 'text-muted')}>{label}</p>
+        {Icono && <span aria-hidden className={cn('no-print grid size-8 shrink-0 place-items-center rounded-lg', total ? 'bg-ink-700 text-white' : aspecto.fondo || 'bg-canvas text-subtle')}><Icono className="size-4" /></span>}
       </div>
-      <p className={cn('mt-2 text-[26px] leading-none font-bold tracking-tight tabular',
-        resolved === 'good' && 'text-leaf-600', resolved === 'bad' && 'text-brand-600', resolved === 'warn' && 'text-amber-600')}>
+      <p className={cn('mt-1.5 text-xl leading-none font-bold tracking-tight tabular sm:text-[26px]', !total && aspecto.cifra)}>
         {value}
       </p>
       {ok !== null && (
@@ -80,7 +102,7 @@ export function Stat({ label, value, hint, tone = 'default', icon: Icon, meta }:
           {ok ? '✓ Cumple la meta' : '✕ No cumple la meta'}
         </span>
       )}
-      {hint && <p className="mt-2 text-xs text-muted">{hint}</p>}
+      {hint && <p className={cn('mt-2 text-xs', total ? 'text-line-strong print:text-muted' : 'text-muted')}>{hint}</p>}
     </div>
   )
 }

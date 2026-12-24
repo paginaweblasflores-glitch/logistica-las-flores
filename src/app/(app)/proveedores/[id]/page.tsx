@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { Building2, ShoppingCart, Trash2, TrendingUp } from 'lucide-react'
+import { Building2, ClipboardList, ShoppingCart, Trash2, TrendingUp } from 'lucide-react'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { eliminarProveedor } from '../actions'
@@ -62,9 +62,9 @@ export default async function ProveedorPage({ params }: { params: Promise<{ id: 
       {/* el resumen y los historiales solo si el proveedor ya tiene movimiento */}
       {!consulta && (validas.length > 0 || cotizo > 0) && (
         <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Stat label="Compras" value={validas.length} />
-          <Stat label="Monto comprado" value={fmtSoles(total)} />
-          <Stat label="Cotizaciones" value={cotizo} hint={cotizo ? `Ganó ${ganados ?? 0} ${ganados === 1 ? 'producto' : 'productos'}` : undefined} />
+          <Stat label="Compras" icon={ShoppingCart} value={validas.length} />
+          <Stat label="Monto comprado" color="total" value={fmtSoles(total)} />
+          <Stat label="Cotizaciones" icon={ClipboardList} value={cotizo} hint={cotizo ? `Ganó ${ganados ?? 0} ${ganados === 1 ? 'producto' : 'productos'}` : undefined} />
         </div>
       )}
       {!consulta && (cs.length > 0 || hs.length > 0) && (

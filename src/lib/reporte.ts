@@ -1,5 +1,6 @@
 import { fmtDate, fmtInt, fmtPct, fmtQty, fmtSoles, MESES_CORTO } from '@/lib/format'
 import type { RangoReporte } from '@/lib/periodo'
+import type { ColorStat } from '@/components/ui'
 
 /**
  * El reporte de Logística y del almacén: UN solo modelo (frases, cifras y bloques) que usan la pantalla, el PDF y el Excel,
@@ -33,7 +34,7 @@ export type Bloque = {
   /** en la pantalla no se repite la tabla (las barras ya lo dicen todo) */
   soloBarras?: boolean
 }
-export type Tarjeta = { titulo: string; valor: string; nota: string }
+export type Tarjeta = { titulo: string; valor: string; nota: string; color?: ColorStat; tone?: 'warn' }
 export type Reporte = { titulo: string; negocio: string; codigo: string; rango: RangoReporte; resumen: string[]; tarjetas: Tarjeta[]; bloques: Bloque[] }
 
 type Cifra = { total: number; lineas: number; sin_costo: number }
@@ -145,10 +146,10 @@ export function construirReporte(d: DatosReporte, rango: RangoReporte, op: {
   if (faltan.length) resumen.push(`Las cifras reales pueden ser mayores: ${faltan.join(' y ')}.`)
 
   const tarjetas: Tarjeta[] = [
-    { titulo: 'Comprado', valor: fmtSoles(compras.total), nota: contra(compras.total, d.compras_ant) },
-    { titulo: 'Consumido por las áreas', valor: fmtSoles(consumo.total), nota: contra(consumo.total, d.consumo_ant) },
-    { titulo: 'Mermas y faltantes', valor: fmtSoles(perdida.total), nota: contra(perdida.total, d.perdida_ant) },
-    { titulo: 'Stock de hoy', valor: fmtSoles(stock.valor), nota: `${plural(stock.productos, 'producto', 'productos')} con stock` },
+    { titulo: 'Comprado', valor: fmtSoles(compras.total), nota: contra(compras.total, d.compras_ant), color: 'ingresos' },
+    { titulo: 'Consumido por las áreas', valor: fmtSoles(consumo.total), nota: contra(consumo.total, d.consumo_ant), color: 'salidas' },
+    { titulo: 'Mermas y faltantes', valor: fmtSoles(perdida.total), nota: contra(perdida.total, d.perdida_ant), tone: perdida.total > 0 ? 'warn' : undefined },
+    { titulo: 'Stock de hoy', valor: fmtSoles(stock.valor), nota: `${plural(stock.productos, 'producto', 'productos')} con stock`, color: 'total' },
   ]
 
   const barras = (xs: { nombre: string; total: number }[], total: number) => xs.slice(0, xs.length > BARRAS ? 10 : BARRAS).map((x) => ({ nombre: x.nombre, valor: x.total, parte: parte(x.total, total) }))

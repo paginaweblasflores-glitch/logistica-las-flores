@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { FileSpreadsheet, ShoppingCart } from 'lucide-react'
+import { ClipboardList, Coins, FileSpreadsheet, ShoppingCart } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getProveedores } from '@/lib/queries'
 import { fmtDate, fmtPct, fmtQty, fmtSoles } from '@/lib/format'
@@ -85,15 +85,15 @@ export default async function CotizacionPage({ params }: { params: Promise<{ id:
       {/* Indicadores según el paso: abierta = cómo va la comparación; adjudicada = resultado y compras */}
       {c.estado === 'abierta' ? (
         <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-3">
-          <Stat label="Opciones cotizadas" value={ultimas.size} hint={`${ofs.length} ofertas en total`} />
+          <Stat label="Opciones cotizadas" icon={ClipboardList} value={ultimas.size} hint={`${ofs.length} ofertas en total`} />
           <Stat label="Productos con precio" value={`${conPrecio} de ${its.length}`} tone={conPrecio < its.length ? 'warn' : 'default'}
                 hint={conPrecio < its.length ? 'Falta cotizar algunos productos' : 'Todos tienen al menos un precio'} />
-          <Stat label="Mejor combinación" value={fmtSoles(mejorCombinacion)} hint="El precio más bajo de cada producto" />
+          <Stat label="Mejor combinación" color="total" value={fmtSoles(mejorCombinacion)} hint="El precio más bajo de cada producto" />
         </div>
       ) : c.estado === 'adjudicada' ? (
         <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <Stat label="Adjudicado" value={fmtSoles(c.total_adjudicado)} hint={c.proveedor_aprobado ?? undefined} />
-          <Stat label="Mejor precio 1ª ronda" value={fmtSoles(c.total_primera_ronda)} />
+          <Stat label="Adjudicado" color="total" value={fmtSoles(c.total_adjudicado)} hint={c.proveedor_aprobado ?? undefined} />
+          <Stat label="Mejor precio 1ª ronda" icon={Coins} value={fmtSoles(c.total_primera_ronda)} />
           <Stat label="Ahorro por negociación" value={fmtSoles(c.ahorro)} tone={Number(c.ahorro) > 0 ? 'good' : 'default'}
                 hint={c.ahorro && c.total_primera_ronda ? fmtPct(Number(c.ahorro) / Number(c.total_primera_ronda)) : undefined} />
           <Stat label="Compras generadas" value={`${partes.length - pendientes} de ${partes.length}`} tone={pendientes ? 'warn' : 'good'}

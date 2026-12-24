@@ -56,11 +56,11 @@ export default async function PreciosPage({ searchParams }: { searchParams: Prom
         <PageHeader title={p?.nombre ?? 'Producto'} back={{ href: '/precios', label: 'Trazabilidad de precios' }} description={`Evolución del precio de compra por ${p?.unidad.codigo ?? 'unidad'}`} />
         <FilterBar><FilterField label="Cambiar producto" className="min-w-80"><ProductPicker name="producto" defaultValue={picker} /></FilterField></FilterBar>
         <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-5">
-          <Stat label="Precio actual" value={fmtSoles(est?.precio_actual)} hint={`Última compra ${fmtDate(est?.ultima_compra)}`} />
-          <Stat label="Mínimo" value={fmtSoles(est?.precio_min)} tone="good" />
-          <Stat label="Máximo" value={fmtSoles(est?.precio_max)} tone="bad" />
-          <Stat label="Promedio" value={fmtSoles(est?.precio_promedio)} hint={`${est?.compras ?? 0} compras`} />
-          <Stat label="Variación total" value={fmtPct(est?.variacion_pct)} tone={Number(est?.variacion_pct) > umbral ? 'bad' : 'default'} hint={`Desde ${fmtSoles(est?.precio_inicial)}`} />
+          <Stat label="Precio actual" color="total" value={fmtSoles(est?.precio_actual)} hint={`Última compra ${fmtDate(est?.ultima_compra)}`} />
+          <Stat label="Mínimo" icon={null} value={fmtSoles(est?.precio_min)} tone="good" />
+          <Stat label="Máximo" icon={null} value={fmtSoles(est?.precio_max)} tone="bad" />
+          <Stat label="Promedio" icon={null} value={fmtSoles(est?.precio_promedio)} hint={`${est?.compras ?? 0} compras`} />
+          <Stat label="Variación total" icon={null} value={fmtPct(est?.variacion_pct)} tone={Number(est?.variacion_pct) > umbral ? 'bad' : 'default'} hint={`Desde ${fmtSoles(est?.precio_inicial)}`} />
         </div>
         <Section icon={CalendarDays} title={`¿En qué mes conviene comprar? · ${anio}${local ? ` · ${local.nombre}` : ''}`} className="mb-5"
           stats={masBarato && masCaro && delAnio.length > 1 ? [{ label: 'Más barato', value: `${MESES[masBarato.mes - 1]} (${fmtSoles(masBarato.promedio)})` },

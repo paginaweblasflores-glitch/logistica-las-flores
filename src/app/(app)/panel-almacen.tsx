@@ -80,8 +80,8 @@ export async function PanelAlmacen({ local }: { local: Local }) {
       <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
         <Stat label="Productos con stock" value={new Set(conStock.map((s) => s.producto_id)).size}
               hint={`de ${catalogo} en su catálogo`} />
-        <Stat label="Ingresos del mes" value={fmtSoles(ingresosMes)} hint={`${comprobantesMes} ${comprobantesMes === 1 ? 'comprobante' : 'comprobantes'} registrados`} />
-        <Stat label="Valor del stock" value={fmtSoles(valor)} hint="Solo productos con costo" />
+        <Stat label="Ingresos del mes" color="ingresos" value={fmtSoles(ingresosMes)} hint={`${comprobantesMes} ${comprobantesMes === 1 ? 'comprobante' : 'comprobantes'} registrados`} />
+        <Stat label="Valor del stock" color="total" value={fmtSoles(valor)} hint="Solo productos con costo" />
         <Stat label="Por reponer" value={porReponer.length} tone={porReponer.some((s) => s.estado === 'agotado') ? 'bad' : porReponer.length ? 'warn' : 'default'}
               hint="En su mínimo o agotados" />
       </div>
@@ -93,7 +93,7 @@ export async function PanelAlmacen({ local }: { local: Local }) {
               <span className="flex items-center justify-between gap-2">
                 <b className="text-sm">{a.nombre}</b><ChevronRight className="size-4 text-subtle transition-transform group-hover:translate-x-0.5" />
               </span>
-              <span className="grid grid-cols-3 gap-2 text-xs text-muted">
+              <span className="flex flex-wrap justify-between gap-x-3 gap-y-2 text-xs whitespace-nowrap text-muted">
                 <span><b className="block text-lg text-ink-900 tabular">{a.conStock}</b>con stock</span>
                 <span><b className={`block text-lg tabular ${a.reponer ? 'text-amber-700' : 'text-ink-900'}`}>{a.reponer}</b>por reponer</span>
                 <span><b className="block text-lg text-ink-900 tabular">{fmtSoles(a.ingresos)}</b>ingresos del mes</span>

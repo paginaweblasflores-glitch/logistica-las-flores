@@ -1,4 +1,4 @@
-import { ChartColumn, ShoppingBasket, Store, TrendingUp } from 'lucide-react'
+import { CalendarDays, ChartColumn, Coins, ShoppingBasket, Store, TrendingUp } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { fmtDate, fmtInt, fmtSoles } from '@/lib/format'
 import { resolverPeriodo } from '@/lib/periodo'
@@ -30,9 +30,9 @@ export default async function ResumenPedidosPage({ searchParams }: { searchParam
       {!productos.length ? <Section title="Sin compras"><EmptyState title="Sin compras en estas fechas" /></Section> : (
         <>
           <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <Stat label="Gasto total" value={fmtSoles(total)} />
-            <Stat label="Promedio por día" value={fmtSoles(total / dias.length)} />
-            <Stat label="Días de compra" value={fmtInt(dias.length)} />
+            <Stat label="Gasto total" color="total" value={fmtSoles(total)} />
+            <Stat label="Promedio por día" icon={Coins} value={fmtSoles(total / dias.length)} />
+            <Stat label="Días de compra" icon={CalendarDays} value={fmtInt(dias.length)} />
             <Stat label="Productos distintos" value={fmtInt(productos.length)} />
           </div>
           <div className="grid gap-5 lg:grid-cols-2">

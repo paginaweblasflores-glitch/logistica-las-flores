@@ -115,10 +115,10 @@ export default async function IngresosPage({ searchParams }: { searchParams: Pro
       </FilterBar>
 
       <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Total ingresado" value={fmtSoles(total)} hint={`${docs} ${docs === 1 ? 'comprobante' : 'comprobantes'} · ${todas.length} productos`} />
+        <Stat label="Total ingresado" color="total" value={fmtSoles(total)} hint={`${docs} ${docs === 1 ? 'comprobante' : 'comprobantes'} · ${todas.length} productos`} />
         <Stat label="Precio distinto a la orden" value={nDif} tone={nDif ? 'warn' : 'default'} hint="La boleta trajo otro precio" />
         <Stat label="Precio subió" value={nSube} tone={nSube ? 'bad' : 'default'} hint={`Más del ${fmtPct(umbral)} vs. compra anterior`} />
-        <Stat label="Ingresos directos" value={docsSinOrden} hint={noCuadra.size ? `${noCuadra.size} comprobante(s) no cuadran` : 'Ingresos directos del almacén'} tone={noCuadra.size ? 'warn' : 'default'} />
+        <Stat label="Ingresos directos" color="ingresos" value={docsSinOrden} hint={noCuadra.size ? `${noCuadra.size} comprobante(s) no cuadran` : 'Ingresos directos del almacén'} tone={noCuadra.size ? 'warn' : 'default'} />
       </div>
 
       <Section title={`Ingresos por mes · ${anio}`} className="mb-5">

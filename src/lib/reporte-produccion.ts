@@ -1,7 +1,7 @@
 import { fmtDate, fmtInt, fmtPct, fmtQty, fmtSoles, MESES_CORTO } from '@/lib/format'
 import type { RangoReporte } from '@/lib/periodo'
 import { red2 } from '@/lib/produccion'
-import type { Bloque, Columna, Fila, Reporte } from '@/lib/reporte'
+import type { Bloque, Columna, Fila, Reporte, Tarjeta } from '@/lib/reporte'
 
 /** El reporte de Producción con el mismo modelo de los demás (pantalla, PDF y Excel). Las cifras las calcula la base (fn_prod_reporte, migración 154). */
 type Carne = { nombre: string; porcion: string | null; inicial: number; ingreso: number; venta: number; otras: number; final: number; venta_ant: number; kilos: number; con_peso: number; hueso: number; grasa: number; merma: number }
@@ -31,7 +31,7 @@ export function reporteProduccion(d: DatosReporteProduccion, antes: Compra[], ra
     const cantidad = cual === 'papa' ? `${fmtQty(suma(suyas, (c) => c.sacos ?? 0))} sacos, ` : ''
     return {
       frase: suyas.length > 0 && `${nombre}: llegaron ${cantidad}${fmtQty(suma(suyas.filter((c) => c.unidad === 'KG'), (c) => c.cantidad))} kilos${total > 0 ? ` por ${fmtSoles(total)}${ant > 0 ? ` (antes ${fmtSoles(ant)})` : ''}` : ''}.${faltan.length ? ` Falta el precio de ${faltan.map((c) => bonito(c.nombre)).join(', ')}${total > 0 ? ', así que el total es menor al real' : ''}.` : ''}`,
-      tarjeta: { titulo: `Compra de ${nombre.toLowerCase()}`, valor: fmtSoles(total), nota: faltan.length ? `Falta el precio de ${plural(faltan.length, 'producto', 'productos')}` : ant > 0 ? `Antes: ${fmtSoles(ant)}` : 'Sin periodo anterior' },
+      tarjeta: { titulo: `Compra de ${nombre.toLowerCase()}`, valor: fmtSoles(total), nota: faltan.length ? `Falta el precio de ${plural(faltan.length, 'producto', 'productos')}` : ant > 0 ? `Antes: ${fmtSoles(ant)}` : 'Sin periodo anterior', color: 'ingresos' as const },
     }
   }
   const papa = gasto('papa', 'Papa'), carne = gasto('carne', 'Carnes')
@@ -55,9 +55,9 @@ export function reporteProduccion(d: DatosReporteProduccion, antes: Compra[], ra
     negativos.length > 0 && `Con saldo negativo (falta registrar un ingreso): ${negativos.map((c) => bonito(c.nombre)).join(', ')}.`,
   ].filter((f): f is string => !!f)
 
-  const tarjetas = [
-    { titulo: 'Cuyes vendidos', valor: fmtQty(cuy?.venta ?? 0), nota: `Ingresaron ${fmtQty(cuy?.ingreso ?? 0)}, quedan ${fmtQty(cuy?.final ?? 0)}` },
-    { titulo: 'Conteos que cuadraron', valor: d.conteos.length ? `${d.conteos.length - mal.length} de ${d.conteos.length}` : '—', nota: d.conteos.length ? `Último: ${fmtDate(d.conteos.at(-1)!.dia)}` : 'Sin conteos' },
+  const tarjetas: Tarjeta[] = [
+    { titulo: 'Cuyes vendidos', color: 'salidas', valor: fmtQty(cuy?.venta ?? 0), nota: `Ingresaron ${fmtQty(cuy?.ingreso ?? 0)}, quedan ${fmtQty(cuy?.final ?? 0)}` },
+    { titulo: 'Conteos que cuadraron', tone: mal.length ? 'warn' : undefined, valor: d.conteos.length ? `${d.conteos.length - mal.length} de ${d.conteos.length}` : '—', nota: d.conteos.length ? `Último: ${fmtDate(d.conteos.at(-1)!.dia)}` : 'Sin conteos' },
     papa.tarjeta,
     carne.tarjeta,
   ]

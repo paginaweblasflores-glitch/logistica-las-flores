@@ -38,7 +38,7 @@ export function VistaReporte({ reporte: r }: { reporte: Reporte }) {
       <Section title="Resumen" className="mb-5">
         <ul className="space-y-2.5 text-sm">{r.resumen.map((f) => <li key={f} className="flex gap-2.5"><span className="mt-2 size-1.5 shrink-0 rounded-full bg-brand-600" />{f}</li>)}</ul>
       </Section>
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{r.tarjetas.map((t) => <Stat key={t.titulo} label={t.titulo} value={t.valor} hint={t.nota} />)}</div>
+      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{r.tarjetas.map((t) => <Stat key={t.titulo} label={t.titulo} value={t.valor} hint={t.nota} color={t.color} tone={t.tone} />)}</div>
       <div className="mb-5 grid grid-cols-1 items-start gap-5 xl:grid-cols-2">{r.bloques.map((b) => <BloqueReporte key={b.id} b={b} />)}</div>
     </>
   )
