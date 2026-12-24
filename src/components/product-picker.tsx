@@ -28,7 +28,8 @@ export type ProductoLite = { id: string; codigo: string; nombre: string; unidad:
 export function ProductPicker({ name, onSelect, defaultValue, placeholder = 'Buscar producto…', tipos, className, autoFocus, almacenId, almacenes, sinStockNo = false, yaEnLista }: {
   /** salidas y traspasos: lo que está en 0 se ve pero no se puede elegir (no hay nada que sacar) */
   sinStockNo?: boolean
-  /** lo que ya se agregó a la tabla: se ve apagado y no se vuelve a elegir */
+  /** lo que ya se agregó a la tabla: se ve apagado y no se vuelve a elegir. Con esto se eligen varios seguidos:
+   *  la lista sigue abierta hasta cerrarla con la X, Escape o un clic fuera */
   yaEnLista?: (p: ProductoLite) => boolean
   /** panel de almacén: busca solo los productos de ESE almacén y muestra su código propio */
   almacenId?: string | null
@@ -49,7 +50,9 @@ export function ProductPicker({ name, onSelect, defaultValue, placeholder = 'Bus
   const listaId = useId()
   const [active, setActive] = useState(0)
   const [fallo, setFallo] = useState(false)   // la búsqueda no respondió: no es lo mismo que «sin coincidencias»
-  const boxRef = useRef<HTMLDivElement>(null)
+  const boxRef = useRef<HTMLDivElement>(null), campoRef = useRef<HTMLInputElement>(null)
+  const varios = !!yaEnLista
+  const [agregados, setAgregados] = useState(0)   // desde que se abrió la lista
 
   // Búsqueda en la base (fn_buscar_productos): sin mayúsculas ni tildes, todas las palabras, primero el código
   // exacto y lo que EMPIEZA con lo escrito. Desde la 1.ª letra; solo vale la respuesta de lo último escrito.
@@ -82,12 +85,21 @@ export function ProductPicker({ name, onSelect, defaultValue, placeholder = 'Bus
     return () => clearTimeout(t)
   }, [term, tipos, almacenId, almacenes, buscarTodo])
 
-  useCerrarFuera(boxRef, open, () => setOpen(false))
+  function cerrar() {
+    setOpen(false)
+    if (varios) { setTerm(''); setResults([]); setBuscarTodo(0); setAgregados(0) }
+  }
+  useCerrarFuera(boxRef, open, cerrar)
 
   // por qué no se puede elegir (vacío: sí se puede)
   const bloqueo = (p: ProductoLite) => (yaEnLista?.(p) ? 'Ya está en la lista' : sinStockNo && !((p.stock ?? 0) > 0) ? 'Sin stock: no se puede sacar' : '')
   function choose(p: ProductoLite) {
     if (bloqueo(p)) return
+    if (onSelect && varios) {
+      onSelect(p); setAgregados((n) => n + 1)
+      campoRef.current?.select()   // lo escrito queda marcado: al escribir otra cosa, se reemplaza
+      return
+    }
     if (onSelect) { onSelect(p); setTerm(''); setResults([]); setOpen(false); setBuscarTodo(0); return }
     setSelected(p); setOpen(false); setTerm('')
   }
@@ -109,11 +121,14 @@ export function ProductPicker({ name, onSelect, defaultValue, placeholder = 'Bus
       {name && <input type="hidden" name={name} value="" />}
       <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" />
       <input
+        ref={campoRef}
         value={term}
         autoFocus={autoFocus}
         onChange={(e) => {
           setTerm(e.target.value)
-          if (!e.target.value.trim()) { setResults([]); setOpen(false) }
+          if (e.target.value.trim()) return
+          if (varios) setBuscarTodo((n) => n + 1)   // al borrar lo escrito vuelve la lista completa
+          else { setResults([]); setOpen(false) }
         }}
         onFocus={() => { if (!term.trim()) setBuscarTodo((n) => n + 1); else if (results.length) setOpen(true) }}
         onClick={() => { if (!term.trim()) setBuscarTodo((n) => n + 1); else if (results.length) setOpen(true) }}
@@ -122,7 +137,7 @@ export function ProductPicker({ name, onSelect, defaultValue, placeholder = 'Bus
           if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, results.length - 1)) }
           if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)) }
           if (e.key === 'Enter') { e.preventDefault(); choose(results[active]) }
-          if (e.key === 'Escape') setOpen(false)
+          if (e.key === 'Escape') cerrar()
         }}
         placeholder={placeholder}
         className="field pl-9"
@@ -132,7 +147,15 @@ export function ProductPicker({ name, onSelect, defaultValue, placeholder = 'Bus
         aria-autocomplete="list"
       />
       {open && results.length > 0 && (
-        <ul id={listaId} role="listbox" className="absolute z-40 mt-1 max-h-72 w-full min-w-72 overflow-auto rounded-lg border border-line bg-white py-1 shadow-xl">
+        <div className="absolute z-40 mt-1 w-full min-w-72 overflow-hidden rounded-lg border border-line bg-white shadow-xl">
+        {varios && (
+          <div className="flex h-10 items-center justify-between border-b border-line bg-sand pl-3 text-sm font-semibold text-leaf-600">
+            <span aria-live="polite">{agregados > 0 && `${agregados} ${agregados === 1 ? 'agregado' : 'agregados'}`}</span>
+            <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={cerrar} title="Cerrar" aria-label="Cerrar la lista"
+                    className="grid size-10 place-items-center text-ink-700 hover:bg-brand-50 hover:text-brand-600"><X className="size-5" /></button>
+          </div>
+        )}
+        <ul id={listaId} role="listbox" className="max-h-72 overflow-auto py-1">
           {results.map((p, i) => (
             <li key={`${p.id}-${p.almacen_id ?? ''}`} role="option" aria-selected={i === active}
                 onMouseDown={(e) => { e.preventDefault(); choose(p) }}
@@ -148,6 +171,7 @@ export function ProductPicker({ name, onSelect, defaultValue, placeholder = 'Bus
             </li>
           ))}
         </ul>
+        </div>
       )}
       {open && (fallo || term.trim().length > 0) && results.length === 0 && (
         <div className="absolute z-40 mt-1 w-full rounded-lg border border-line bg-white px-3 py-3 text-sm text-muted shadow-xl">
