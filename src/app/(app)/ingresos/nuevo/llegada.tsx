@@ -125,7 +125,7 @@ export function LlegadaCompra({ compraId, lineas, almacenId, proveedores, provee
         </table>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <ProductPicker onSelect={agregar} almacenId={almacenId} className="min-w-72 flex-1" placeholder="¿Llegó algo más en la misma boleta? Agréguelo: nombre o código…" />
+        <ProductPicker onSelect={agregar} almacenId={almacenId} yaEnLista={(p) => filas.some((f) => f.producto_id === p.id)} className="min-w-72 flex-1" placeholder="¿Llegó algo más en la misma boleta? Agréguelo: nombre o código…" />
       </div>
       {/* orden estándar: productos → datos de la boleta */}
       <div className="grid gap-4 pt-1 md:grid-cols-4">
