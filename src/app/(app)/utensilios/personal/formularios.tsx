@@ -9,11 +9,8 @@ import { agregarPersonal, editarPersonal, quitarPersonal } from '../actions'
 
 export function AgregarPersonal() {
   return (
-    <ActionForm action={agregarPersonal} resetOnSuccess className="card flex flex-wrap items-end gap-2 p-4">
-      <label className="block min-w-0 flex-1 basis-64">
-        <span className="label">Agregar personal</span>
-        <input name="nombre" required autoComplete="off" placeholder="Apellidos y nombres" className="field uppercase" />
-      </label>
+    <ActionForm action={agregarPersonal} resetOnSuccess className="flex w-[calc(100vw-2rem)] items-center gap-2 sm:w-auto">
+      <input name="nombre" required autoComplete="off" placeholder="Apellidos y nombres" aria-label="Apellidos y nombres de la persona nueva" className="field min-w-0 flex-1 uppercase placeholder:normal-case sm:w-80" />
       <SubmitButton listo={(d) => String(d.get('nombre') ?? '').trim() !== ''}><Plus className="size-4" /> Agregar</SubmitButton>
     </ActionForm>
   )

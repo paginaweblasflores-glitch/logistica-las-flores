@@ -1,16 +1,33 @@
 'use client'
 
 import { useRef, useState, useTransition } from 'react'
-import { Trash2 } from 'lucide-react'
+import { Package, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { nombreUnidad, type ProductoArea } from '@/lib/pedidos'
 import { ConfirmarDialogo } from '@/components/submit-button'
-import { btnClass, Table, Td, Th } from '@/components/ui'
+import { Buscador } from '@/components/buscador'
+import { btnClass, EmptyState, Section, Table, Td, Th } from '@/components/ui'
+import { fmtInt } from '@/lib/format'
+import { contiene } from '@/lib/texto'
+import { useBusqueda } from '@/lib/use-en-direccion'
 import { eliminarProducto } from '../actions'
 import { ModalProducto, type AbrirModal } from './agregar'
 
-/** El catálogo. `editable` (Logística): editar y eliminar; el cambio vale para todas las áreas. */
-export function TablaCatalogo({ productos, todos, editable }: { productos: ProductoArea[]; todos: ProductoArea[]; editable: boolean }) {
+/** El catálogo con su buscador. */
+export function ListaCatalogo({ todos, editable }: { todos: ProductoArea[]; editable: boolean }) {
+  const [q, setQ] = useBusqueda()
+  const productos = todos.filter((p) => contiene(p.nombre, q))
+  return (
+    <Section icon={Package} title="Productos" stats={[{ label: 'Productos', value: fmtInt(productos.length) }]} bodyClassName="p-0"
+      actions={<Buscador valor={q} onChange={setQ} placeholder="Buscar producto" />}>
+      {productos.length ? <TablaCatalogo productos={productos} todos={todos} editable={editable} />
+        : <EmptyState title={todos.length ? 'Sin coincidencias' : 'Sin productos'} />}
+    </Section>
+  )
+}
+
+/** `editable` (Logística): editar y eliminar; el cambio vale para todas las áreas. */
+function TablaCatalogo({ productos, todos, editable }: { productos: ProductoArea[]; todos: ProductoArea[]; editable: boolean }) {
   const modal = useRef<AbrirModal>(null)
   const dialogo = useRef<HTMLDialogElement>(null)
   const [quitar, setQuitar] = useState<ProductoArea | null>(null)

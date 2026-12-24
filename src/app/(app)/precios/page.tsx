@@ -1,25 +1,22 @@
 import Link from 'next/link'
-import { TrendingUp, ListOrdered, CalendarDays } from 'lucide-react'
+import { TrendingUp, CalendarDays } from 'lucide-react'
 import { getAmbito, getLocales } from '@/lib/session'
 import { createClient } from '@/lib/supabase/server'
-import { getCategorias } from '@/lib/queries'
 import { fmtDate, fmtPct, fmtSoles, MESES } from '@/lib/format'
 import { sp } from '@/lib/utils'
-import { paginar } from '@/lib/paginacion'
-import { PageHeader, Section, Table, Th, Td, FilterBar, FilterField, Pagination, EmptyState, Badge, Stat, LocalBadge } from '@/components/ui'
+import { PageHeader, Section, Table, Th, Td, FilterBar, FilterField, EmptyState, Badge, Stat, LocalBadge } from '@/components/ui'
 import { ProductPicker, type ProductoLite } from '@/components/product-picker'
 import { Lines, Bars } from '@/components/charts'
 import { ExportButton } from '@/components/export-button'
 import { PagedTable } from '@/components/pager'
-import { Select } from '@/components/select'
+import { ListaPrecios, type PrecioProducto } from './lista'
 
 export const metadata = { title: 'Trazabilidad de precios' }
 
 export default async function PreciosPage({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const params = await searchParams
   const [supabase, { local }, locales] = await Promise.all([createClient(), getAmbito(), getLocales()])
-  const producto = sp(params, 'producto'), q = sp(params, 'q'), orden = sp(params, 'orden', 'variacion'), categoria = sp(params, 'categoria')
-  const { from, to } = paginar(params)
+  const producto = sp(params, 'producto')
   const umbralQ = supabase.from('parametro').select('valor').eq('clave', 'umbral_alerta_precio').maybeSingle()
 
   if (producto) {
@@ -51,10 +48,12 @@ export default async function PreciosPage({ searchParams }: { searchParams: Prom
     const p = prod as unknown as (ProductoLite & { unidad: { codigo: string } }) | null
     const picker = p ? { ...p, unidad: p.unidad.codigo } : null
     const serie = rows.map((r) => ({ fecha: fmtDate(r.fecha).slice(0, 5), precio: Number(r.precio) }))
+    // la búsqueda con la que se vio la lista: se vuelve a ella tal como estaba
+    const deLista = (['q', 'orden', 'categoria'] as const).flatMap((k) => (k in params ? [params[k]].flat().map((v) => [k, v]) : []))
     return (
       <>
-        <PageHeader title={p?.nombre ?? 'Producto'} back={{ href: '/precios', label: 'Trazabilidad de precios' }} description={`Evolución del precio de compra por ${p?.unidad.codigo ?? 'unidad'}`} />
-        <FilterBar><FilterField label="Cambiar producto" className="min-w-80"><ProductPicker name="producto" defaultValue={picker} /></FilterField></FilterBar>
+        <PageHeader title={p?.nombre ?? 'Producto'} back={{ href: deLista.length ? `/precios?${new URLSearchParams(deLista)}` : '/precios', label: 'Trazabilidad de precios' }} description={`Evolución del precio de compra por ${p?.unidad.codigo ?? 'unidad'}`} />
+        <FilterBar>{deLista.map(([k, v]) => <input key={k + v} type="hidden" name={k} value={v} />)}<FilterField label="Cambiar producto" className="min-w-80"><ProductPicker name="producto" defaultValue={picker} /></FilterField></FilterBar>
         <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-5">
           <Stat label="Precio actual" color="total" value={fmtSoles(est?.precio_actual)} hint={`Última compra ${fmtDate(est?.ultima_compra)}`} />
           <Stat label="Mínimo" icon={null} value={fmtSoles(est?.precio_min)} tone="good" />
@@ -66,7 +65,7 @@ export default async function PreciosPage({ searchParams }: { searchParams: Prom
           stats={masBarato && masCaro && delAnio.length > 1 ? [{ label: 'Más barato', value: `${MESES[masBarato.mes - 1]} (${fmtSoles(masBarato.promedio)})` },
             { label: 'Más caro', value: `${MESES[masCaro.mes - 1]} (${fmtSoles(masCaro.promedio)})` }] : []}
           actions={anios.length > 1 ? <span className="flex gap-2 text-xs font-semibold">{anios.map((a) => (
-            <Link key={a} href={`?producto=${producto}&anio=${a}`} className={a === anio ? 'text-ink-900' : 'text-brand-600'}>{a}</Link>))}</span> : undefined}>
+            <Link key={a} href={`?${new URLSearchParams([['producto', producto], ['anio', String(a)], ...deLista])}`} className={a === anio ? 'text-ink-900' : 'text-brand-600'}>{a}</Link>))}</span> : undefined}>
           {delAnio.length ? (
             <>
               <Bars data={barras} x="mes" series={[{ key: 'precio', name: 'Precio promedio' }]} height={220} />
@@ -107,48 +106,26 @@ export default async function PreciosPage({ searchParams }: { searchParams: Prom
     )
   }
 
-  let query = supabase.from('v_precio_estadistica').select('*', { count: 'exact' })
-  if (q) query = query.ilike('producto', `%${q}%`)
-  if (categoria) query = query.eq('categoria', categoria)   // la misma categoría que en el Catálogo
-  query = orden === 'variacion' ? query.order('variacion_pct', { ascending: false, nullsFirst: false })
-        : orden === 'reciente' ? query.order('ultima_compra', { ascending: false }) : query.order('producto')
-  const [{ data, count }, { data: umbralRow }, categorias] = await Promise.all([query.range(from, to), umbralQ, getCategorias()])
-  const umbral = Number(umbralRow?.valor ?? 0.1)
-  type E = { producto_id: string; codigo: string; producto: string; unidad: string; categoria: string | null; compras: number; precio_min: number; precio_max: number
-    precio_promedio: number; precio_actual: number; precio_inicial: number; ultima_compra: string; variacion_pct: number | null }
-
+  const [precios, { data: umbralRow }] = await Promise.all([todosLosPrecios(supabase), umbralQ])
   return (
     <>
       <PageHeader title="Trazabilidad de precios"
         actions={<ExportButton filename="lista_precios" table="v_precio_estadistica" order="producto"
           columns={{ codigo: 'Código', producto: 'Producto', categoria: 'Categoría', unidad: 'Unidad', precio_actual: 'Precio vigente', precio_min: 'Mínimo', precio_max: 'Máximo', precio_promedio: 'Promedio', variacion_pct: 'Variación %', compras: 'N° compras', ultima_compra: 'Última compra' }} />} />
-      <FilterBar>
-        <FilterField label="Buscar producto" className="min-w-64"><input name="q" defaultValue={q} className="field" /></FilterField>
-        <FilterField label="Categoría" className="min-w-56"><Select name="categoria" options={categorias.map((c) => ({ id: c.nombre, nombre: c.nombre }))} defaultValue={categoria} placeholder="Todas" /></FilterField>
-        <FilterField label="Ordenar por"><Select name="orden" defaultValue={orden} required options={[{ id: 'variacion', nombre: 'Mayor variación' }, { id: 'reciente', nombre: 'Compra más reciente' }, { id: 'nombre', nombre: 'Nombre' }]} /></FilterField>
-      </FilterBar>
-      <Section icon={ListOrdered} title="Lista general de precios" bodyClassName="p-0"
-        stats={[{ label: 'Productos', value: count ?? 0 },
-          // en rojo los que subieron más que el umbral (se cambia en Configuración)
-          { label: 'Alerta desde', value: <span title="Se resaltan en rojo los productos cuyo precio subió más que este porcentaje. Se cambia en Configuración.">{fmtPct(umbral)}</span> }]}>
-        {data?.length ? (
-          <>
-            <Table>
-              <thead><tr><Th>Producto</Th><Th right>Vigente</Th><Th right>Mín.</Th><Th right>Máx.</Th><Th right>Promedio</Th><Th right>Variación</Th><Th right>Compras</Th><Th>Última</Th></tr></thead>
-              <tbody>{(data as E[]).map((e) => (
-                <tr key={e.producto_id} className="hover:bg-canvas/60">
-                  <Td><Link href={`?producto=${e.producto_id}`} className="font-medium hover:text-brand-600">{e.producto}</Link><span className="block text-xs text-muted">{e.codigo} · {e.categoria ?? 'Sin categoría'}</span></Td>
-                  <Td right className="font-semibold">{fmtSoles(e.precio_actual)}<span className="text-xs font-normal text-muted"> /{e.unidad}</span></Td>
-                  <Td right className="text-muted">{fmtSoles(e.precio_min)}</Td><Td right className="text-muted">{fmtSoles(e.precio_max)}</Td><Td right>{fmtSoles(e.precio_promedio)}</Td>
-                  <Td right>{e.variacion_pct === null ? '—' : <Badge tone={e.variacion_pct > umbral ? 'red' : e.variacion_pct > 0 ? 'amber' : 'green'}>{e.variacion_pct > 0 ? '▲' : '▼'} {fmtPct(Math.abs(e.variacion_pct))}</Badge>}</Td>
-                  <Td right>{e.compras}</Td><Td className="text-xs tabular">{fmtDate(e.ultima_compra)}</Td>
-                </tr>
-              ))}</tbody>
-            </Table>
-            <Pagination total={count ?? 0} />
-          </>
-        ) : <EmptyState title="Aún no hay precios" description="Los precios se registran al recibir compras." />}
-      </Section>
+      <ListaPrecios precios={precios} umbral={Number(umbralRow?.valor ?? 0.1)} />
     </>
   )
+}
+
+/** La lista completa: se busca y se ordena en la pantalla. La base entrega hasta 1 000 filas por consulta. */
+async function todosLosPrecios(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const filas: PrecioProducto[] = []
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await supabase.from('v_precio_estadistica')
+      .select('producto_id, codigo, producto, unidad, categoria, compras, precio_min, precio_max, precio_promedio, precio_actual, ultima_compra, variacion_pct')
+      .order('producto').order('producto_id').range(desde, desde + 999)
+    if (error) throw error
+    filas.push(...(data as PrecioProducto[]))
+    if (data.length < 1000) return filas
+  }
 }

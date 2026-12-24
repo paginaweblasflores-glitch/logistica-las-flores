@@ -47,7 +47,8 @@ export function Section({ icon: Icon, title, stats, actions, children, className
             ))}
           </dl>
         )}
-        {actions && <div className={cn('no-print flex items-center gap-2', !stats?.length && 'ml-auto')}>{actions}</div>}
+        {/* con un buscador, en el celular ocupan toda la fila */}
+        {actions && <div className={cn('no-print flex flex-wrap items-center gap-2 max-sm:has-[[data-buscador]]:w-full', !stats?.length && 'ml-auto')}>{actions}</div>}
       </header>
       <div className={cn('p-5', bodyClassName)}>{children}</div>
     </section>

@@ -2,27 +2,34 @@
 
 import { memo, useCallback, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
-import { LoaderCircle, Trash2 } from 'lucide-react'
+import { LoaderCircle, Plus, Trash2, UtensilsCrossed } from 'lucide-react'
 import { toast } from 'sonner'
 import { ProductoFoto } from '@/components/producto-foto'
-import { btnClass } from '@/components/ui'
+import { Buscador } from '@/components/buscador'
+import { btnClass, EmptyState, LinkButton, Section } from '@/components/ui'
 import { ConfirmarDialogo } from '@/components/submit-button'
 import { fmtDate, fmtInt, fmtSoles } from '@/lib/format'
+import { contiene } from '@/lib/texto'
+import { useBusqueda } from '@/lib/use-en-direccion'
+import { cn } from '@/lib/utils'
 import { darDeBajaEnLista, guardarCantidadEnLista, guardarPrecioEnLista } from './actions'
 
 export type UtensilioLista = { id: string; nombre: string; especificacion: string | null; marca: string | null; ubicacion: string | null
   foto: string | null; costo: number | null; stock: number; contado_at: string | null }
 
-const COLUMNAS = 'md:grid-cols-[minmax(9rem,1.3fr)_minmax(7rem,1fr)_7rem_10.5rem_9rem_5.5rem]'
+const COLUMNAS = 'md:grid-cols-[minmax(9rem,1.3fr)_minmax(7rem,1fr)_7rem_10.5rem_10rem_5.5rem]'
 
 /**
  * Lista de utensilios del área. Una sola lista para computadora y celular (antes se dibujaba dos veces), y cada
  * guardado responde al instante: solo cambia la fila, sin volver a cargar la página.
  */
-export function ListaUtensilios({ lista, precioEditable }: { lista: UtensilioLista[]; precioEditable: boolean }) {
+export function ListaUtensilios({ titulo, lista: todos, precioEditable, agregar }: { titulo: string; lista: UtensilioLista[]; precioEditable: boolean; agregar: string }) {
+  const [q, setQ] = useBusqueda()
   const [quitados, setQuitados] = useState<Set<string>>(new Set())
   const [baja, setBaja] = useState<UtensilioLista | null>(null)
   const [quitando, empezar] = useTransition()
+  const lista = todos.filter((u) => !quitados.has(u.id))
+  const buscados = new Set(lista.filter((u) => contiene(u.nombre, q)).map((u) => u.id))
   const dialogo = useRef<HTMLDialogElement>(null)
   // el mismo modal de confirmar de todo el sistema
   const pedirBaja = useCallback((u: UtensilioLista) => { setBaja(u); dialogo.current?.showModal() }, [])
@@ -41,27 +48,32 @@ export function ListaUtensilios({ lista, precioEditable }: { lista: UtensilioLis
   }
 
   return (
-    <>
+    <Section icon={UtensilsCrossed} title={titulo} bodyClassName="p-0"
+      stats={[{ label: 'Utensilios', value: fmtInt(buscados.size) }, { label: 'Sin cantidad', value: fmtInt(lista.filter((u) => buscados.has(u.id) && !u.contado_at).length) }]}
+      actions={<Buscador valor={q} onChange={setQ} placeholder="Buscar utensilio" />}>
       <div className={`hidden gap-3 border-b border-line bg-sand px-4 py-2 text-xs font-semibold text-muted md:grid ${COLUMNAS}`}>
         <span>Utensilio</span><span>Especificación</span><span>Ubicación</span><span className="text-right">Cantidad</span>
         <span className="text-right">Precio</span><span />
       </div>
       <ul className="divide-y divide-line">
-        {lista.filter((u) => !quitados.has(u.id)).map((u) => (
+        {lista.map((u) => (
+          // lo que no coincide solo se oculta: así no se pierde un precio a medio escribir ni lo recién guardado
           // la clave lleva los datos: si cambian en el servidor (p. ej. desde «Editar»), la fila toma los nuevos
-          <Fila key={`${u.id}|${u.stock}|${u.contado_at}|${u.costo}|${u.nombre}|${u.especificacion}|${u.marca}|${u.ubicacion}|${u.foto}`} inicial={u} precioEditable={precioEditable} pedirBaja={pedirBaja} />
+          <Fila key={`${u.id}|${u.stock}|${u.contado_at}|${u.costo}|${u.nombre}|${u.especificacion}|${u.marca}|${u.ubicacion}|${u.foto}`} inicial={u} precioEditable={precioEditable} pedirBaja={pedirBaja} oculta={!buscados.has(u.id)} />
         ))}
       </ul>
+      {!buscados.size && (lista.length ? <EmptyState title="Ningún utensilio con ese nombre" />
+        : <EmptyState title="Sin utensilios" action={<LinkButton href={agregar}><Plus className="size-4" /> Agregar utensilio</LinkButton>} />)}
 
       <ConfirmarDialogo ref={dialogo} peligro ocupado={quitando} onAceptar={confirmarBaja} aceptarTexto="Dar de baja"
         mensaje={`¿Dar de baja «${baja?.nombre ?? ''}»?\nDeja de salir en la lista y el conteo. Sus roturas ya registradas se conservan.`} />
-    </>
+    </Section>
   )
 }
 
 /** Una fila. Memo: al guardar en otra fila, esta no se vuelve a dibujar. */
-const Fila = memo(function Fila({ inicial, precioEditable, pedirBaja }: {
-  inicial: UtensilioLista; precioEditable: boolean; pedirBaja: (u: UtensilioLista) => void
+const Fila = memo(function Fila({ inicial, precioEditable, pedirBaja, oculta }: {
+  inicial: UtensilioLista; precioEditable: boolean; pedirBaja: (u: UtensilioLista) => void; oculta: boolean
 }) {
   const [u, setU] = useState(inicial)
   const [cant, setCant] = useState('')
@@ -93,7 +105,7 @@ const Fila = memo(function Fila({ inicial, precioEditable, pedirBaja }: {
   }
 
   return (
-    <li className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 ${COLUMNAS}`}>
+    <li className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3', COLUMNAS, oculta && 'hidden')}>
       <span className="col-span-2 flex min-w-0 items-center gap-3 md:col-span-1">
         <ProductoFoto src={u.foto} alt={u.nombre} size="md" />
         <span className="min-w-0">
