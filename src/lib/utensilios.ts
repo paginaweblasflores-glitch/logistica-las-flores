@@ -36,3 +36,6 @@ export function primerDiaAbierto(hoy = hoyLima()) {
   ayer.setUTCDate(ayer.getUTCDate() - 1)
   return `${ayer.toISOString().slice(0, 7)}-01`
 }
+
+/** Parte de lo que faltó en un conteo: rotura (con responsables y descuento) u otro motivo (sin descuento). */
+export type ParteFaltante = { cantidad: number; motivo: 'rotura' | 'otro' | null; explicacion: string | null; responsables: string[] }

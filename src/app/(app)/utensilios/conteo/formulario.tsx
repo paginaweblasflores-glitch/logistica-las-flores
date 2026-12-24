@@ -13,24 +13,36 @@ import { guardarConteo } from '../actions'
 
 type U = { id: string; nombre: string; especificacion: string | null; marca: string | null; ubicacion: string | null
   foto: string | null; stock: number; contado_at: string | null; costo: number | null }
-export type Fila = { contado: string; motivo: '' | 'rotura' | 'otro'; explicacion: string; responsables: string[] }
+/** cantidad null: todo lo que queda por explicar */
+export type Parte = { cantidad: string | null; motivo: '' | 'rotura' | 'otro'; explicacion: string; responsables: string[] }
+export type Fila = { contado: string; partes: Parte[] }
 
 /** sin tildes ni mayúsculas, para buscar */
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-const VACIA: Fila = { contado: '', motivo: '', explicacion: '', responsables: [] }
+const VACIA: Fila = { contado: '', partes: [] }
+const PARTE: Parte = { cantidad: null, motivo: '', explicacion: '', responsables: [] }
 
 /** Faltante (lo que no apareció) de una fila: solo si ya tenía cantidad y se contó menos. */
 const faltante = (u: U, f: Fila) => (u.contado_at && f.contado.trim() !== '' ? Math.max(u.stock - Number(f.contado), 0) : 0)
-const explicada = (u: U, f: Fila) => {
-  if (!faltante(u, f)) return true
-  if (f.motivo === 'rotura') return f.responsables.length > 0
-  if (f.motivo === 'otro') return f.explicacion.trim() !== ''
-  return false
+/** Reparte lo que falta entre las partes escritas; si aún queda algo, abre sola otra parte para eso. */
+function repartir(falta: number, partes: Parte[]) {
+  const lineas: (Parte & { n: number })[] = []
+  let queda = falta
+  for (const p of [...partes, PARTE]) {
+    if (!queda) break
+    const n = p.cantidad === null ? queda : Math.min(Math.max(Math.trunc(Number(p.cantidad) || 0), 0), queda)
+    lineas.push({ ...p, n })
+    queda -= n
+  }
+  return lineas
 }
+const parteLista = (p: Parte & { n: number }) => p.n > 0 && (p.motivo === 'rotura' ? p.responsables.length > 0 : p.motivo === 'otro' && p.explicacion.trim() !== '')
+const explicada = (u: U, f: Fila) => repartir(faltante(u, f), f.partes).every(parteLista)
 
 /**
  * Conteo del área: precio, stock, lo contado y la diferencia. Si falta algo, se explica: «Rotura» (con el o los
- * responsables: el descuento sale solo) u «Otro motivo» (se escribe). Lo que se deja en blanco no cambia.
+ * responsables: el descuento sale solo) u «Otro motivo» (se escribe). Si faltan varios, se reparten por cantidad:
+ * 1 roto y 1 retirado. Lo que se deja en blanco no cambia.
  */
 export function FormConteo({ area, lista, personal, guardado, observacion }: {
   area: string; lista: U[]; personal: string[]; guardado: Record<string, Fila>; observacion: string
@@ -48,7 +60,7 @@ export function FormConteo({ area, lista, personal, guardado, observacion }: {
   const pendientes = escritos.filter((u) => !explicada(u, fila(u.id))).length
   const items = escritos.map((u) => {
     const f = fila(u.id)
-    return { id: u.id, contado: Number(f.contado), ...(faltante(u, f) ? { motivo: f.motivo, explicacion: f.explicacion, responsables: f.responsables } : {}) }
+    return { id: u.id, contado: Number(f.contado), partes: repartir(faltante(u, f), f.partes).filter((p) => p.n > 0).map((p) => ({ cantidad: p.n, motivo: p.motivo || null, explicacion: p.explicacion, responsables: p.responsables })) }
   })
 
   return (
@@ -93,7 +105,9 @@ const FilaConteo = memo(function FilaConteo({ u, f, oculto, cambiar, opciones }:
 }) {
   const dif = u.contado_at && f.contado.trim() !== '' ? Number(f.contado) - u.stock : 0
   const falta = faltante(u, f)
-  const total = u.costo != null ? falta * u.costo : null
+  const lineas = repartir(falta, f.partes)
+  const cambiarParte = (i: number, cambio: Partial<Parte>) =>
+    cambiar(u.id, { partes: Array.from({ length: Math.max(f.partes.length, i + 1) }, (_, k) => ({ ...(f.partes[k] ?? PARTE), ...(k === i ? cambio : {}) })) })
   return (
     // los ocultos por la búsqueda siguen en la lista: no se pierde lo ya escrito
     <li className={cn('px-4 py-3', oculto && 'hidden')}>
@@ -123,49 +137,67 @@ const FilaConteo = memo(function FilaConteo({ u, f, oculto, cambiar, opciones }:
 
       {falta > 0 && (
         <div className="mt-3 rounded-xl border border-brand-200 bg-brand-50/50 p-3 md:ml-15">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-brand-700">Faltan {falta}:</span>
-            {([['rotura', 'Rotura'], ['otro', 'Otro motivo']] as const).map(([v, t]) => (
-              <button key={v} type="button" onClick={() => cambiar(u.id, { motivo: v })}
-                      className={cn('rounded-full border px-3 py-1.5 text-sm font-semibold',
-                        f.motivo === v ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-white text-ink-700')}>
-                {t}
-              </button>
-            ))}
-          </div>
-          {f.motivo === 'rotura' && (
-            <div className="mt-3">
-              <div className="max-w-md">
-                <Combobox key={f.responsables.length} value="" placeholder="Busque al responsable (uno o varios)"
-                  onChange={(n) => n && !f.responsables.includes(n) && cambiar(u.id, { responsables: [...f.responsables, n] })}
-                  options={opciones.filter((o) => !f.responsables.includes(o.id))} ariaLabel={`Responsables de ${u.nombre}`} />
-              </div>
-              {f.responsables.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {f.responsables.map((n) => (
-                    <button key={n} type="button" title="Quitar" onClick={() => cambiar(u.id, { responsables: f.responsables.filter((x) => x !== n) })}
-                            className="rounded-full border border-brand-600 bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white">
-                      {n}<X className="ml-1 inline size-3.5" />
-                    </button>
-                  ))}
-                </div>
-              )}
-              {f.responsables.length > 0 && (
-                <p className="mt-2 text-sm text-ink-700">
-                  {total === null ? 'Sin precio: el descuento se calcula cuando Logística lo ponga.'
-                    : f.responsables.length > 1
-                      ? <>Descuento {fmtSoles(total)} entre {f.responsables.length}: <b>{fmtSoles(Math.round((total / f.responsables.length) * 100) / 100)} cada uno</b></>
-                      : <>Descuento: <b>{fmtSoles(total)}</b></>}
-                </p>
-              )}
-            </div>
-          )}
-          {f.motivo === 'otro' && (
-            <input value={f.explicacion} onChange={(e) => cambiar(u.id, { explicacion: e.target.value })} placeholder="Escriba el motivo"
-                   aria-label={`Motivo del faltante de ${u.nombre}`} className="field mt-3 max-w-md" />
-          )}
+          <p className="text-sm font-semibold text-brand-700">{falta === 1 ? 'Falta 1' : `Faltan ${falta}`}</p>
+          {lineas.map((p, i) => (
+            <ParteDelFaltante key={i} p={p} repartible={falta > 1 && (lineas.length > 1 || p.motivo !== '')} nombre={u.nombre} costo={u.costo} opciones={opciones} cambiar={(c) => cambiarParte(i, c)} />
+          ))}
         </div>
       )}
     </li>
   )
 })
+
+/** Cuántos de los que faltan, por qué motivo y, si es rotura, quién responde. */
+function ParteDelFaltante({ p, repartible, nombre, costo, opciones, cambiar }: {
+  p: Parte & { n: number }; repartible: boolean; nombre: string; costo: number | null; opciones: Opcion[]; cambiar: (cambio: Partial<Parte>) => void
+}) {
+  const total = costo !== null ? p.n * costo : null
+  return (
+    <div className="mt-2 border-t border-brand-200 pt-2 first-of-type:border-0 first-of-type:pt-0">
+      <div className="flex flex-wrap items-center gap-2">
+        {repartible && (
+          <input type="number" inputMode="numeric" min="1" step="1" value={p.cantidad === '' ? '' : p.n} onFocus={(e) => e.target.select()}
+                 onChange={(e) => cambiar({ cantidad: e.target.value })} aria-label={`Cuántos ${nombre} con este motivo`} className="field h-10 w-18 text-right text-base font-semibold" />
+        )}
+        {([['rotura', 'Rotura'], ['otro', 'Otro motivo']] as const).map(([v, t]) => (
+          <button key={v} type="button" onClick={() => cambiar({ motivo: v })}
+                  className={cn('rounded-full border px-3 py-1.5 text-sm font-semibold',
+                    p.motivo === v ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-white text-ink-700')}>
+            {t}
+          </button>
+        ))}
+      </div>
+      {p.motivo === 'rotura' && (
+        <div className="mt-3">
+          <div className="max-w-md">
+            <Combobox key={p.responsables.length} value="" placeholder="Busque al responsable (uno o varios)"
+              onChange={(n) => n && !p.responsables.includes(n) && cambiar({ responsables: [...p.responsables, n] })}
+              options={opciones.filter((o) => !p.responsables.includes(o.id))} ariaLabel={`Responsables de ${nombre}`} />
+          </div>
+          {p.responsables.length > 0 && (
+            <>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {p.responsables.map((n) => (
+                  <button key={n} type="button" title="Quitar" onClick={() => cambiar({ responsables: p.responsables.filter((x) => x !== n) })}
+                          className="rounded-full border border-brand-600 bg-brand-600 px-3 py-1.5 text-sm font-semibold text-white">
+                    {n}<X className="ml-1 inline size-3.5" />
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-sm text-ink-700">
+                {total === null ? 'Sin precio: el descuento se calcula cuando Logística lo ponga.'
+                  : p.responsables.length > 1
+                    ? <>Descuento {fmtSoles(total)} entre {p.responsables.length}: <b>{fmtSoles(Math.round((total / p.responsables.length) * 100) / 100)} cada uno</b></>
+                    : <>Descuento: <b>{fmtSoles(total)}</b></>}
+              </p>
+            </>
+          )}
+        </div>
+      )}
+      {p.motivo === 'otro' && (
+        <input value={p.explicacion} onChange={(e) => cambiar({ explicacion: e.target.value })} placeholder="Escriba el motivo"
+               aria-label={`Motivo del faltante de ${nombre}`} className="field mt-3 max-w-md" />
+      )}
+    </div>
+  )
+}

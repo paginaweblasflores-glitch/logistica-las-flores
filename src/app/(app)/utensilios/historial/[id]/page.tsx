@@ -3,12 +3,13 @@ import { ClipboardCheck } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getPanel } from '@/lib/session'
 import { fmtDate, fmtInt, fmtSoles } from '@/lib/format'
+import type { ParteFaltante } from '@/lib/utensilios'
 import { PageHeader, Section, Table, Th, Td, Badge, LinkButton, Note } from '@/components/ui'
 import { PrintButton } from '@/components/print-button'
 
 export const metadata = { title: 'Conteo de utensilios' }
 
-type D = { utensilio_id: string; anterior: number; contado: number; motivo: string | null; explicacion: string | null; responsables: string[] | null
+type D = { utensilio_id: string; anterior: number; contado: number; partes: ParteFaltante[]
   utensilio: { nombre: string; especificacion: string | null } }
 type C = { id: string; numero: number; fecha: string; terminado_at: string | null; estado: string; observacion: string | null
   area: { nombre: string }; detalle: D[]; roturas: { utensilio_id: string; total: number; anulada: boolean }[] }
@@ -21,7 +22,7 @@ export default async function ConteoDetallePage({ params }: { params: Promise<{ 
     getPanel(),
     supabase.from('utensilio_conteo')
       .select(`id, numero, fecha, terminado_at, estado, observacion, area:area_id(nombre),
-        detalle:utensilio_conteo_detalle(utensilio_id, anterior, contado, motivo, explicacion, responsables, utensilio:utensilio_id(nombre, especificacion)),
+        detalle:utensilio_conteo_detalle(utensilio_id, anterior, contado, partes, utensilio:utensilio_id(nombre, especificacion)),
         roturas:utensilio_rotura(utensilio_id, total, anulada)`)
       .eq('id', id).eq('tipo', 'conteo').maybeSingle(),
   ])
@@ -63,8 +64,12 @@ export default async function ConteoDetallePage({ params }: { params: Promise<{ 
                   <Td right className="font-bold">{fmtInt(d.contado)}</Td>
                   <Td right className={dif < 0 ? 'font-bold text-brand-700' : dif > 0 ? 'font-bold text-leaf-600' : 'text-muted'}>{dif > 0 ? `+${dif}` : dif || '—'}</Td>
                   <Td className="max-w-80 text-xs">
-                    {d.motivo === 'rotura' ? <><Badge tone="amber">Rotura</Badge> {(d.responsables ?? []).join(', ')}</>
-                      : d.motivo === 'otro' ? <><Badge>Otro</Badge> {d.explicacion}</> : ''}
+                    {d.partes.map((p, i) => (
+                      <span key={i} className={i ? 'mt-1.5 block' : 'block'}>
+                        {d.partes.length > 1 && <b className="mr-1 text-sm tabular">{p.cantidad}</b>}
+                        {p.motivo === 'rotura' ? <><Badge tone="amber">Rotura</Badge> {p.responsables.join(', ')}</> : p.motivo === 'otro' ? <><Badge>Otro</Badge> {p.explicacion}</> : null}
+                      </span>
+                    ))}
                   </Td>
                   <Td right>{desc ? fmtSoles(desc) : ''}</Td>
                 </tr>

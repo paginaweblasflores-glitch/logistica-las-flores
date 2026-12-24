@@ -1,7 +1,7 @@
-import { BadgeMinus, GlassWater } from 'lucide-react'
+import { BadgeMinus, GlassWater, PackageMinus } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { fmtDate, fmtInt, fmtSoles, hoyLima, MESES } from '@/lib/format'
-import { mesAbierto, mesSiguiente, nombreMes } from '@/lib/utensilios'
+import { mesAbierto, mesSiguiente, nombreMes, type ParteFaltante } from '@/lib/utensilios'
 import { sp } from '@/lib/utils'
 import { PageHeader, Section, Table, Th, Td, Badge, EmptyState, FilterBar, FilterField, Note } from '@/components/ui'
 import { ActionForm } from '@/components/action-form'
@@ -16,6 +16,7 @@ export const metadata = { title: 'Reporte de utensilios' }
 type D = { rotura_id: string; area: string; colaborador_id: string; colaborador: string; monto: number; involucrados: number }
 type R = { id: string; fecha: string; cantidad: number; costo: number | null; total: number; reconocida: boolean; observacion: string | null
   foto: string | null; area: { nombre: string }; utensilio: { nombre: string } }
+type O = { utensilio_id: string; partes: ParteFaltante[]; utensilio: { nombre: string }; conteo: { id: string; terminado_at: string; area: { nombre: string } } }
 type S = { id: string; nombre: string; especificacion: string | null; stock: number; contado_at: string | null; costo: number | null; area: { nombre: string; orden: number } }
 
 /**
@@ -34,13 +35,18 @@ export default async function ReporteUtensiliosPage({ searchParams }: { searchPa
   let rq = supabase.from('utensilio_rotura').select('id, fecha, cantidad, costo, total, reconocida, observacion, foto, area:area_id(nombre), utensilio:utensilio_id(nombre)')
     .eq('anulada', false).gte('fecha', ini).lt('fecha', fin)
   let sq = supabase.from('utensilio').select('id, nombre, especificacion, stock, contado_at, costo, area:area_id(nombre, orden)').eq('activo', true)
-  if (area) { dq = dq.eq('area_id', area.id); rq = rq.eq('area_id', area.id); sq = sq.eq('area_id', area.id) }
-  const [{ data: ds, error: e1 }, { data: rs, error: e2 }, { data: ss, error: e3 }] = await Promise.all([
-    dq, rq.order('fecha', { ascending: false }).order('created_at', { ascending: false }), sq.order('nombre').limit(3000),
+  // lo que faltó por otro motivo (se retiró, se gastó…): se anota, no se descuenta
+  let oq = supabase.from('utensilio_conteo_detalle').select('utensilio_id, partes, utensilio:utensilio_id(nombre), conteo:conteo_id!inner(id, terminado_at, area:area_id(nombre))')
+    .contains('partes', JSON.stringify([{ motivo: 'otro' }])).eq('conteo.estado', 'terminado').gte('conteo.terminado_at', `${ini}T00:00:00-05:00`).lt('conteo.terminado_at', `${fin}T00:00:00-05:00`)
+  if (area) { oq = oq.eq('conteo.area_id', area.id); dq = dq.eq('area_id', area.id); rq = rq.eq('area_id', area.id); sq = sq.eq('area_id', area.id) }
+  const [{ data: ds, error: e1 }, { data: rs, error: e2 }, { data: ss, error: e3 }, { data: os, error: e4 }] = await Promise.all([
+    dq, rq.order('fecha', { ascending: false }).order('created_at', { ascending: false }), sq.order('nombre').limit(3000), oq,
   ])
-  if (e1 || e2 || e3) throw e1 ?? e2 ?? e3
+  if (e1 || e2 || e3 || e4) throw e1 ?? e2 ?? e3 ?? e4
   const desc = (ds ?? []) as D[]
   const roturas = (rs ?? []) as unknown as R[]
+  const otros = ((os ?? []) as unknown as O[]).sort((a, b) => b.conteo.terminado_at.localeCompare(a.conteo.terminado_at))
+    .flatMap((o) => o.partes.filter((p) => p.motivo === 'otro').map((p, i) => ({ id: `${o.conteo.id}${o.utensilio_id}${i}`, fecha: o.conteo.terminado_at, area: o.conteo.area.nombre, utensilio: o.utensilio.nombre, cantidad: p.cantidad, motivo: p.explicacion })))
   const stock = ((ss ?? []) as unknown as S[]).sort((a, b) => a.area.orden - b.area.orden || a.nombre.localeCompare(b.nombre))
 
   // por colaborador (y área): cuántas roturas y cuánto se le descuenta
@@ -74,6 +80,7 @@ export default async function ReporteUtensiliosPage({ searchParams }: { searchPa
               Involucrados: (quienes.get(r.id) ?? []).map((q) => q.colaborador).join(', '),
               'Cada uno (S/)': quienes.get(r.id)?.[0] ? Number(quienes.get(r.id)![0].monto) : null, 'Observación': r.observacion,
             })) },
+            { nombre: 'Sin descuento', filas: otros.map((o) => ({ Fecha: fmtDate(o.fecha), 'Área': o.area, Utensilio: o.utensilio, Cantidad: o.cantidad, Motivo: o.motivo })) },
             { nombre: 'Stock', filas: stock.map((s) => ({ 'Área': s.area.nombre, Utensilio: s.nombre, 'Especificación': s.especificacion,
               Stock: s.contado_at ? s.stock : null, 'Último conteo': s.contado_at ? fmtDate(s.contado_at) : 'Sin contar', 'Costo (S/)': s.costo })) },
           ]} />
@@ -143,6 +150,25 @@ export default async function ReporteUtensiliosPage({ searchParams }: { searchPa
           </Table>
         ) : <EmptyState title="Sin roturas en el mes" />}
       </Section>
+
+      {otros.length > 0 && (
+        <Section icon={PackageMinus} title="Faltantes sin descuento" className="mt-5" bodyClassName="p-0" stats={[{ label: 'Cantidad', value: fmtInt(otros.reduce((s, o) => s + o.cantidad, 0)) }]}>
+          <Table>
+            <thead><tr><Th>Fecha</Th>{!area && <Th>Área</Th>}<Th>Utensilio</Th><Th right>Cant.</Th><Th>Motivo</Th></tr></thead>
+            <tbody>
+              {otros.map((o) => (
+                <tr key={o.id}>
+                  <Td className="tabular">{fmtDate(o.fecha)}</Td>
+                  {!area && <Td className="text-xs">{o.area}</Td>}
+                  <Td className="font-semibold">{o.utensilio}</Td>
+                  <Td right>{fmtInt(o.cantidad)}</Td>
+                  <Td className="max-w-72 text-xs">{o.motivo}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </Section>
+      )}
 
     </>
   )

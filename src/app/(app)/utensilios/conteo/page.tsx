@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { fotoUtensilio } from '@/lib/utensilios'
+import { fotoUtensilio, type ParteFaltante } from '@/lib/utensilios'
 import { PageHeader } from '@/components/ui'
 import { areaElegida } from '../datos'
 import { fmtDate } from '@/lib/format'
@@ -17,14 +17,14 @@ export default async function ConteoPage() {
       .eq('area_id', area.id).eq('activo', true).order('nombre'),
     supabase.from('utensilio_colaborador').select('nombre').eq('activo', true).order('nombre'),
     // el conteo en curso (puede durar días): lo ya guardado
-    supabase.from('utensilio_conteo').select('numero, fecha, observacion, detalle:utensilio_conteo_detalle(utensilio_id, contado, motivo, explicacion, responsables)')
+    supabase.from('utensilio_conteo').select('numero, fecha, observacion, detalle:utensilio_conteo_detalle(utensilio_id, contado, partes)')
       .eq('area_id', area.id).eq('estado', 'abierto').maybeSingle(),
   ])
   if (error || e2 || e3) throw error ?? e2 ?? e3
-  type Det = { utensilio_id: string; contado: number; motivo: string | null; explicacion: string | null; responsables: string[] | null }
+  type Det = { utensilio_id: string; contado: number; partes: ParteFaltante[] }
   const guardado: Record<string, Fila> = {}
   for (const d of (abierto?.detalle ?? []) as Det[]) {
-    guardado[d.utensilio_id] = { contado: String(d.contado), motivo: (d.motivo ?? '') as Fila['motivo'], explicacion: d.explicacion ?? '', responsables: d.responsables ?? [] }
+    guardado[d.utensilio_id] = { contado: String(d.contado), partes: d.partes.map((p, _, todas) => ({ cantidad: todas.length > 1 ? String(p.cantidad) : null, motivo: p.motivo ?? '', explicacion: p.explicacion ?? '', responsables: p.responsables })) }
   }
   const lista = (data ?? []).map((u) => ({ ...u, foto: fotoUtensilio(u.foto) }))
   return (

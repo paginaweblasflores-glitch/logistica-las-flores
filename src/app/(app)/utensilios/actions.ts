@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import type { ParteFaltante } from '@/lib/utensilios'
 import { run, check, type ActionResult } from '@/lib/actions'
 
 const txt = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim()
@@ -66,7 +67,7 @@ export async function quitarPersonal(_: ActionResult, fd: FormData): Promise<Act
  */
 export async function guardarConteo(_: ActionResult, fd: FormData): Promise<ActionResult> {
   return run(async () => {
-    type Item = { id: string; contado: number; motivo?: string; explicacion?: string; responsables?: string[] }
+    type Item = { id: string; contado: number; partes: ParteFaltante[] }
     let items: Item[]
     try { items = JSON.parse(txt(fd, 'items') || '[]') } catch { return { error: 'No se pudo leer el conteo: recargue la página.' } }
     if (items.some((x) => !Number.isInteger(x.contado) || x.contado < 0)) return { error: 'Las cantidades deben ser números enteros (0 o más).' }
