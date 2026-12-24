@@ -1,16 +1,19 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Building2 } from 'lucide-react'
+import { usePathname, useSearchParams } from 'next/navigation'
+import { Building2, Plus } from 'lucide-react'
 import { etiquetaComprobante } from '@/lib/proveedor-tipo'
 import { fmtDate, fmtInt } from '@/lib/format'
+import { contiene } from '@/lib/texto'
 import { cn } from '@/lib/utils'
+import { Buscador } from '@/components/buscador'
 import { FiltroColumna } from '@/components/filtro-columna'
 import { ReportExport } from '@/components/report-export'
-import { Badge, btnClass, EmptyState, PageHeader, Section, Table, Td, Th } from '@/components/ui'
+import { Badge, btnClass, EmptyState, LinkButton, PageHeader, Section, Table, Td, Th } from '@/components/ui'
 
-export type FilaProveedor = { id: string; ruc: string | null; dni: string | null; direccion: string | null; forma_pedido: string | null; razon_social: string; subcategoria: string | null
+export type FilaProveedor = { id: string; ruc: string | null; dni: string | null; direccion: string | null; forma_pedido: string | null; razon_social: string; nombre_comercial: string | null; subcategoria: string | null
   contacto: string | null; telefono: string | null; comprobante: string | null; emite_guia: boolean; es_transportista: boolean; fecha_registro: string }
 
 const enLineas = (t: string) => t.split(' / ').map((x, i) => <span key={i} className="block">{x}</span>)
@@ -40,60 +43,103 @@ const FIJAS = ['md:left-0 md:w-12 md:min-w-12', 'md:left-[47px] md:w-25 md:min-w
 const fijaTd = (k: number) => FIJAS[k] && cn('md:sticky md:z-[5] md:bg-white md:transition-colors md:group-hover/fila:bg-canvas md:group-data-corrida/tabla:bg-sand', FIJAS[k])
 const fijaTh = (k: number) => FIJAS[k] && cn('md:z-20 md:transition-colors md:group-data-corrida/tabla:bg-line', FIJAS[k])
 
-/** `encabezado`: qué se dibuja en cada título (los filtros de la contadora); sin él, la tabla simple de Logística. */
-export function TablaProveedores({ filas, desde = 0, encabezado }: { filas: FilaProveedor[]; desde?: number; encabezado?: (columna: number) => React.ReactNode }) {
+function TablaProveedores({ filas, encabezado }: { filas: FilaProveedor[]; encabezado: (columna: number) => React.ReactNode }) {
   const [corrida, setCorrida] = useState(false)
-  // con filtros, la tabla se desplaza por dentro: los encabezados y las primeras columnas quedan siempre a la vista
-  const th = (k: number) => encabezado && cn('sticky top-0 z-10', fijaTh(k))
-  const td = (k: number) => encabezado && fijaTd(k)
+  // la tabla se desplaza por dentro: los encabezados y las primeras columnas quedan siempre a la vista
+  const th = (k: number) => cn('sticky top-0 z-10', fijaTh(k))
   return (
     <div className="group/tabla" data-corrida={corrida || undefined} onScrollCapture={(e) => setCorrida((e.target as HTMLElement).scrollLeft > 0)}>
-      <Table className={encabezado && 'max-h-[calc(100dvh-13rem)] min-h-80 lg:max-h-[calc(100dvh-11rem)] print:max-h-none'}>
-        <thead><tr><Th className={th(0)}>N°</Th>{COLUMNAS.map((c, k) => <Th key={c.titulo} className={th(k + 1)}>{encabezado?.(k) ?? c.titulo}</Th>)}</tr></thead>
+      <Table className="max-h-[calc(100dvh-13rem)] min-h-80 lg:max-h-[calc(100dvh-11.75rem)] print:max-h-none">
+        <thead><tr><Th className={th(0)}>N°</Th>{COLUMNAS.map((c, k) => <Th key={c.titulo} className={th(k + 1)}>{encabezado(k) ?? c.titulo}</Th>)}</tr></thead>
         <tbody>
           {filas.map((p, i) => (
             <tr key={p.id} className="group/fila align-top hover:bg-canvas/60">
-              <Td className={cn('text-xs text-muted tabular', td(0))}>{desde + i + 1}</Td>
-              {COLUMNAS.map((c, k) => <Td key={c.titulo} className={cn('text-xs', c.className, td(k + 1))}>{(c.celda ? c.celda(p) : c.valor(p)) || '—'}</Td>)}
+              <Td className={cn('text-xs text-muted tabular', fijaTd(0))}>{i + 1}</Td>
+              {COLUMNAS.map((c, k) => <Td key={c.titulo} className={cn('text-xs', c.className, fijaTd(k + 1))}>{(c.celda ? c.celda(p) : c.valor(p)) || '—'}</Td>)}
             </tr>
           ))}
-          {!filas.length && <tr><Td colSpan={COLUMNAS.length + 1}><EmptyState title="Sin proveedores con ese filtro" /></Td></tr>}
+          {!filas.length && <tr><Td colSpan={COLUMNAS.length + 1}><EmptyState title="Sin proveedores" /></Td></tr>}
         </tbody>
       </Table>
     </div>
   )
 }
 
-type Filtros = Record<number, Set<string>>
-const cumple = (p: FilaProveedor, filtros: Filtros, salvo?: number) =>
-  Object.entries(filtros).every(([k, s]) => Number(k) === salvo || s.has(COLUMNAS[Number(k)].filtro!(p)))
+/** Lo buscado (`q`) y, por columna, los valores que se ven */
+type Vista = { q: string; filtros: Record<number, Set<string>> }
+const cumple = (p: FilaProveedor, { q, filtros }: Vista, salvo?: number) =>
+  contiene(`${p.razon_social} ${p.nombre_comercial ?? ''} ${p.contacto ?? ''} ${p.subcategoria ?? ''}`, q)
+  && Object.entries(filtros).every(([k, s]) => Number(k) === salvo || s.has(COLUMNAS[Number(k)].filtro!(p)))
 
-/** Contabilidad: todo el directorio, con filtros de Excel en los encabezados de los documentos. El Excel baja solo lo que se ve. */
-export function DirectorioContable({ proveedores }: { proveedores: FilaProveedor[] }) {
-  const [filtros, setFiltros] = useState<Filtros>({})
-  const filas = proveedores.filter((p) => cumple(p, filtros))
-  const hayFiltros = Object.keys(filtros).length > 0
+const claveDe = (k: number) => COLUMNAS[k].titulo.toLowerCase()
+function leerVista(direccion: string): Vista {
+  const sp = new URLSearchParams(direccion)
+  const filtros: Vista['filtros'] = {}
+  COLUMNAS.forEach((c, k) => { if (c.filtro && sp.has(claveDe(k))) filtros[k] = new Set(sp.getAll(claveDe(k)).filter(Boolean)) })
+  return { q: sp.get('q') ?? '', filtros }
+}
+function escribirVista({ q, filtros }: Vista) {
+  const sp = new URLSearchParams()
+  if (q.trim()) sp.set('q', q)
+  // sin ningún valor marcado queda «clave=», para que siga siendo un filtro
+  for (const [k, s] of Object.entries(filtros)) for (const v of s.size ? s : ['']) sp.append(claveDe(Number(k)), v)
+  return sp.toString()
+}
+
+/**
+ * La búsqueda y los filtros de la lista. Quedan también en la dirección: al volver de una ficha, la lista sigue igual,
+ * y al abrirla desde el menú sale completa.
+ */
+function useVista() {
+  const ruta = usePathname(), direccion = useSearchParams().toString()
+  const [vista, setVista] = useState(() => leerVista(direccion))
+  const [previa, setPrevia] = useState(direccion)
+  const [escrita, setEscrita] = useState(direccion)   // lo último que puso esta pantalla
+  if (direccion !== previa) {
+    setPrevia(direccion)
+    if (direccion !== escrita) { setEscrita(direccion); setVista(leerVista(direccion)) }   // la cambió otro: el menú, «volver»
+  }
+  const nueva = escribirVista(vista)
+  useEffect(() => {
+    if (nueva === escrita) return
+    const t = setTimeout(() => { setEscrita(nueva); window.history.replaceState(null, '', nueva ? `${ruta}?${nueva}` : ruta) }, 250)
+    return () => clearTimeout(t)
+  }, [nueva, escrita, ruta])
+  return [vista, setVista] as const
+}
+
+/** Todos los proveedores, con buscador y filtros de Excel en los encabezados. El Excel baja solo lo que se ve. */
+export function ListaProveedores({ proveedores, puedeAgregar }: { proveedores: FilaProveedor[]; puedeAgregar: boolean }) {
+  const [vista, setVista] = useVista()
+  const filas = proveedores.filter((p) => cumple(p, vista))
+  const hayFiltros = Object.keys(vista.filtros).length > 0
 
   // como en Excel: cada lista ofrece lo que queda con los filtros de las demás; los «Sin…», al final
   function valoresDe(k: number) {
-    const opciones = new Set(proveedores.filter((p) => cumple(p, filtros, k)).map(COLUMNAS[k].filtro!))
+    const opciones = new Set(proveedores.filter((p) => cumple(p, vista, k)).map(COLUMNAS[k].filtro!))
     return [...opciones].sort((a, b) => Number(a.startsWith('Sin')) - Number(b.startsWith('Sin')) || a.localeCompare(b, 'es'))
   }
   function filtrar(k: number, marcados: Set<string> | null) {
-    setFiltros((f) => {
-      const otros = Object.fromEntries(Object.entries(f).filter(([x]) => Number(x) !== k))
-      return marcados ? { ...otros, [k]: marcados } : otros
+    setVista((v) => {
+      const otros = Object.fromEntries(Object.entries(v.filtros).filter(([x]) => Number(x) !== k))
+      return { ...v, filtros: marcados ? { ...otros, [k]: marcados } : otros }
     })
   }
 
   return (
     <>
-      <PageHeader title="Proveedores" actions={<ReportExport etiqueta="Excel" archivo="proveedores"
-        hojas={[{ nombre: 'Proveedores', filas: filas.map((p) => Object.fromEntries(COLUMNAS.map((c) => [c.titulo, c.valor(p)]))) }]} />} />
+      <PageHeader title="Proveedores" actions={<>
+        <ReportExport etiqueta="Excel" archivo="proveedores"
+          hojas={[{ nombre: 'Proveedores', filas: filas.map((p) => Object.fromEntries(COLUMNAS.map((c) => [c.titulo, c.valor(p)]))) }]} />
+        {puedeAgregar && <LinkButton href="/proveedores/nuevo"><Plus className="size-4" /> Nuevo proveedor</LinkButton>}
+      </>} />
       <Section icon={Building2} title="Lista de proveedores" bodyClassName="p-0"
-        stats={[{ label: 'Registros', value: hayFiltros ? `${fmtInt(filas.length)} de ${fmtInt(proveedores.length)}` : fmtInt(filas.length) }]}
-        actions={hayFiltros ? <button type="button" onClick={() => setFiltros({})} className={btnClass('outline', 'sm')}>Quitar filtros</button> : undefined}>
-        <TablaProveedores filas={filas} encabezado={(k) => COLUMNAS[k].filtro && <FiltroColumna titulo={COLUMNAS[k].titulo} valores={() => valoresDe(k)} marcados={filtros[k] ?? null} onChange={(m) => filtrar(k, m)} />} />
+        stats={[{ label: 'Registros', value: hayFiltros || vista.q.trim() ? `${fmtInt(filas.length)} de ${fmtInt(proveedores.length)}` : fmtInt(filas.length) }]}
+        actions={<>
+          {hayFiltros && <button type="button" onClick={() => setVista((v) => ({ ...v, filtros: {} }))} className={btnClass('outline', 'sm')}>Quitar filtros</button>}
+          <Buscador valor={vista.q} onChange={(q) => setVista((v) => ({ ...v, q }))} placeholder="Empresa, nombre o producto" className="w-full sm:w-72" />
+        </>}>
+        <TablaProveedores filas={filas} encabezado={(k) => COLUMNAS[k].filtro && <FiltroColumna titulo={COLUMNAS[k].titulo} valores={() => valoresDe(k)} marcados={vista.filtros[k] ?? null} onChange={(m) => filtrar(k, m)} />} />
       </Section>
     </>
   )

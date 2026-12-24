@@ -5,10 +5,9 @@ import { createPortal } from 'react-dom'
 import { ChevronDown, ListFilter, Search } from 'lucide-react'
 import { btnClass } from '@/components/ui'
 import { useCerrarFuera } from '@/lib/use-cerrar-fuera'
+import { norm } from '@/lib/texto'
 import { cn } from '@/lib/utils'
 
-/** sin tildes ni mayúsculas, para buscar */
-const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
 const nombre = (v: string) => v || '(Vacías)'
 const ANCHO = 270, ALTO = 390
 
