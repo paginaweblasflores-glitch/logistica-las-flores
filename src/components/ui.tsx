@@ -1,21 +1,18 @@
 import Link from 'next/link'
 import type { LucideIcon } from 'lucide-react'
-import { ChevronLeft, Filter, Inbox, Info, TriangleAlert } from 'lucide-react'
+import { Filter, Inbox, Info, TriangleAlert } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { KeepSize, UrlPagination } from '@/components/pager'
+import { KeepSize, QuitarAlBorrar, UrlPagination } from '@/components/pager'
+import { Volver, type DestinoVolver } from '@/components/volver'
 
 /* ───────────────────────── Encabezado de página ───────────────────────── */
 export function PageHeader({ title, description, actions, back }: {
-  title: string; description?: React.ReactNode; actions?: React.ReactNode; back?: { href: string; label: string }
+  title: string; description?: React.ReactNode; actions?: React.ReactNode; back?: DestinoVolver
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        {back && (
-          <Link href={back.href} className="no-print mb-1.5 inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-brand-600">
-            <ChevronLeft className="size-3.5" /> {back.label}
-          </Link>
-        )}
+        {back && <Volver {...back} />}
         <h1 className="text-2xl font-bold tracking-tight text-ink-900">{title}</h1>
         {description && <p className="mt-1 max-w-3xl text-sm text-muted">{description}</p>}
       </div>
@@ -190,6 +187,7 @@ export function FilterBar({ children, action }: { children: React.ReactNode; act
   return (
     <form action={action} className="card no-print mb-4 flex flex-wrap items-end gap-3 px-4 py-3">
       <KeepSize />
+      <QuitarAlBorrar />
       {children}
       <button className={btnClass('outline')}><Filter className="size-4" /> Filtrar</button>
     </form>

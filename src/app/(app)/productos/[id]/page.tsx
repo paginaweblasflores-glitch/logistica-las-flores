@@ -65,7 +65,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <PageHeader title={p.nombre} back={{ href: '/productos', label: 'Catálogo' }} description={almacen
+      <PageHeader title={p.nombre} back={{ href: '/productos', label: 'Catálogo', tambien: [{ href: '/inventario', label: 'Stock' }] }} description={almacen
           // el código de cada almacén donde está (lo que usa el responsable)
           ? sel.lista.filter((a) => enAlmacen.has(a.id)).map((a) => `Código ${(pa ?? []).find((x) => x.almacen_id === a.id)?.codigo ?? '—'} · ${a.corto}`).join('  ·  ')
               || 'No está en su almacén'
