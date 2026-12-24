@@ -24,13 +24,13 @@ export default async function RequerimientosPage({ searchParams }: { searchParam
   const params = await searchParams
   const [{ local }, panel, sel, supabase] = await Promise.all([getAmbito(), getPanel(), getAlmacenActivo(), createClient()])
   const { from, to } = paginar(params)
-  const estado = sp(params, 'estado')
   // Dos requerimientos que no se mezclan: el de los jefes de área y el del almacén (su lista para reponer stock).
   // El almacén ve solo los suyos; el jefe de área, los de áreas; Logística, cada uno en su pestaña
   // (primero y por defecto «Del almacén»: es el que más requerimientos hace).
   const origen = panel === 'almacen' ? 'almacen' : panel === 'area' ? 'area' : sp(params, 'origen', 'almacen') === 'area' ? 'area' : 'almacen'
   const delAlmacen = origen === 'almacen'
   const esLogistica = panel === 'logistica'
+  const estado = esLogistica ? '' : sp(params, 'estado')   // Logística no filtra: no lo usaba
   // Logística ve los del almacén JUNTADOS: un RL por negocio y día (con todos sus requerimientos)
   if (esLogistica && delAlmacen) return <ListaJuntados params={params} />
 
@@ -70,10 +70,11 @@ export default async function RequerimientosPage({ searchParams }: { searchParam
       {/* lo que dejó sin enviar (salió a otra pantalla o recargó) */}
       {puedeCrear && <AvisoBorrador prefijo={await claveBorrador('req')} nombre="un requerimiento" nueva="/requerimientos/nuevo" />}
       {esLogistica && <PestanasOrigen origen={origen} nAlmacen={nAlmacen} nArea={nArea ?? 0} />}
-      <FilterBar>
-        {esLogistica && <input type="hidden" name="origen" value={origen} />}
-        <FilterField label="Estado"><Select name="estado" options={ESTADOS} defaultValue={estado} placeholder="Todos" /></FilterField>
-      </FilterBar>
+      {!esLogistica && (
+        <FilterBar>
+          <FilterField label="Estado"><Select name="estado" options={ESTADOS} defaultValue={estado} placeholder="Todos" /></FilterField>
+        </FilterBar>
+      )}
       <Section icon={ClipboardList} title="Solicitudes" bodyClassName="p-0"
         stats={[{ label: 'Registros', value: count ?? 0 }, ...(esLogistica ? [{ label: 'Aprobados < 24 h (90 días)', value: fmtPct(pct) }] : [])]}>
         {data?.length ? (

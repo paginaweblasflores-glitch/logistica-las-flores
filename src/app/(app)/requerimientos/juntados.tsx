@@ -3,17 +3,14 @@ import { ClipboardList } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getAmbito } from '@/lib/session'
 import { fmtDate } from '@/lib/format'
-import { sp, cn } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import { paginar } from '@/lib/paginacion'
-import { PageHeader, Section, Table, Th, Td, FilterBar, FilterField, Pagination, EmptyState, Badge, LocalBadge } from '@/components/ui'
-import { Select } from '@/components/select'
+import { PageHeader, Section, Table, Th, Td, Pagination, EmptyState, Badge, LocalBadge } from '@/components/ui'
 
 /**
  * Requerimientos del ALMACÉN para Logística: JUNTADOS por negocio y día (RL-UM-2026-0004). Cada negocio aparte;
  * dentro del negocio, todos los requerimientos del día de cualquiera de sus almacenes. Por dentro siguen separados.
  */
-
-const ENVIO = [{ id: 'pendientes', nombre: 'Con productos por enviar' }, { id: 'enviados', nombre: 'Todo enviado' }]
 
 /** Pestañas de Logística: «Del almacén» (RL por enviar) y «De áreas» (por aprobar) */
 export function PestanasOrigen({ origen, nAlmacen, nArea }: { origen: string; nAlmacen: number; nArea: number }) {
@@ -52,12 +49,9 @@ export function EnvioBadge({ envio }: { envio: 'si' | 'parcial' | 'no' }) {
 export async function ListaJuntados({ params }: { params: Record<string, string> }) {
   const [{ local }, supabase] = await Promise.all([getAmbito(), createClient()])
   const { from, to } = paginar(params)
-  const envio = sp(params, 'envio')
   let q = supabase.from('v_requerimiento_consolidado')
     .select('id, numero, local_codigo, local_nombre, fecha, requerimientos, numeros, productos, por_enviar', { count: 'exact' })
   if (local) q = q.eq('local_id', local.id)
-  if (envio === 'pendientes') q = q.eq('pendiente', true)
-  else if (envio === 'enviados') q = q.eq('pendiente', false)
   let area = supabase.from('requerimiento').select('id', { count: 'exact', head: true }).eq('origen', 'area').eq('estado', 'solicitado')
   if (local) area = area.eq('local_id', local.id)
   // los que tienen algo por enviar, arriba; luego del más reciente al más antiguo
@@ -71,10 +65,6 @@ export async function ListaJuntados({ params }: { params: Record<string, string>
     <>
       <PageHeader title="Requerimientos" />
       <PestanasOrigen origen="almacen" nAlmacen={nAlmacen} nArea={nArea ?? 0} />
-      <FilterBar>
-        <input type="hidden" name="origen" value="almacen" />
-        <FilterField label="Envío" className="min-w-60"><Select name="envio" options={ENVIO} defaultValue={envio} placeholder="Todos" /></FilterField>
-      </FilterBar>
       <Section icon={ClipboardList} title="Requerimientos del almacén · por día" bodyClassName="p-0" stats={[{ label: 'Registros', value: count ?? 0 }]}>
         {data?.length ? (
           <>
@@ -95,7 +85,7 @@ export async function ListaJuntados({ params }: { params: Record<string, string>
             </Table>
             <Pagination total={count ?? 0} />
           </>
-        ) : <EmptyState title="Sin requerimientos del almacén" description={envio ? 'Ajuste el filtro.' : undefined} />}
+        ) : <EmptyState title="Sin requerimientos del almacén" />}
       </Section>
     </>
   )
