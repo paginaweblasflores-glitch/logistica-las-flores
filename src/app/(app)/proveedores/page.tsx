@@ -52,7 +52,7 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
         <FilterField label="Comprobante que emite"><Select name="comprobante" options={[...COMPROBANTES, { id: 'sin', nombre: 'Sin comprobante' }]} defaultValue={comprobante} placeholder="Todos" /></FilterField>
         <FilterField label="Guía de remisión"><Select name="guia" options={[{ id: 'si', nombre: 'Emite guía' }, { id: 'no', nombre: 'No emite guía' }]} defaultValue={guia} placeholder="Todos" /></FilterField>
       </FilterBar>
-      <Section icon={Building2} title="Directorio" bodyClassName="p-0" stats={[{ label: 'Registros', value: count ?? 0 }]}>
+      <Section icon={Building2} title="Lista de proveedores" bodyClassName="p-0" stats={[{ label: 'Registros', value: count ?? 0 }]}>
         {data?.length ? (
           <>
             <TablaProveedores filas={data as unknown as FilaProveedor[]} desde={from} />

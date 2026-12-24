@@ -48,7 +48,7 @@ export function TablaProveedores({ filas, desde = 0, encabezado }: { filas: Fila
   const td = (k: number) => encabezado && fijaTd(k)
   return (
     <div className="group/tabla" data-corrida={corrida || undefined} onScrollCapture={(e) => setCorrida((e.target as HTMLElement).scrollLeft > 0)}>
-      <Table className={encabezado && 'max-h-[calc(100dvh-13rem)] min-h-80 print:max-h-none'}>
+      <Table className={encabezado && 'max-h-[calc(100dvh-13rem)] min-h-80 lg:max-h-[calc(100dvh-11rem)] print:max-h-none'}>
         <thead><tr><Th className={th(0)}>N°</Th>{COLUMNAS.map((c, k) => <Th key={c.titulo} className={th(k + 1)}>{encabezado?.(k) ?? c.titulo}</Th>)}</tr></thead>
         <tbody>
           {filas.map((p, i) => (
@@ -90,7 +90,7 @@ export function DirectorioContable({ proveedores }: { proveedores: FilaProveedor
     <>
       <PageHeader title="Proveedores" actions={<ReportExport etiqueta="Excel" archivo="proveedores"
         hojas={[{ nombre: 'Proveedores', filas: filas.map((p) => Object.fromEntries(COLUMNAS.map((c) => [c.titulo, c.valor(p)]))) }]} />} />
-      <Section icon={Building2} title="Directorio" bodyClassName="p-0"
+      <Section icon={Building2} title="Lista de proveedores" bodyClassName="p-0"
         stats={[{ label: 'Registros', value: hayFiltros ? `${fmtInt(filas.length)} de ${fmtInt(proveedores.length)}` : fmtInt(filas.length) }]}
         actions={hayFiltros ? <button type="button" onClick={() => setFiltros({})} className={btnClass('outline', 'sm')}>Quitar filtros</button> : undefined}>
         <TablaProveedores filas={filas} encabezado={(k) => COLUMNAS[k].filtro && <FiltroColumna titulo={COLUMNAS[k].titulo} valores={() => valoresDe(k)} marcados={filtros[k] ?? null} onChange={(m) => filtrar(k, m)} />} />
